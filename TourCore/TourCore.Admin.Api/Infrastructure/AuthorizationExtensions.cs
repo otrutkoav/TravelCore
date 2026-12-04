@@ -71,6 +71,15 @@ public static class AuthorizationExtensions
                 AuthorizationRoles.CatalogAdmin))
             .AddPolicy(AuthorizationPolicies.CatalogFinanceWrite, policy => policy.RequireRole(
                 AuthorizationRoles.CatalogEditor,
+                AuthorizationRoles.CatalogAdmin))
+            .AddPolicy(AuthorizationPolicies.ProductRead, policy => policy.RequireRole(
+                AuthorizationRoles.CatalogReader,
+                AuthorizationRoles.CatalogEditor,
+                AuthorizationRoles.CatalogAdmin))
+            .AddPolicy(AuthorizationPolicies.ProductWrite, policy => policy.RequireRole(
+                AuthorizationRoles.CatalogEditor,
+                AuthorizationRoles.CatalogAdmin))
+            .AddPolicy(AuthorizationPolicies.ProductDelete, policy => policy.RequireRole(
                 AuthorizationRoles.CatalogAdmin));
 
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
@@ -154,13 +163,9 @@ public static class AuthorizationExtensions
         {
             foreach (var controller in application.Controllers)
             {
-                // Product endpoints are currently protected by the authenticated fallback policy.
-                if (controller.ControllerName.StartsWith("Tour", StringComparison.Ordinal))
-                    continue;
-
-                controller.Filters.Add(new AuthorizeFilter(AuthorizationPolicies.CatalogRead));
-                var finance = controller.ControllerType.Namespace?.Contains(
-                    ".Controllers.Finance", StringComparison.Ordinal) == true;
+                controller.Filters.Add(new AuthorizeFilter(
+                    ControllerAuthorizationPolicySelector.ReadPolicy(
+                        controller.ControllerType.Namespace)));
 
                 foreach (var action in controller.Actions)
                 {
@@ -170,15 +175,49 @@ public static class AuthorizationExtensions
                         .SelectMany(attribute => attribute.HttpMethods)
                         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                    if (methods.Contains("DELETE"))
-                        action.Filters.Add(new AuthorizeFilter(AuthorizationPolicies.CatalogDelete));
-                    else if (methods.Overlaps(new[] { "POST", "PUT", "PATCH" }))
-                        action.Filters.Add(new AuthorizeFilter(
-                            finance
-                                ? AuthorizationPolicies.CatalogFinanceWrite
-                                : AuthorizationPolicies.CatalogWrite));
+                    var mutationPolicy = ControllerAuthorizationPolicySelector.MutationPolicy(
+                        controller.ControllerType.Namespace,
+                        methods);
+                    if (mutationPolicy is not null)
+                        action.Filters.Add(new AuthorizeFilter(mutationPolicy));
                 }
             }
         }
     }
+}
+
+internal static class ControllerAuthorizationPolicySelector
+{
+    private const string ProductNamespace = "TourCore.Admin.Api.Controllers.Tours";
+
+    public static string ReadPolicy(string? controllerNamespace) =>
+        IsProduct(controllerNamespace)
+            ? AuthorizationPolicies.ProductRead
+            : AuthorizationPolicies.CatalogRead;
+
+    public static string? MutationPolicy(
+        string? controllerNamespace,
+        IReadOnlySet<string> methods)
+    {
+        var product = IsProduct(controllerNamespace);
+        if (methods.Contains("DELETE"))
+            return product
+                ? AuthorizationPolicies.ProductDelete
+                : AuthorizationPolicies.CatalogDelete;
+
+        if (!methods.Overlaps(new[] { "POST", "PUT", "PATCH" }))
+            return null;
+
+        if (product)
+            return AuthorizationPolicies.ProductWrite;
+
+        return controllerNamespace?.Contains(
+            ".Controllers.Finance",
+            StringComparison.Ordinal) == true
+            ? AuthorizationPolicies.CatalogFinanceWrite
+            : AuthorizationPolicies.CatalogWrite;
+    }
+
+    private static bool IsProduct(string? controllerNamespace) =>
+        controllerNamespace?.StartsWith(ProductNamespace, StringComparison.Ordinal) == true;
 }

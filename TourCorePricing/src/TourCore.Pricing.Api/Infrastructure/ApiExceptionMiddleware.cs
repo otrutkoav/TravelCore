@@ -21,27 +21,42 @@ internal sealed class ApiExceptionMiddleware
         {
             await _next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The browser closed or replaced the request. There is no client left to send an error to.
+            _logger.LogDebug("Request {Method} {Path} was cancelled by the client.", context.Request.Method, context.Request.Path);
+        }
         catch (Exception exception)
         {
             var (statusCode, response) = exception switch
             {
-                DomainException domainException => (StatusCodes.Status400BadRequest, Error("domain_error", domainException.Message)),
-                ValidationException validationException => (StatusCodes.Status400BadRequest, Error(validationException.Code, validationException.Message, validationException.Errors)),
-                NotFoundException notFoundException => (StatusCodes.Status404NotFound, Error(notFoundException.Code, notFoundException.Message)),
-                _ => (StatusCodes.Status500InternalServerError, Error("internal_error", "Внутренняя ошибка сервера."))
+                DomainException domainException => (StatusCodes.Status400BadRequest, Error(context, "domain_error", domainException.Message)),
+                ValidationException validationException => (StatusCodes.Status400BadRequest, Error(context, validationException.Code, validationException.Message, validationException.Errors)),
+                NotFoundException notFoundException => (StatusCodes.Status404NotFound, Error(context, notFoundException.Code, notFoundException.Message)),
+                _ => (StatusCodes.Status500InternalServerError, Error(context, "internal_error", "Внутренняя ошибка сервера."))
             };
 
             if (statusCode == StatusCodes.Status500InternalServerError)
                 _logger.LogError(exception, "Unhandled exception while processing {Method} {Path}.", context.Request.Method, context.Request.Path);
 
-            context.Response.StatusCode = statusCode;
-            await context.Response.WriteAsJsonAsync(response);
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = statusCode;
+                await context.Response.WriteAsJsonAsync(response);
+            }
         }
     }
 
     private static PricingApiErrorDto Error(
+        HttpContext context,
         string code,
         string message,
         IReadOnlyDictionary<string, string[]>? details = null) =>
-        new() { Code = code, Message = message, Details = details };
+        new()
+        {
+            Code = code,
+            Message = message,
+            Details = details,
+            TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier
+        };
 }

@@ -2,12 +2,14 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace TourCore.Identity.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting("identity-login")]
 public sealed class AuthController(IOptions<LocalIdentityOptions> userOptions, IPasswordVerifier passwordVerifier, IAccessTokenIssuer tokenIssuer, ILogger<AuthController> logger) : ControllerBase
 {
     private readonly LocalIdentityOptions _user = userOptions.Value;
@@ -38,8 +40,15 @@ public sealed class AuthController(IOptions<LocalIdentityOptions> userOptions, I
         if (!usernameMatches || !passwordMatches)
         {
             logger.LogWarning("Failed login attempt for {Username}", username);
-            if (oauthError) return BadRequest(new OAuthError("invalid_grant"));
-            return Unauthorized();
+            if (oauthError)
+                return BadRequest(new OAuthError("invalid_grant"));
+
+            return Unauthorized(new IdentityApiErrorResponse(
+                "invalid_credentials",
+                "Неверное имя пользователя или пароль.",
+                null,
+                System.Diagnostics.Activity.Current?.TraceId.ToString()
+                    ?? HttpContext.TraceIdentifier));
         }
         logger.LogInformation("Access token issued for {Username} with roles {Roles}", _user.Username, _user.Roles);
         return Ok(tokenIssuer.Issue(_user.Username, _user.Roles));

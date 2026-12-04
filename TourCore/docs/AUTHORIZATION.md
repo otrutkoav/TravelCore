@@ -14,9 +14,13 @@ Catalog policies и контроллеры.
 | `Catalog.Write` | `CatalogEditor`, `CatalogAdmin` | Создание и изменение Catalog |
 | `Catalog.Delete` | `CatalogAdmin` | Удаление данных Catalog |
 | `Catalog.Finance.Write` | `CatalogEditor`, `CatalogAdmin` | Изменение финансовых справочников |
+| `Product.Read` | `CatalogReader`, `CatalogEditor`, `CatalogAdmin` | Чтение туров и их услуг |
+| `Product.Write` | `CatalogEditor`, `CatalogAdmin` | Создание и изменение туров и их услуг |
+| `Product.Delete` | `CatalogAdmin` | Удаление туров и их услуг |
 
-Catalog-контроллеры получают политики централизованно по HTTP-операции. Product
-endpoints пока защищены fallback policy и требуют любого валидного JWT.
+Catalog- и Product-контроллеры получают политики централизованно по HTTP-операции.
+Product имеет отдельные policies, хотя на текущем этапе они используют те же роли:
+это позволяет позднее изменить матрицу доступа без изменения контроллеров.
 
 Контроллеры зависят от policies, а не от бизнес-названий ролей. Поэтому позднее
 можно сопоставить `Administrator`, `Manager`, `Accountant` и `PricingSpecialist`
@@ -77,7 +81,7 @@ Catalog содержит OAuth2 password flow. Нажмите `Authorize`, вв�
 ```text
 Identity URL: https://localhost:7180
 Username: admin
-Password: TourCore.Admin.2026!
+Password: получите локально из User Secrets сервиса Identity
 ```
 
 Пароль существует только для профиля `Development`. В репозитории хранится его
@@ -91,7 +95,7 @@ PBKDF2-SHA256 хеш, а не исходное значение. Для Compose 
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{"username":"admin","password":"TourCore.Admin.2026!"}
+{"username":"admin","password":"<локальный пароль из User Secrets>"}
 ```
 
 `POST /connect/token` предоставляет OAuth2-совместимый form endpoint для Swagger.

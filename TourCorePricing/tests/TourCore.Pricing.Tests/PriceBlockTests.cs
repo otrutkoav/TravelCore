@@ -32,6 +32,23 @@ public sealed class PriceBlockTests
         Assert.AreEqual(changedAt, block.ActivatedAt);
     }
 
+    [TestMethod]
+    public void Deactivated_block_can_be_activated_again()
+    {
+        var block = CreateBlock(DateTime.UtcNow);
+        var deactivatedAt = new DateTime(2026, 11, 23, 18, 0, 0, DateTimeKind.Utc);
+        var reactivatedAt = new DateTime(2026, 11, 24, 9, 0, 0, DateTimeKind.Utc);
+
+        block.ChangeState(CostOfferState.Deactivated, "first-manager", deactivatedAt);
+        block.ChangeState(CostOfferState.Activated, "second-manager", reactivatedAt);
+
+        Assert.AreEqual(CostOfferState.Activated, block.State);
+        Assert.AreEqual("second-manager", block.ActivatedByUserId);
+        Assert.AreEqual(reactivatedAt, block.ActivatedAt);
+        Assert.AreEqual("first-manager", block.DeactivatedByUserId);
+        Assert.AreEqual(deactivatedAt, block.DeactivatedAt);
+    }
+
     private static PriceBlock CreateBlock(DateTime createdAt)
     {
         return new PriceBlock(

@@ -7,6 +7,7 @@ namespace TourCore.Pricing.Application.PriceBlocks;
 
 public sealed class PriceBlockService
 {
+    private const int SearchPageSize = 50;
     private readonly IPriceBlockRepository _repository;
     private readonly IPricePackageRepository _pricePackageRepository;
     private readonly ISPOTypeRepository _spoTypeRepository;
@@ -38,6 +39,17 @@ public sealed class PriceBlockService
     public async Task<PriceBlockDto> GetAsync(int id, CancellationToken cancellationToken)
     {
         return ToDto(await GetRequiredAsync(id, cancellationToken));
+    }
+
+    public async Task<PriceBlockPage> SearchAsync(PriceBlockSearch search, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(search);
+        if (search.PricePackageId <= 0) throw new ValidationException("Price package is required.");
+        if (search.Page <= 0) throw new ValidationException("Page must be greater than zero.");
+        if (!PriceBlockSortDefinition.Instance.Contains(search.SortBy)) throw new ValidationException("Unknown price block sort field.");
+        if (!Enum.IsDefined(search.SortDirection)) throw new ValidationException("Unknown price block sort direction.");
+        var result = await _repository.SearchAsync(search, SearchPageSize, cancellationToken);
+        return new PriceBlockPage { Items = result.Items.Select(ToDto).ToArray(), Page = search.Page, PageSize = SearchPageSize, TotalCount = result.TotalCount };
     }
 
     public async Task<PriceBlockDto> CreateAsync(
@@ -74,6 +86,21 @@ public sealed class PriceBlockService
             request.ExcludeFromRecalculation, _clock.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken);
         return ToDto(priceBlock);
+    }
+
+    public async Task<PriceBlockDto> CopyAsync(int id, CancellationToken cancellationToken)
+    {
+        var source = await GetRequiredAsync(id, cancellationToken);
+        var copy = new PriceBlock(
+            source.PricePackageId, source.SPOTypeId, source.SeasonId, source.ServiceTypeId,
+            source.PartnerId, source.CurrencyId, CopyName(source.Name), source.Code,
+            source.Description, source.Comment, source.OnlineInfoText, source.SaleStartsAt,
+            source.SaleEndsAt, source.DaysBeforeCheckInFrom, source.DaysBeforeCheckInTo,
+            source.ExcludeFromRecalculation, _currentUser.UserId, _clock.UtcNow);
+
+        await _repository.AddAsync(copy, cancellationToken);
+        await _repository.SaveChangesAsync(cancellationToken);
+        return ToDto(copy);
     }
 
     public async Task<PriceBlockDto> ChangeStateAsync(
@@ -137,5 +164,12 @@ public sealed class PriceBlockService
             ActivatedByUserId = item.ActivatedByUserId,
             DeactivatedByUserId = item.DeactivatedByUserId
         };
+    }
+
+    private static string CopyName(string sourceName)
+    {
+        const string suffix = " (копия)";
+        var availableLength = PriceBlock.MaximumNameLength - suffix.Length;
+        return sourceName[..Math.Min(sourceName.Length, availableLength)] + suffix;
     }
 }

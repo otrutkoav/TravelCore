@@ -57,6 +57,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UsePricingApiStatusCodes();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapPricingHealthChecks();

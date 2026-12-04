@@ -11,6 +11,7 @@ namespace TourCore.Application.Tours
                 Id = x.Id,
                 TourId = x.TourId,
                 ServiceTypeId = x.ServiceTypeId,
+                PricePackageId = x.PricePackageId,
                 Name = x.Name,
                 OrderIndex = x.OrderIndex,
                 ParentServiceId = x.ParentServiceId,

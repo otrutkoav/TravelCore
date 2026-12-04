@@ -25,9 +25,22 @@ dotnet run --project src/TourCore.Identity.Api
 - JSON login endpoint: `POST https://localhost:7180/api/v1/auth/login`;
 - health check: `GET https://localhost:7180/health/live`.
 
-Development-пользователь: `admin`. Локальный пароль хранится как PBKDF2-хеш в
-`appsettings.Development.json`; production/Compose получает секреты только из
-переменных окружения или secret storage.
+Оба endpoint входа защищены фиксированным rate limit по IP. По умолчанию разрешено
+5 попыток за 60 секунд; значения задаются через `RateLimiting:Login` и проверяются
+при старте. При превышении возвращается `429 too_many_requests`.
+
+Development-пользователь: `admin`. Локальный PBKDF2-хеш хранится в .NET User Secrets;
+tracked-конфигурация пароля не содержит. Production/Compose получает секреты только
+из переменных окружения или secret storage.
+
+Чтобы локально посмотреть сгенерированный пароль для входа в UI, выполните в своём
+терминале команду для Search-проекта (не публикуйте её вывод):
+
+```powershell
+dotnet user-secrets list --project ..\TourCoreSearch\src\TourCore.Search.Api\TourCore.Search.Api.csproj
+```
+
+Нужное значение находится в ключе `Services:Password`.
 
 ## Docker Compose
 

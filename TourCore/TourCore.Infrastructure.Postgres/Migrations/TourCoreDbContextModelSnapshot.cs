@@ -17,7 +17,7 @@ namespace TourCore.Infrastructure.Postgres.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2052,6 +2052,9 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<int?>("ParentServiceId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PricePackageId")
+                        .HasColumnType("integer");
+
                     b.Property<long>("Revision")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -2069,6 +2072,8 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ParentServiceId");
+
+                    b.HasIndex("PricePackageId");
 
                     b.HasIndex("ServiceTypeId");
 
@@ -2544,13 +2549,11 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
             modelBuilder.Entity("TourCore.Domain.Tours.Tour", b =>
                 {
-                    b.HasOne("TourCore.Domain.Finance.Entities.Rate", "Currency")
+                    b.HasOne("TourCore.Domain.Finance.Entities.Rate", null)
                         .WithMany()
                         .HasForeignKey("CurrencyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Currency");
                 });
 
             modelBuilder.Entity("TourCore.Domain.Tours.TourAvailableDate", b =>
@@ -2824,7 +2827,7 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasForeignKey("ParentServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("TourCore.Domain.Services.Entities.ServiceType", "ServiceType")
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceType", null)
                         .WithMany()
                         .HasForeignKey("ServiceTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -2837,8 +2840,6 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .IsRequired();
 
                     b.Navigation("ParentService");
-
-                    b.Navigation("ServiceType");
 
                     b.Navigation("Tour");
                 });

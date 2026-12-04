@@ -11,6 +11,9 @@ namespace TourCore.Application.Tours
         /// <summary>Идентификатор вида услуги из справочника ServiceTypes.</summary>
         public int ServiceTypeId { get; set; }
 
+        /// <summary>Идентификатор ценового пакета во внешнем сервисе Pricing.</summary>
+        public int? PricePackageId { get; set; }
+
         /// <summary>Название услуги в составе тура длиной до 256 символов.</summary>
         public string Name { get; set; }
 
@@ -38,6 +41,9 @@ namespace TourCore.Application.Tours
 
         /// <summary>Название услуги в составе тура длиной до 256 символов.</summary>
         public string Name { get; set; }
+
+        /// <summary>Идентификатор ценового пакета во внешнем сервисе Pricing.</summary>
+        public int? PricePackageId { get; set; }
 
         /// <summary>Идентификатор родительской услуги того же тура; null означает верхний уровень.</summary>
         public int? ParentServiceId { get; set; }

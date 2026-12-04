@@ -1,0 +1,44 @@
+import { catalogHttp } from './http'
+import type { AirClassLookup, CharterLookup, CityLookup, HotelLookup, LookupItem, PagedResponse } from './contracts'
+
+async function lookup(path: string) {
+  const response = await catalogHttp.get<PagedResponse<LookupItem>>(path, { params: { page: 1, pageSize: 100 } })
+  return response.data.Items
+}
+
+async function cityLookup(countryId: number) {
+  const response = await catalogHttp.get<PagedResponse<CityLookup>>('/api/v1/geography/cities', {
+    params: { Page: 1, PageSize: 100, 'Filter.CountryId': countryId },
+  })
+  return response.data.Items
+}
+
+async function hotelLookup(countryId: number, cityId: number) {
+  const response = await catalogHttp.get<PagedResponse<HotelLookup>>('/api/v1/hotels', {
+    params: { Page: 1, PageSize: 100, 'Filter.CountryId': countryId, 'Filter.CityId': cityId },
+  })
+  return response.data.Items
+}
+
+export const catalogApi = {
+  countries: () => lookup('/api/v1/geography/countries'),
+  cities: cityLookup,
+  serviceTypes: () => lookup('/api/v1/services/service-types'),
+  currencies: () => lookup('/api/v1/finance/rates'),
+  hotels: hotelLookup,
+  hotel: async (id: number) => (await catalogHttp.get<HotelLookup>(`/api/v1/hotels/${id}`)).data,
+  roomTypes: () => lookup('/api/v1/hotels/room-types'),
+  roomCategories: () => lookup('/api/v1/hotels/room-categories'),
+  accommodationTypes: () => lookup('/api/v1/hotels/accommodation-types'),
+  mealTypes: () => lookup('/api/v1/hotels/meal-types'),
+  airClasses: async () => (await catalogHttp.get<PagedResponse<AirClassLookup>>('/api/v1/avia/air-classes', { params: { page: 1, pageSize: 100 } })).data.Items,
+  charters: async (departureCityId?: number, arrivalCityId?: number) => (await catalogHttp.get<PagedResponse<CharterLookup>>('/api/v1/avia/charters', {
+    params: {
+      page: 1,
+      pageSize: 100,
+      ...(departureCityId ? { 'Filter.DepartureCityId': departureCityId } : {}),
+      ...(arrivalCityId ? { 'Filter.ArrivalCityId': arrivalCityId } : {}),
+    },
+  })).data.Items,
+  charter: async (id: number) => (await catalogHttp.get<CharterLookup>(`/api/v1/avia/charters/${id}`)).data,
+}

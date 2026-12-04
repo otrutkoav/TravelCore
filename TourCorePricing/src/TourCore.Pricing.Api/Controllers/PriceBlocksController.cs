@@ -24,6 +24,14 @@ public sealed class PriceBlocksController : ControllerBase
         return Ok(await _service.ListAsync(pricePackageId, cancellationToken));
     }
 
+    /// <summary>Найти ценовые блоки с серверной пагинацией.</summary>
+    [HttpGet("search")]
+    [Authorize(Policy = PricingAuthorizationPolicies.Read)]
+    public async Task<ActionResult<PriceBlockPage>> Search([FromQuery] PriceBlockSearch search, CancellationToken cancellationToken)
+    {
+        return Ok(await _service.SearchAsync(search, cancellationToken));
+    }
+
     /// <summary>Получить ценовой блок по идентификатору.</summary>
     [HttpGet("{id:int}")]
     [Authorize(Policy = PricingAuthorizationPolicies.Read)]
@@ -52,6 +60,16 @@ public sealed class PriceBlocksController : ControllerBase
         CancellationToken cancellationToken)
     {
         return Ok(await _service.UpdateAsync(id, request, cancellationToken));
+    }
+
+    /// <summary>Создать копию ценового блока в состоянии «Новый».</summary>
+    [HttpPost("{id:int}/copy")]
+    [Authorize(Policy = PricingAuthorizationPolicies.Write)]
+    [ProducesResponseType<PriceBlockDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<PriceBlockDto>> Copy(int id, CancellationToken cancellationToken)
+    {
+        var result = await _service.CopyAsync(id, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
     }
 
     /// <summary>Изменить состояние ценового блока.</summary>

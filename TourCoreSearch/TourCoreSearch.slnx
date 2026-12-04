@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TourCore.Search.Api/TourCore.Search.Api.csproj" />
+    <Project Path="src/TourCore.Search.Application/TourCore.Search.Application.csproj" />
+    <Project Path="src/TourCore.Search.Contracts/TourCore.Search.Contracts.csproj" />
+    <Project Path="src/TourCore.Search.Infrastructure.Http/TourCore.Search.Infrastructure.Http.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TourCore.Search.Tests/TourCore.Search.Tests.csproj" />
+  </Folder>
+</Solution>

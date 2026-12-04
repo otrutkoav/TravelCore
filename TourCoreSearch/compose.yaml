@@ -1,0 +1,23 @@
+name: tourcore-search
+
+services:
+  api:
+    build:
+      context: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Services__TourCore: ${TOURCORE_API_URL:?Set TOURCORE_API_URL in .env}
+      Services__Pricing: ${TOURCORE_PRICING_URL:?Set TOURCORE_PRICING_URL in .env}
+      Services__Identity: ${TOURCORE_IDENTITY_URL:?Set TOURCORE_IDENTITY_URL in .env}
+      Services__Username: ${TOURCORE_SEARCH_SERVICE_USERNAME:?Set TOURCORE_SEARCH_SERVICE_USERNAME in .env}
+      Services__Password: ${TOURCORE_SEARCH_SERVICE_PASSWORD:?Set TOURCORE_SEARCH_SERVICE_PASSWORD in .env}
+      OpenTelemetry__OtlpEndpoint: ${SEARCH_OTLP_ENDPOINT:-}
+    ports:
+      - "${SEARCH_API_PORT:-8083}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped

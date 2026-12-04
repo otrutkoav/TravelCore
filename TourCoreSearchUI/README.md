@@ -1,0 +1,14 @@
+# TourCore Search UI
+
+Vue 3 интерфейс для поиска полностью рассчитанных предложений TourCore.
+
+```powershell
+npm install
+npm run dev
+```
+
+Локальный адрес: `http://localhost:5175`.
+
+UI публичный и обращается только к TourCore Search через Vite proxy. Авторизация
+пользователю не требуется. Адрес можно изменить переменной
+`TOURCORE_SEARCH_PROXY`.

@@ -18,7 +18,9 @@ async function load(){
  try{const tour=await toursApi.get(id.value);Object.assign(form,{Name:tour.Name,CurrencyId:tour.CurrencyId,DateMode:tour.DateMode,AvailableDateFrom:tour.AvailableDateFrom?.slice(0,10)??null,AvailableDateTo:tour.AvailableDateTo?.slice(0,10)??null,AvailableDates:tour.AvailableDates,TourTypeIds:tour.TourTypes.map(x=>x.Id),DescriptionUrl:tour.DescriptionUrl??'',DescriptionHtml:tour.DescriptionHtml??'',BookingConditionsHtml:tour.BookingConditionsHtml??'',Status:tour.Status});datesText.value=tour.AvailableDates.map(x=>x.slice(0,10)).join(', ');revision.value=tour.Revision}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}
 }
 async function save(){
- error.value='';saving.value=true
+ error.value=''
+ if(!form.CurrencyId){error.value='Выберите валюту тура.';return}
+ saving.value=true
  form.AvailableDates=form.DateMode===2?datesText.value.split(',').map(x=>x.trim()).filter(Boolean):[]
  try{const result=isNew.value?await toursApi.create(form):await toursApi.update(id.value,form);revision.value=result.Revision;if(isNew.value)await router.replace('/tours/'+result.Id)}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}
 }
@@ -43,7 +45,7 @@ onMounted(load)
      <div class="field wide"><label>HTML описания</label><textarea v-model="form.DescriptionHtml"></textarea></div>
      <div class="field wide"><label>HTML условий бронирования</label><textarea v-model="form.BookingConditionsHtml"></textarea></div>
     </div>
-    <div class="actions"><button class="primary" :disabled="saving">{{saving?'Сохранение…':isNew?'Создать тур':'Сохранить'}}</button></div>
+    <div class="actions"><button class="primary" :disabled="saving||!form.CurrencyId">{{saving?'Сохранение…':isNew?'Создать тур':'Сохранить'}}</button></div>
    </form>
    <TourServicesEditor v-else :tour-id="id" @tour-changed="load" />
   </div>

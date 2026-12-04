@@ -65,6 +65,7 @@ namespace TourCore.Admin.Api
 
             app.UseHttpsRedirection();
 
+            app.UseTourCoreApiStatusCodes();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapTourCoreHealthChecks();

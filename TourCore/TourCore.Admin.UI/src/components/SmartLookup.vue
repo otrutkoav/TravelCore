@@ -14,6 +14,9 @@ const props=withDefaults(defineProps<{
   labelKey?:string
   filterName?:string
   dependencyValue?:LookupValue|LookupValue[]|boolean|null
+  filters?:Record<string,LookupValue|LookupValue[]|boolean|null|undefined>
+  allowedValues?:LookupValue[]
+  rowFilter?:(row:LookupRow)=>boolean
   nullable?:boolean
   placeholder?:string
 }>(),{multiple:false,valueKey:'Id',labelKey:'Name',nullable:true,placeholder:'Выберите значение'})
@@ -21,8 +24,15 @@ const emit=defineEmits<{'update:modelValue':[value:LookupValue|LookupValue[]|nul
 
 const root=ref<HTMLElement>(),searchInput=ref<HTMLInputElement>(),open=ref(false),loading=ref(false),error=ref(''),search=ref(''),onlySelected=ref(false)
 const rows=ref<LookupRow[]>([]),selectedRows=ref<LookupRow[]>([])
-const values=computed<LookupValue[]>(()=>Array.isArray(props.modelValue)?props.modelValue:props.modelValue==null||props.modelValue===''||typeof props.modelValue==='boolean'?[]:[props.modelValue])
-const visibleRows=computed(()=>onlySelected.value?selectedRows.value:rows.value)
+const values=computed<LookupValue[]>(()=>{
+ const source=Array.isArray(props.modelValue)?props.modelValue:props.modelValue==null||props.modelValue===''||typeof props.modelValue==='boolean'?[]:[props.modelValue]
+ return source.filter(value=>value!==0&&value!=='0'&&value!=='')
+})
+const allowedSet=computed(()=>props.allowedValues?new Set(props.allowedValues.map(String)):null)
+const visibleRows=computed(()=>{
+ const source=onlySelected.value?selectedRows.value:rows.value
+ return source.filter(row=>(!allowedSet.value||allowedSet.value.has(String(key(row))))&&(!props.rowFilter||props.rowFilter(row)))
+})
 
 function key(row:LookupRow){return row[props.valueKey] as LookupValue}
 function title(row:LookupRow){
@@ -33,10 +43,21 @@ function subtitle(row:LookupRow){const value=String(key(row)??'');const code=row
 function selected(value:LookupValue){return values.value.some(item=>String(item)===String(value))}
 function mergeSelected(incoming:LookupRow[]){const map=new Map(selectedRows.value.map(row=>[String(key(row)),row]));for(const row of incoming)if(selected(key(row)))map.set(String(key(row)),row);selectedRows.value=[...map.values()].filter(row=>selected(key(row)))}
 
-async function request(dependency?:LookupValue){
+function filterCombinations(){
+ const entries=Object.entries(props.filters??{})
+ let result:Array<Record<string,LookupValue|boolean>>=[{}]
+ for(const [name,raw] of entries){
+  const values=Array.isArray(raw)?raw:raw!=null&&raw!==''?[raw]:[]
+  if(!values.length)return []
+  result=result.flatMap(current=>values.map(value=>({...current,[name]:value})))
+ }
+ return result
+}
+async function request(dependency:LookupValue|undefined,filters:Record<string,LookupValue|boolean>){
   const params:Record<string,unknown>={page:1,pageSize:100,sortBy:'name',sortDirection:0}
   if(search.value.trim())params['filter.search']=search.value.trim()
   if(props.filterName&&dependency!=null&&dependency!=='')params[`filter.${props.filterName.charAt(0).toLowerCase()+props.filterName.slice(1)}`]=dependency
+  for(const [name,value] of Object.entries(filters))params[`filter.${name.charAt(0).toLowerCase()+name.slice(1)}`]=value
   const data=(await http.get<PagedResponse<LookupRow>|LookupRow[]>(props.endpoint,{params})).data
   return Array.isArray(data)?data:data.Items
 }
@@ -51,7 +72,8 @@ async function load(){
   loading.value=true;error.value=''
   try{
     const dependencies=Array.isArray(props.dependencyValue)?props.dependencyValue:props.dependencyValue!=null&&typeof props.dependencyValue!=='boolean'?[props.dependencyValue]:[undefined]
-    const batches=await Promise.all(dependencies.map(value=>request(value)))
+    const combinations=filterCombinations()
+    const batches=combinations.length?await Promise.all(dependencies.flatMap(value=>combinations.map(filters=>request(value,filters)))):[]
     const map=new Map<string,LookupRow>()
     for(const row of batches.flat())map.set(String(key(row)),row)
     const result=await hydrateMissing([...map.values()])
@@ -76,6 +98,7 @@ let timer:number|undefined
 function delayedLoad(){window.clearTimeout(timer);timer=window.setTimeout(load,250)}
 watch(values,()=>mergeSelected(rows.value),{deep:true})
 watch(()=>props.dependencyValue,(value,previous)=>{if(previous!==undefined&&JSON.stringify(value)!==JSON.stringify(previous))clear();rows.value=[];void load()},{deep:true})
+watch(()=>props.filters,(value,previous)=>{if(previous!==undefined&&JSON.stringify(value)!==JSON.stringify(previous))clear();rows.value=[];void load()},{deep:true})
 onMounted(()=>{document.addEventListener('mousedown',outside);void load()})
 onBeforeUnmount(()=>{document.removeEventListener('mousedown',outside);window.clearTimeout(timer)})
 </script>

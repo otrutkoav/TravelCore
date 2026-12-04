@@ -14,6 +14,9 @@ namespace TourCore.Contracts.Tours
         /// <summary>Идентификатор вида услуги из справочника ServiceTypes.</summary>
         public int ServiceTypeId { get; set; }
 
+        /// <summary>Идентификатор ценового пакета во внешнем сервисе Pricing.</summary>
+        public int? PricePackageId { get; set; }
+
         /// <summary>Название услуги в составе тура.</summary>
         public string Name { get; set; }
 

@@ -10,9 +10,21 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: process.env.TOURCORE_API_PROXY ?? 'https://localhost:44370',
+        target: process.env.TOURCORE_API_PROXY ?? 'https://localhost:7079',
         changeOrigin: true,
         secure: false,
+      },
+      '/identity-api': {
+        target: process.env.TOURCORE_IDENTITY_PROXY ?? 'https://localhost:7180',
+        changeOrigin: true,
+        secure: false,
+        rewrite: path => path.replace(/^\/identity-api/, ''),
+      },
+      '/pricing-api': {
+        target: process.env.TOURCORE_PRICING_PROXY ?? 'https://localhost:7282',
+        changeOrigin: true,
+        secure: false,
+        rewrite: path => path.replace(/^\/pricing-api/, ''),
       },
     },
   },

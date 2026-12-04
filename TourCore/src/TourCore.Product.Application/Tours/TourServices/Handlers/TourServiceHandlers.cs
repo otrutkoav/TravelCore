@@ -117,6 +117,7 @@ namespace TourCore.Application.Tours
             var x = new TourService(
                 c.TourId,
                 c.ServiceTypeId,
+                c.PricePackageId,
                 c.Name,
                 await services.GetNextOrderIndexAsync(c.TourId, ct),
                 c.ParentServiceId,
@@ -154,6 +155,7 @@ namespace TourCore.Application.Tours
             await EnsureParent(c.TourId, c.ParentServiceId, c.Id, ct);
             x.Update(
                 c.Name,
+                c.PricePackageId,
                 c.ParentServiceId,
                 c.IsHidden,
                 c.IsRemovable,

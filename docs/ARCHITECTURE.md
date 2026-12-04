@@ -1,0 +1,220 @@
+# Архитектура TravelCore workspace
+
+## Назначение и приоритет
+
+Документ задаёт общие правила для всех сервисов workspace. Детальные документы
+конкретного сервиса дополняют его. При противоречии действует более конкретное правило,
+если оно не нарушает границы владения данными и зависимостей из этого документа.
+
+Основные источники:
+
+- [`../TourCore/ARCHITECTURE.md`](../TourCore/ARCHITECTURE.md) — архитектура Core;
+- [`../TourCore/docs/CODING-STYLE.md`](../TourCore/docs/CODING-STYLE.md) — стиль кода;
+- [`../TourCore/docs/SERVICE-TEMPLATE-V1.md`](../TourCore/docs/SERVICE-TEMPLATE-V1.md) — шаблон сервиса;
+- [`architecture/SERVICE-AUDIT-2026-11-24.md`](architecture/SERVICE-AUDIT-2026-11-24.md) — зафиксированный аудит;
+- README каждого deployable-сервиса — его локальный запуск и публичный контракт.
+
+## Карта системы
+
+| Компонент | Ответственность | Владелец данных |
+|---|---|---|
+| `TourCore.Admin.Api` | Управление Catalog и Product | `TourCoreDbContext`, таблицы Catalog/Product |
+| `TourCorePricing` | Ценовые пакеты, блоки и цены услуг | `PricingDbContext`, таблицы Pricing |
+| `TourCoreIdentity` | Локальная аутентификация и выпуск JWT | Конфигурация; собственной БД пока нет |
+| `TourCoreSearch` | Оркестрация публичного поиска и расчёта предложений | Авторитетных данных не хранит |
+| `TourCore.Admin.UI` | Администрирование Catalog/Product | Не владеет данными |
+| `TourCorePricingUI` | Управление ценами | Не владеет данными |
+| `TourCoreSearchUI` | Пользовательский поиск | Не владеет данными |
+
+`TourCore` и Pricing физически используют общую PostgreSQL-базу, но логически владеют
+разными таблицами и миграциями. Общая БД не разрешает произвольный доступ к таблицам
+другого контекста.
+
+## Направление зависимостей
+
+```text
+UI -> HTTP API
+
+API -> Application + Contracts + Infrastructure
+Infrastructure -> Application + Domain (+ Contracts при необходимости адаптера)
+Application -> собственные Domain + Contracts + общие building blocks
+Domain -> стабильные общие примитивы или без project references
+Contracts -> стабильные общие примитивы или без project references
+```
+
+Запрещены:
+
+- `Domain -> Application/Infrastructure/API`;
+- `Application -> Infrastructure/API`;
+- `Contracts -> Domain/Application/Infrastructure/API`;
+- `Infrastructure -> API`;
+- ссылка одного контекста на Domain/Application другого;
+- бизнес-логика в controller, middleware, EF configuration или UI.
+
+## Повторное использование архитектурных механизмов
+
+Перед созданием общего механизма проверяется реализация в `TourCore`.
+`TourCore.Application.BuildingBlocks` является эталоном для query specifications,
+пагинации и сортировки. Новый сервис может иметь локальную копию механизма только
+если solutions остаются намеренно независимыми; семантика и тесты должны совпадать,
+а причина независимости фиксируется в README или ADR.
+
+Нельзя поддерживать одновременно два разных способа решения одной задачи внутри
+сервиса. Миграция на новый механизм завершается удалением старого либо документированным
+переходным периодом.
+
+## Стандарт HTTP API
+
+### Контракты
+
+- Новые маршруты версионируются: `/api/v1/...`.
+- Несовместимое изменение создаёт новую версию; существующее поведение не меняется
+  молча.
+- DTO не раскрывают EF entities и внутреннее состояние агрегатов.
+- Ошибка содержит стабильные `Code`, `Message` и опциональные `Details`.
+- Канонический envelope бизнес-API содержит `Code`, `Message`, опциональные `Details`
+  и обязательный `TraceId`. Регистр JSON сохраняется совместимым с текущей версией API.
+- OAuth endpoint `/connect/token` возвращает стандартный OAuth error и не оборачивается
+  в бизнес-envelope.
+- Создание возвращает `201 Created` и location; удаление — `204 No Content`.
+- CancellationToken проходит от controller до I/O.
+
+### Списки
+
+Общий pipeline выполняется в следующем порядке:
+
+```text
+Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
+          -> Skip -> Take -> Project -> Materialize
+```
+
+- Растущие списки не возвращаются без ограничения.
+- Page начинается с 1; page size имеет default и server-side maximum.
+- Sort field разрешается единственным `SortDefinition<TEntity>` с типизированными
+  expression trees.
+- Неизвестное поле/направление отклоняется validation error либо обрабатывается единым,
+  документированным default-поведением всего API.
+- `Comment` и другие явно несортируемые поля не входят в sort definition.
+- Ссылочные значения (`ServiceTypeId`, `SeasonId`, `SPOTypeId`) по умолчанию сортируются
+  по ID. UI может отображать имя, не меняя серверную семантику.
+
+### Изменения данных
+
+- Инварианты находятся в Domain; orchestration и reference validation — в Application.
+- Все изменения одного бизнес-сценария сохраняются атомарно.
+- Для конкурентно редактируемых сущностей предусматривается optimistic concurrency
+  (`xmin`/row version/ETag) и `409 Conflict`; добавление выполняется по мере появления
+  совместного редактирования, а не заменяется silent last-write-wins.
+- State transition оформляется отдельным use case, если имеет аудит или правила.
+
+## Данные и границы контекстов
+
+- Сервис владеет своими таблицами, EF mappings и migrations.
+- Межконтекстный ID не становится физическим FK в чужую модель без решения о совместном
+  владении.
+- Текущие прямые SQL-проверки Pricing против таблиц Catalog являются переходным долгом.
+  Новые такие проверки запрещены; существующие заменяются Catalog read contract/API
+  или локальной проекцией перед физическим разделением БД.
+- Search читает данные через публичные HTTP-контракты и не подключается напрямую к
+  DbContext других сервисов.
+- Read model, cache, broker и второй storage добавляются только с описанием владельца,
+  согласованности, восстановления и эксплуатационной необходимости.
+
+## Интеграции и Search
+
+- Межсервисные клиенты получают machine identity; пользовательский JWT не подменяет
+  техническую учётную запись.
+- TLS validation не отключается вне локального Development.
+- HTTP clients имеют timeout, cancellation, traces и контролируемые retry только для
+  безопасных идемпотентных операций.
+- Массовое чтение выполняется batch endpoint/read model, а не N+1 цепочкой запросов.
+- Cache имеет TTL, лимит размера, invalidation и не сохраняет faulted/cancelled tasks.
+- Публичный Search защищается rate limiting и ограничениями сложности запроса.
+
+### Текущий статус Search
+
+Оптимизация производительности Search, устранение N+1, проектирование batch endpoints,
+read model и production cache **не входят в текущий этап архитектурной стабилизации**.
+Контур расчёта ещё не завершён для всех классов услуг, а итоговая модель построения и
+расчёта предложений не определена. Текущая реализация остаётся development-реализацией
+и будет пересмотрена целиком после стабилизации функциональной модели поиска.
+
+До этого момента в Search исправляются только проблемы, не зависящие от будущего
+алгоритма: утечки секретов, небезопасная TLS-конфигурация, корректная отмена запросов,
+базовая наблюдаемость и другие непосредственные security/correctness дефекты.
+
+## Identity и безопасность
+
+- Admin и Pricing являются JWT resource servers и авторизуют через policies.
+- Identity в текущем виде — локальный issuer, не production IAM.
+- Production требует внешнего IAM либо отдельного решения для JWKS/rotation,
+  client credentials, revocation и блокировки перебора.
+- Секреты не находятся в tracked configuration. Development secrets также выносятся
+  в user-secrets/environment, если дают реальный доступ к сервису.
+- Login, token и публичные ресурсоёмкие endpoints имеют rate limiting.
+- Логи не содержат токены, пароли и чувствительные входные данные.
+
+## Host и эксплуатация
+
+Каждый deployable host обязан иметь:
+
+- минимальный composition root без бизнес-логики;
+- typed Options и `ValidateOnStart` для обязательной конфигурации;
+- структурированные логи с trace correlation;
+- OpenTelemetry для ASP.NET Core, HTTP и persistence по применимости;
+- `/health/live` и `/health/ready` для обязательных зависимостей;
+- отдельный контролируемый запуск миграций;
+- корректную обработку request cancellation;
+- Swagger/OpenAPI для Development и документированные auth requirements.
+
+## Тестовая стратегия
+
+Минимальный набор зависит от изменения:
+
+- Domain invariants — unit tests;
+- Application orchestration/validation — unit tests;
+- EF query, filter, sort, pagination и mappings — PostgreSQL integration tests;
+- HTTP status, binding, error contract и authorization — API component tests;
+- направление project references — architecture tests;
+- совместимость межсервисного контракта — contract tests;
+- критический пользовательский путь — небольшой end-to-end smoke test.
+
+Сортировка списка проверяется минимум на ascending, descending, неизвестное поле,
+одинаковые значения с `ThenBy(Id)` и применение до пагинации.
+
+В текущем Windows workspace backend собирается с `dotnet build ... -m:1`.
+Параллельный MSBuild наблюдался завершающим `GetTargetFrameworks` дочернего проекта
+с неуспехом без диагностической ошибки; это ограничение среды сборки, а не проектов.
+
+## Порядок принятия архитектурного решения
+
+ADR требуется, если изменение:
+
+- меняет владельца данных или границу сервиса;
+- добавляет прямую cross-context зависимость;
+- вводит новый storage, cache, broker или transport;
+- меняет публичный контракт несовместимо;
+- создаёт новый общий building block либо сознательно отклоняется от существующего.
+
+ADR хранится в `docs/architecture/decisions/` и содержит контекст, решение,
+альтернативы, последствия и план миграции.
+
+## Известный долг и запреты на его расширение
+
+1. Pricing напрямую проверяет часть Catalog IDs через SQL общей БД — не расширять.
+2. Search является временной development-реализацией до завершения моделей всех услуг;
+   performance/cache/read-model работы отложены и не входят в текущий stabilization scope.
+3. Identity является development issuer — не добавлять production-функции фрагментами
+   без отдельного security design.
+4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
+5. Optimistic concurrency пока не унифицирован — не считать last-write-wins эталоном.
+
+## Definition of Done для архитектурно значимого изменения
+
+1. Найден и использован существующий аналог либо объяснено отклонение.
+2. Соблюдены границы зависимостей и владения данными.
+3. Публичный контракт документирован и совместим.
+4. Добавлены тесты соответствующего уровня.
+5. Выполнены сборка, тесты и статические проверки затронутых проектов.
+6. Обновлены README/ARCHITECTURE/ADR, если изменилось решение.
+7. В результате перечислены реально выполненные проверки и оставшиеся ограничения.

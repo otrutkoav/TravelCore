@@ -11,4 +11,7 @@ public sealed class PricingApiErrorDto
 
     /// <summary>Ошибки отдельных полей для validation_error; для остальных ошибок null.</summary>
     public IReadOnlyDictionary<string, string[]>? Details { get; init; }
+
+    /// <summary>Идентификатор трассировки для сопоставления ответа с логами.</summary>
+    public string TraceId { get; init; } = null!;
 }

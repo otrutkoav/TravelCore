@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { navigation } from '@/app/navigation'
+import { useAuthStore } from '@/stores/auth'
 
 const route=useRoute()
+const router=useRouter()
+const auth=useAuthStore()
 const menuOpen=ref(false)
 const title=computed(()=>String(route.meta.title??'TourCore Admin'))
 const environment=window.__TOURCORE_CONFIG__?.environmentName??'Environment'
+function logout(){auth.logout();void router.push({name:'login'})}
 </script>
 
 <template>
@@ -28,6 +32,8 @@ const environment=window.__TOURCORE_CONFIG__?.environmentName??'Environment'
     <button class="menu-button" @click="menuOpen=!menuOpen">☰</button>
     <h1>{{title}}</h1>
     <span class="environment"><i></i>{{environment}}</span>
+    <span class="admin-user">{{auth.username}}</span>
+    <button class="logout-button" type="button" @click="logout">Выйти</button>
    </header>
    <main class="content"><RouterView /></main>
   </div>

@@ -9,6 +9,7 @@ using ErrorMessages = TourCore.Product.Application.Errors.ProductErrorMessages;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Contracts.Tours;
 using TourCore.Product.Application.Catalog;
+using TourCore.Product.Application.Abstractions.Catalog;
 using TourCore.Domain.Tours;
 
 namespace TourCore.Application.Tours
@@ -21,13 +22,15 @@ namespace TourCore.Application.Tours
         private readonly IUnitOfWork _unitOfWork;
         private readonly IDateTimeProvider _clock;
         private readonly TourRailwayTransferCommandValidator _validator;
+        private readonly IProductCatalogReferences _catalog;
 
         public ReplaceTourRailwayTransferHandler(
             ITourRepository tours,
             ITourServiceRepository services,
             IUnitOfWork unitOfWork,
             IDateTimeProvider clock,
-            TourRailwayTransferCommandValidator validator
+            TourRailwayTransferCommandValidator validator,
+            IProductCatalogReferences catalog
         )
         {
             _tours = tours;
@@ -35,6 +38,7 @@ namespace TourCore.Application.Tours
             _unitOfWork = unitOfWork;
             _clock = clock;
             _validator = validator;
+            _catalog = catalog;
         }
 
         public async Task<TourRailwayTransferDto> Handle(
@@ -47,6 +51,7 @@ namespace TourCore.Application.Tours
             if (tour == null)
                 throw new NotFoundException(ErrorMessages.TourNotFound, ErrorCode.TourNotFound);
             var service = await GetService(command.TourId, command.TourServiceId, ct);
+            await ValidateCatalogReferences(command, ct);
             var transfer = await _services.GetRailwayTransferAsync(service.Id, ct);
             var now = _clock.UtcNow;
             if (transfer == null)
@@ -82,6 +87,41 @@ namespace TourCore.Application.Tours
             tour.IncrementRevision();
             await _unitOfWork.SaveChangesAsync(ct);
             return transfer.ToDto();
+        }
+
+        private async Task ValidateCatalogReferences(
+            ReplaceTourRailwayTransferCommand command,
+            CancellationToken cancellationToken)
+        {
+            var errors = new List<string>();
+            if (!await _catalog.CountriesExistAsync(
+                    command.DepartureCountryIds.Concat(command.ArrivalCountryIds).Distinct().ToArray(),
+                    cancellationToken))
+                errors.Add("Одна или несколько выбранных стран не существуют.");
+            if (!await _catalog.CitiesBelongToCountriesAsync(
+                    command.DepartureCityIds.ToArray(),
+                    command.DepartureCountryIds.ToArray(),
+                    cancellationToken))
+                errors.Add("Города отправления должны принадлежать выбранным странам отправления.");
+            if (!await _catalog.CitiesBelongToCountriesAsync(
+                    command.ArrivalCityIds.ToArray(),
+                    command.ArrivalCountryIds.ToArray(),
+                    cancellationToken))
+                errors.Add("Города прибытия должны принадлежать выбранным странам прибытия.");
+            if (!await _catalog.RailwayTransfersMatchRouteAsync(
+                    command.RailwayTransferIds.ToArray(),
+                    command.DepartureCountryIds.ToArray(),
+                    command.DepartureCityIds.ToArray(),
+                    command.ArrivalCountryIds.ToArray(),
+                    command.ArrivalCityIds.ToArray(),
+                    cancellationToken))
+                errors.Add("Железнодорожные переезды должны соответствовать выбранному маршруту.");
+            if (!await _catalog.TransportsExistAsync(
+                    command.TransportIds.ToArray(),
+                    cancellationToken))
+                errors.Add("Один или несколько выбранных видов транспорта не существуют.");
+            if (errors.Count > 0)
+                throw new ValidationException(errors);
         }
 
         private async Task<TourService> GetService(int tourId, int serviceId, CancellationToken ct)

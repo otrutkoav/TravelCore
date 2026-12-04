@@ -15,6 +15,8 @@ namespace TourCore.Application.Tours
             {
                 if (c.ServiceTypeId <= 0)
                     e.Add("ServiceTypeId must be greater than zero.");
+                if (c.PricePackageId is <= 0)
+                    e.Add("PricePackageId must be greater than zero when specified.");
                 ValidateEditableFields(
                     c.Name,
                     c.ParentServiceId,
@@ -34,6 +36,9 @@ namespace TourCore.Application.Tours
             if (c == null)
                 e.Add("Request body is required.");
             else
+            {
+                if (c.PricePackageId is <= 0)
+                    e.Add("PricePackageId must be greater than zero when specified.");
                 ValidateEditableFields(
                     c.Name,
                     c.ParentServiceId,
@@ -42,6 +47,7 @@ namespace TourCore.Application.Tours
                     c.IsOptional,
                     e
                 );
+            }
             if (e.Count > 0)
                 throw new ValidationException(e);
         }

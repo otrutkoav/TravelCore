@@ -9,6 +9,7 @@ namespace TourCore.Domain.Tours
         public int TourId { get; protected set; }
         public virtual Tour Tour { get; protected set; }
         public int ServiceTypeId { get; protected set; }
+        public int? PricePackageId { get; protected set; }
         public string Name { get; protected set; }
         public int OrderIndex { get; protected set; }
         public int? ParentServiceId { get; protected set; }
@@ -37,6 +38,7 @@ namespace TourCore.Domain.Tours
         public TourService(
             int tourId,
             int serviceTypeId,
+            int? pricePackageId,
             string name,
             int orderIndex,
             int? parentServiceId,
@@ -53,6 +55,7 @@ namespace TourCore.Domain.Tours
                 throw new DomainException("Service type is required.");
             TourId = tourId;
             ServiceTypeId = serviceTypeId;
+            SetPricePackage(pricePackageId);
             SetName(name);
             SetOrderIndex(orderIndex);
             ParentServiceId = parentServiceId;
@@ -63,6 +66,7 @@ namespace TourCore.Domain.Tours
 
         public void Update(
             string name,
+            int? pricePackageId,
             int? parentServiceId,
             bool isHidden,
             bool isRemovable,
@@ -71,6 +75,7 @@ namespace TourCore.Domain.Tours
         )
         {
             SetName(name);
+            SetPricePackage(pricePackageId);
             ParentServiceId = parentServiceId;
             SetBehavior(isHidden, isRemovable, isOptional);
             AdvanceRevision();
@@ -106,6 +111,13 @@ namespace TourCore.Domain.Tours
             if (value.Length > 256)
                 throw new DomainException("Tour service name must be 256 characters or less.");
             Name = value;
+        }
+
+        private void SetPricePackage(int? value)
+        {
+            if (value is <= 0)
+                throw new DomainException("Price package identifier must be greater than zero when specified.");
+            PricePackageId = value;
         }
 
         private void SetOrderIndex(int value)

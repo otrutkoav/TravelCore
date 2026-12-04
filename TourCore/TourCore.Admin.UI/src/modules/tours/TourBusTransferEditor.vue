@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted,reactive,ref } from 'vue'
+import { computed,onMounted,reactive,ref } from 'vue'
 import type { TourBusTransferDto,TourServiceDto } from '@/api/contracts'
 import { tourBusTransferApi } from '@/api/resources'
 import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
@@ -7,6 +7,8 @@ import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 const props=defineProps<{tourId:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
 const form=reactive<TourBusTransferDto>({DepartureCountryIds:[],DepartureCityIds:[],ArrivalCountryIds:[],ArrivalCityIds:[],BusTransferIds:[],BoardingPointIds:[],TransportIds:[],DepartureTimeFrom:'00:00',DepartureTimeTo:'23:59',ArrivalTimeFrom:'00:00',ArrivalTimeTo:'23:59'})
 const error=ref(''),loading=ref(true),saving=ref(false)
+const routeSelected=computed(()=>form.DepartureCityIds.length>0&&form.ArrivalCityIds.length>0)
+const transferFilters=computed(()=>({CityFromId:form.DepartureCityIds,CityToId:form.ArrivalCityIds}))
 function time(value:string|undefined){const match=String(value??'').match(/(?:T|^)(\d{2}:\d{2})(?::\d{2})?/);return match?.[1]??'00:00'}
 function command():TourBusTransferDto{return{...form,DepartureTimeFrom:`${form.DepartureTimeFrom}:00`,DepartureTimeTo:`${form.DepartureTimeTo}:00`,ArrivalTimeFrom:`${form.ArrivalTimeFrom}:00`,ArrivalTimeTo:`${form.ArrivalTimeTo}:00`}}
 function validate(){
@@ -33,8 +35,8 @@ onMounted(load)
     <div class="field"><label>Города прибытия *</label><RemoteMultiLookup v-model="form.ArrivalCityIds" endpoint="/api/v1/geography/cities" filter-name="CountryId" :dependency-value="form.ArrivalCountryIds" placeholder="Выберите города" /></div>
    </div></div>
    <div class="section-card"><h3>Варианты и ограничения</h3><div class="form-grid">
-    <div class="field wide"><label>Автобусные переезды *</label><RemoteMultiLookup v-model="form.BusTransferIds" endpoint="/api/v1/bus/transfers" placeholder="Выберите варианты переезда" /></div>
-    <div class="field"><label>Места посадки</label><RemoteMultiLookup v-model="form.BoardingPointIds" endpoint="/api/v1/bus/transfer-points" filter-name="BusTransferId" :dependency-value="form.BusTransferIds" placeholder="Без ограничений" /></div>
+    <div class="field wide"><label>Автобусные переезды *</label><RemoteMultiLookup v-if="routeSelected" v-model="form.BusTransferIds" endpoint="/api/v1/bus/transfers" :filters="transferFilters" placeholder="Выберите варианты переезда" /><p v-else class="field-hint">Сначала выберите города отправления и прибытия.</p></div>
+    <div class="field"><label>Места посадки</label><RemoteMultiLookup v-if="form.BusTransferIds.length" v-model="form.BoardingPointIds" endpoint="/api/v1/bus/transfer-points" filter-name="BusTransferId" :dependency-value="form.BusTransferIds" placeholder="Все точки выбранных переездов" /><p v-else class="field-hint">Сначала выберите автобусный переезд.</p></div>
     <div class="field"><label>Транспорт</label><RemoteMultiLookup v-model="form.TransportIds" endpoint="/api/v1/transportation/transports" placeholder="Без ограничений" /></div>
    </div></div>
    <div class="section-card"><h3>Допустимое время</h3><div class="time-grid">
@@ -48,4 +50,5 @@ onMounted(load)
 
 <style scoped>
 .modal-backdrop{position:fixed;z-index:30;inset:0;background:#101a2a99;padding:30px;overflow:auto}.modal{max-width:1050px;margin:auto;background:#f8f9fb;border-radius:12px;padding:24px;box-shadow:0 20px 60px #0004}.modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:20px}.modal-header h2{margin:3px 0}.modal-header p{margin:0}.section-card{margin-bottom:14px;padding:18px;border:1px solid var(--border);border-radius:10px;background:#fff}.section-card h3{margin:0 0 14px;font-size:15px}.time-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:14px}.wide{grid-column:1/-1}@media(max-width:750px){.modal-backdrop{padding:12px}.time-grid{grid-template-columns:repeat(2,1fr)}}
+.field-hint{min-height:42px;margin:0;padding:11px 12px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;color:#718097;font-size:13px}
 </style>

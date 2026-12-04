@@ -90,6 +90,8 @@ namespace TourCore.Infrastructure.Postgres.Configurations.Tours
             b.ToTable("TourServices");
             b.HasKey(x => x.Id);
             b.Property(x => x.Name).IsRequired().HasMaxLength(256);
+            b.Property(x => x.PricePackageId);
+            b.HasIndex(x => x.PricePackageId);
             b.Property(x => x.OrderIndex).IsRequired();
             b.Property(x => x.IsHidden).IsRequired().HasDefaultValue(false);
             b.Property(x => x.IsRemovable).IsRequired().HasDefaultValue(false);

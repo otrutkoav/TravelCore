@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IBusTransferPriceRepository, BusTransferPriceRepository>();
         services.AddScoped<IRailwayTransferPriceRepository, RailwayTransferPriceRepository>();
         services.AddScoped<ITransportPriceCatalogReferenceRepository, TransportPriceCatalogReferenceRepository>();
+        services.AddScoped<IPricingAvailabilityQuery, PricingAvailabilityQuery>();
         return services;
     }
 }
