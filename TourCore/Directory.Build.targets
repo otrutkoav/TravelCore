@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="$(MSBuildThisFileDirectory)..\Directory.Build.targets" />
   <Target Name="ValidateTourCoreArchitecture" BeforeTargets="PrepareForBuild">
     <ItemGroup>
       <_ForbiddenArchitectureReference Include="@(ProjectReference)"

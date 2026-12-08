@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject></PropertyGroup>
   <ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" /><PackageReference Include="MSTest.TestAdapter" Version="3.8.3" /><PackageReference Include="MSTest.TestFramework" Version="3.8.3" /></ItemGroup>
-  <ItemGroup><ProjectReference Include="..\..\src\TourCore.Search.Application\TourCore.Search.Application.csproj" /><ProjectReference Include="..\..\src\TourCore.Search.Contracts\TourCore.Search.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\TourCore.Search.Application\TourCore.Search.Application.csproj" /><ProjectReference Include="..\..\src\TourCore.Search.Contracts\TourCore.Search.Contracts.csproj" /><ProjectReference Include="..\..\src\TourCore.Search.Infrastructure.Http\TourCore.Search.Infrastructure.Http.csproj" /><ProjectReference Include="..\..\src\TourCore.Search.Api\TourCore.Search.Api.csproj" /></ItemGroup>
 </Project>

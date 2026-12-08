@@ -20,22 +20,33 @@ public static class DependencyInjection
             .Validate(options => Uri.TryCreate(options.Identity, UriKind.Absolute, out _), "Services:Identity must be an absolute URL.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Username), "Services:Username is required.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Password), "Services:Password is required.")
+            .Validate(options => options.TimeoutSeconds is >= 1 and <= 300,
+                "Services:TimeoutSeconds must be between 1 and 300.")
             .Validate(options => !options.AllowUntrustedDevelopmentCertificates || environment.IsDevelopment(),
                 "Services:AllowUntrustedDevelopmentCertificates can only be enabled in Development.")
             .ValidateOnStart();
         services.AddSingleton<IServiceAccessTokenProvider, ServiceAccessTokenProvider>();
         services.AddTransient<ForwardAuthorizationHandler>();
-        services.AddHttpClient("Identity", (provider, client) => client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value.Identity))
+        services.AddHttpClient("Identity", ConfigureClient(options => options.Identity))
             .ConfigurePrimaryHttpMessageHandler(provider => CreateHandler(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value));
-        services.AddHttpClient("TourCore", (provider, client) => client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value.TourCore))
+        services.AddHttpClient("TourCore", ConfigureClient(options => options.TourCore))
             .ConfigurePrimaryHttpMessageHandler(provider => CreateHandler(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value))
             .AddHttpMessageHandler<ForwardAuthorizationHandler>();
-        services.AddHttpClient("Pricing", (provider, client) => client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value.Pricing))
+        services.AddHttpClient("Pricing", ConfigureClient(options => options.Pricing))
             .ConfigurePrimaryHttpMessageHandler(provider => CreateHandler(provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value))
             .AddHttpMessageHandler<ForwardAuthorizationHandler>();
         services.AddScoped<ISearchDataGateway, HttpSearchDataGateway>();
         return services;
     }
+
+    private static Action<IServiceProvider, HttpClient> ConfigureClient(
+        Func<SearchServicesOptions, string> address) =>
+        (provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<SearchServicesOptions>>().Value;
+            client.BaseAddress = new Uri(address(options));
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        };
 
     private static HttpClientHandler CreateHandler(SearchServicesOptions options)
     {
@@ -54,4 +65,5 @@ public sealed class SearchServicesOptions
     public string Username { get; init; } = string.Empty;
     public string Password { get; init; } = string.Empty;
     public bool AllowUntrustedDevelopmentCertificates { get; init; }
+    public int TimeoutSeconds { get; init; } = 30;
 }

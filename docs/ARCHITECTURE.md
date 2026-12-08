@@ -63,6 +63,12 @@ Contracts -> стабильные общие примитивы или без pr
 сервиса. Миграция на новый механизм завершается удалением старого либо документированным
 переходным периодом.
 
+Host-level механизмы, общие для независимых solutions, находятся в
+`TourCore.ServiceDefaults`. API могут зависеть от него; Domain, Contracts, Application
+и Infrastructure зависеть от него не должны. Сейчас пакет владеет едиными настройками
+структурированных JSON-логов, trace scope, заголовком `X-Trace-Id` и итоговой записью
+HTTP-запроса.
+
 ## Стандарт HTTP API
 
 ### Контракты
@@ -71,11 +77,17 @@ Contracts -> стабильные общие примитивы или без pr
 - Несовместимое изменение создаёт новую версию; существующее поведение не меняется
   молча.
 - DTO не раскрывают EF entities и внутреннее состояние агрегатов.
+- Входные HTTP-модели туров и типов туров находятся в `TourCore.Product.Contracts`;
+  API отображает их в Application commands/queries. Application-типы не являются
+  публичным контрактом этих endpoints.
 - Ошибка содержит стабильные `Code`, `Message` и опциональные `Details`.
 - Канонический envelope бизнес-API содержит `Code`, `Message`, опциональные `Details`
   и обязательный `TraceId`. Регистр JSON сохраняется совместимым с текущей версией API.
+- Ошибки model binding и автоматической MVC validation проходят через общий
+  `AddTravelCoreModelValidation` и возвращают `400 validation_error`. Контекст может
+  сохранять собственную форму элементов `Details` для совместимости клиента.
 - OAuth endpoint `/connect/token` возвращает стандартный OAuth error и не оборачивается
-  в бизнес-envelope.
+  в бизнес-envelope, включая ошибки model binding (`invalid_request`).
 - Создание возвращает `201 Created` и location; удаление — `204 No Content`.
 - CancellationToken проходит от controller до I/O.
 
@@ -105,6 +117,19 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
 - Для конкурентно редактируемых сущностей предусматривается optimistic concurrency
   (`xmin`/row version/ETag) и `409 Conflict`; добавление выполняется по мере появления
   совместного редактирования, а не заменяется silent last-write-wins.
+- Все изменения агрегата тура используют `Tour.Revision` как явный version token:
+  клиент возвращает прочитанную ревизию в команде, Application отклоняет устаревшую
+  форму, а EF Core включает исходную ревизию в условие `UPDATE`. Успешные мутации
+  состава возвращают `X-Tour-Revision`; ранний и поздний конфликты имеют стабильный
+  код `tour_revision_conflict` и статус `409 Conflict`.
+- Редактирование `Hotel` использует тот же compare-and-swap подход: публичный
+  `UpdateHotelRequest.Revision` отображается в `ExpectedRevision`, Domain увеличивает
+  ревизию при каждом успешном обновлении, а EF Core проверяет исходное значение.
+  Ранний и поздний конфликты возвращают `409 hotel_revision_conflict`.
+- Географические справочники `Country`, `Region`, `City` и `Resort` используют тот же
+  контракт: публичный update request передаёт `Revision`, Application сравнивает её до
+  изменения, Domain увеличивает значение, а EF Core закрывает гонку concurrency token.
+  Конфликты возвращают стабильные коды `<entity>_revision_conflict` и статус `409`.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов
@@ -169,6 +194,15 @@ read model и production cache **не входят в текущий этап а
 
 ## Тестовая стратегия
 
+Workspace-ограничения проверяются при каждой сборке через корневой
+`Directory.Build.targets`. Полный аудит host/configuration выполняется командой:
+
+```powershell
+dotnet run --project tests\TravelCore.Architecture.Tests -m:1
+```
+
+Проект также остаётся обычным MSTest-проектом для CI с рабочим `testhost`.
+
 Минимальный набор зависит от изменения:
 
 - Domain invariants — unit tests;
@@ -207,7 +241,9 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 3. Identity является development issuer — не добавлять production-функции фрагментами
    без отдельного security design.
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
-5. Optimistic concurrency пока не унифицирован — не считать last-write-wins эталоном.
+5. Optimistic concurrency реализован для тура, отеля и основных географических
+   справочников, но пока не унифицирован для остальных изменяемых агрегатов — не считать
+   last-write-wins эталоном.
 
 ## Definition of Done для архитектурно значимого изменения
 

@@ -26,7 +26,7 @@ internal sealed class SearchExceptionMiddleware(RequestDelegate next, ILogger<Se
                 StatusCodes.Status400BadRequest,
                 new SearchErrorResponse
                 {
-                    Code = "search_validation_failed",
+                    Code = "validation_error",
                     Message = "Параметры поиска заполнены неверно.",
                     Details = exception.Errors
                 });

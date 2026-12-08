@@ -10,21 +10,22 @@ import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 const route=useRoute(),router=useRouter()
 const id=computed(()=>Number(route.params.id)||0),isNew=computed(()=>!id.value)
 const tab=ref<'base'|'services'>('base'),loading=ref(false),saving=ref(false),error=ref(''),revision=ref<number>()
-const form=reactive<TourCommand>({Name:'',CurrencyId:0,DateMode:1,AvailableDateFrom:null,AvailableDateTo:null,AvailableDates:[],TourTypeIds:[],DescriptionUrl:'',DescriptionHtml:'',BookingConditionsHtml:'',Status:1})
+const form=reactive<TourCommand>({Revision:undefined,Name:'',CurrencyId:0,DateMode:1,AvailableDateFrom:null,AvailableDateTo:null,AvailableDates:[],TourTypeIds:[],DescriptionUrl:'',DescriptionHtml:'',BookingConditionsHtml:'',Status:1})
 const datesText=ref('')
 async function load(){
  if(isNew.value)return
  loading.value=true
- try{const tour=await toursApi.get(id.value);Object.assign(form,{Name:tour.Name,CurrencyId:tour.CurrencyId,DateMode:tour.DateMode,AvailableDateFrom:tour.AvailableDateFrom?.slice(0,10)??null,AvailableDateTo:tour.AvailableDateTo?.slice(0,10)??null,AvailableDates:tour.AvailableDates,TourTypeIds:tour.TourTypes.map(x=>x.Id),DescriptionUrl:tour.DescriptionUrl??'',DescriptionHtml:tour.DescriptionHtml??'',BookingConditionsHtml:tour.BookingConditionsHtml??'',Status:tour.Status});datesText.value=tour.AvailableDates.map(x=>x.slice(0,10)).join(', ');revision.value=tour.Revision}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}
+ try{const tour=await toursApi.get(id.value);Object.assign(form,{Revision:tour.Revision,Name:tour.Name,CurrencyId:tour.CurrencyId,DateMode:tour.DateMode,AvailableDateFrom:tour.AvailableDateFrom?.slice(0,10)??null,AvailableDateTo:tour.AvailableDateTo?.slice(0,10)??null,AvailableDates:tour.AvailableDates,TourTypeIds:tour.TourTypes.map(x=>x.Id),DescriptionUrl:tour.DescriptionUrl??'',DescriptionHtml:tour.DescriptionHtml??'',BookingConditionsHtml:tour.BookingConditionsHtml??'',Status:tour.Status});datesText.value=tour.AvailableDates.map(x=>x.slice(0,10)).join(', ');revision.value=tour.Revision}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}
 }
 async function save(){
  error.value=''
  if(!form.CurrencyId){error.value='Выберите валюту тура.';return}
  saving.value=true
  form.AvailableDates=form.DateMode===2?datesText.value.split(',').map(x=>x.trim()).filter(Boolean):[]
- try{const result=isNew.value?await toursApi.create(form):await toursApi.update(id.value,form);revision.value=result.Revision;if(isNew.value)await router.replace('/tours/'+result.Id)}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}
+ try{const result=isNew.value?await toursApi.create(form):await toursApi.update(id.value,form);form.Revision=result.Revision;revision.value=result.Revision;if(isNew.value)await router.replace('/tours/'+result.Id)}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}
 }
 onMounted(load)
+function onTourChanged(nextRevision:number){form.Revision=nextRevision;revision.value=nextRevision}
 </script>
 <template>
  <section>
@@ -47,7 +48,7 @@ onMounted(load)
     </div>
     <div class="actions"><button class="primary" :disabled="saving||!form.CurrencyId">{{saving?'Сохранение…':isNew?'Создать тур':'Сохранить'}}</button></div>
    </form>
-   <TourServicesEditor v-else :tour-id="id" @tour-changed="load" />
+   <TourServicesEditor v-else :tour-id="id" :tour-revision="form.Revision!" @tour-changed="onTourChanged" />
   </div>
  </section>
 </template>

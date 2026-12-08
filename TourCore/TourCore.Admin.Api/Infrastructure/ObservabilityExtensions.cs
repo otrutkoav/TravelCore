@@ -6,6 +6,7 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using TourCore.ServiceDefaults;
 
 namespace TourCore.Admin.Api.Infrastructure;
 
@@ -15,19 +16,7 @@ public static class ObservabilityExtensions
     {
         const string serviceName = "TourCore.Admin.Api";
 
-        builder.Logging.ClearProviders();
-        builder.Logging.Configure(options =>
-            options.ActivityTrackingOptions = ActivityTrackingOptions.TraceId |
-                                              ActivityTrackingOptions.SpanId |
-                                              ActivityTrackingOptions.ParentId |
-                                              ActivityTrackingOptions.Tags |
-                                              ActivityTrackingOptions.Baggage);
-        builder.Logging.AddJsonConsole(options =>
-        {
-            options.IncludeScopes = true;
-            options.UseUtcTimestamp = true;
-            options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
-        });
+        builder.Logging.AddTravelCoreStructuredLogging();
 
         var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
         builder.Logging.AddOpenTelemetry(options =>

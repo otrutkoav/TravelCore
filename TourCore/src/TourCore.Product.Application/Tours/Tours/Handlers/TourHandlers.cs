@@ -120,9 +120,9 @@ namespace TourCore.Application.Tours
             var x = await tours.GetByIdAsync(c.Id, ct);
             if (x == null)
                 throw new NotFoundException(ErrorMessages.TourNotFound, ErrorCode.TourNotFound);
+            TourConcurrency.EnsureExpectedRevision(x, c.ExpectedRevision);
             await EnsureCurrency(c.CurrencyId, ct);
             var selected = await ResolveTypes(c.TourTypeIds, ct);
-            var changed = CalculationChanged(x, c, selected);
             tours.RemoveAvailableDates(x.AvailableDates.ToArray());
             x.Update(
                 c.Name,
@@ -138,45 +138,9 @@ namespace TourCore.Application.Tours
                 clock.UtcNow
             );
             x.ReplaceTourTypes(selected);
-            if (changed)
-                x.IncrementRevision();
+            x.IncrementRevision();
             await unit.SaveChangesAsync(ct);
             return x.ToDto();
-        }
-
-        private static bool CalculationChanged(
-            Tour x,
-            UpdateTourCommand c,
-            IReadOnlyCollection<TourType> selected
-        )
-        {
-            if (x.CurrencyId != c.CurrencyId || x.DateMode != (TourDateMode)c.DateMode)
-                return true;
-            if (
-                (TourDateMode)c.DateMode == TourDateMode.ContinuousPeriod
-                && (
-                    x.AvailableDateFrom != c.AvailableDateFrom.Value.Date
-                    || x.AvailableDateTo != c.AvailableDateTo.Value.Date
-                )
-            )
-                return true;
-            if (
-                (TourDateMode)c.DateMode == TourDateMode.SpecificDates
-                && !x
-                    .AvailableDates.Select(d => d.Date)
-                    .OrderBy(d => d)
-                    .SequenceEqual(
-                        (c.AvailableDates ?? new List<DateTime>())
-                            .Select(d => d.Date)
-                            .Distinct()
-                            .OrderBy(d => d)
-                    )
-            )
-                return true;
-            return !x
-                .TourTypes.Select(t => t.Id)
-                .OrderBy(id => id)
-                .SequenceEqual(selected.Select(t => t.Id).OrderBy(id => id));
         }
     }
 
@@ -196,6 +160,7 @@ namespace TourCore.Application.Tours
             var x = await r.GetByIdAsync(c.Id, ct);
             if (x == null)
                 throw new NotFoundException(ErrorMessages.TourNotFound, ErrorCode.TourNotFound);
+            TourConcurrency.EnsureExpectedRevision(x, c.ExpectedRevision);
             r.Remove(x);
             await u.SaveChangesAsync(ct);
             return true;

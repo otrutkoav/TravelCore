@@ -6,6 +6,7 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using TourCore.ServiceDefaults;
 
 namespace TourCore.Search.Api;
 
@@ -14,9 +15,7 @@ internal static class ObservabilityExtensions
     public static WebApplicationBuilder AddSearchObservability(this WebApplicationBuilder builder)
     {
         const string serviceName = "TourCore.Search.Api";
-        builder.Logging.ClearProviders();
-        builder.Logging.Configure(options => options.ActivityTrackingOptions = ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId | ActivityTrackingOptions.ParentId);
-        builder.Logging.AddJsonConsole(options => { options.IncludeScopes = true; options.UseUtcTimestamp = true; options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ"; });
+        builder.Logging.AddTravelCoreStructuredLogging();
         var endpointValue = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
         builder.Logging.AddOpenTelemetry(options => { options.IncludeFormattedMessage = true; options.IncludeScopes = true; if (Uri.TryCreate(endpointValue, UriKind.Absolute, out var endpoint)) options.AddOtlpExporter(exporter => exporter.Endpoint = endpoint); });
         var telemetry = builder.Services.AddOpenTelemetry().ConfigureResource(resource => resource.AddService(serviceName));

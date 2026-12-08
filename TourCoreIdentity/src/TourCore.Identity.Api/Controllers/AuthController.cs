@@ -39,7 +39,7 @@ public sealed class AuthController(IOptions<LocalIdentityOptions> userOptions, I
             : passwordVerifier.Verify(password ?? string.Empty, _user.PasswordHash);
         if (!usernameMatches || !passwordMatches)
         {
-            logger.LogWarning("Failed login attempt for {Username}", username);
+            logger.LogWarning("Failed login attempt.");
             if (oauthError)
                 return BadRequest(new OAuthError("invalid_grant"));
 

@@ -35,8 +35,10 @@ public abstract class HotelPriceRuleWriteRequest
     public short? MaxNights { get; init; }
     /// <summary>Дата определения возраста ребёнка: 0 — дата заезда, 1 — дата выезда.</summary>
     public byte AgeCalculationDate { get; init; }
-    /// <summary>Единица применения базовой суммы: 0 — за проживание, 1 — за ночь.</summary>
-    public byte ApplicationUnit { get; init; }
+    /// <summary>Объект применения базовой суммы: 1 — номер, 2 — человек.</summary>
+    public byte ApplicationObject { get; init; }
+    /// <summary>Период применения базовой суммы: 1 — проживание, 2 — ночь, 3 — день.</summary>
+    public byte ApplicationPeriod { get; init; }
     /// <summary>Нетто-сумма готовой цены. Для формульной модели сумма задаётся компонентами.</summary>
     public decimal? NettoAmount { get; init; }
     /// <summary>Брутто-сумма готовой цены. Для формульной модели сумма задаётся компонентами.</summary>
@@ -85,8 +87,10 @@ public sealed class HotelPriceRuleDto
     public short? MaxNights { get; init; }
     /// <inheritdoc cref="HotelPriceRuleWriteRequest.AgeCalculationDate"/>
     public byte AgeCalculationDate { get; init; }
-    /// <inheritdoc cref="HotelPriceRuleWriteRequest.ApplicationUnit"/>
-    public byte ApplicationUnit { get; init; }
+    /// <inheritdoc cref="HotelPriceRuleWriteRequest.ApplicationObject"/>
+    public byte ApplicationObject { get; init; }
+    /// <inheritdoc cref="HotelPriceRuleWriteRequest.ApplicationPeriod"/>
+    public byte ApplicationPeriod { get; init; }
     /// <inheritdoc cref="HotelPriceRuleWriteRequest.NettoAmount"/>
     public decimal? NettoAmount { get; init; }
     /// <inheritdoc cref="HotelPriceRuleWriteRequest.BruttoAmount"/>

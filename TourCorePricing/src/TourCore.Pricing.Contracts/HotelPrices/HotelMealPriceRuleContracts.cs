@@ -35,8 +35,10 @@ public abstract class HotelMealPriceRuleWriteRequest
     public short? AgeFrom { get; init; }
     /// <summary>Максимальный возраст гостя включительно.</summary>
     public short? AgeTo { get; init; }
-    /// <summary>Единица применения: 0 — за проживание, 1 — за ночь.</summary>
-    public byte ApplicationUnit { get; init; }
+    /// <summary>Объект применения: 1 — номер, 2 — человек.</summary>
+    public byte ApplicationObject { get; init; }
+    /// <summary>Период применения: 1 — проживание, 2 — ночь, 3 — день.</summary>
+    public byte ApplicationPeriod { get; init; }
     /// <summary>Операция: 0 — установить сумму, 1 — добавить, 2 — вычесть, 3 — применить процент.</summary>
     public byte Operation { get; init; }
     /// <summary>Нетто-сумма питания или апгрейда.</summary>
@@ -93,8 +95,10 @@ public sealed class HotelMealPriceRuleDto
     public short? AgeFrom { get; init; }
     /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.AgeTo"/>
     public short? AgeTo { get; init; }
-    /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.ApplicationUnit"/>
-    public byte ApplicationUnit { get; init; }
+    /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.ApplicationObject"/>
+    public byte ApplicationObject { get; init; }
+    /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.ApplicationPeriod"/>
+    public byte ApplicationPeriod { get; init; }
     /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.Operation"/>
     public byte Operation { get; init; }
     /// <inheritdoc cref="HotelMealPriceRuleWriteRequest.NettoAmount"/>

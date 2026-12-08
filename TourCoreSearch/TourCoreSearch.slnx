@@ -8,4 +8,5 @@
   <Folder Name="/tests/">
     <Project Path="tests/TourCore.Search.Tests/TourCore.Search.Tests.csproj" />
   </Folder>
+  <Project Path="../src/TourCore.ServiceDefaults/TourCore.ServiceDefaults.csproj" />
 </Solution>

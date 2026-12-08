@@ -22,16 +22,19 @@ namespace TourCore.Application.Tours
     public class UpdateTourCommand : TourCommandBase
     {
         public int Id { get; set; }
+        public long ExpectedRevision { get; set; }
         public int Status { get; set; }
     }
 
     public class DeleteTourCommand
     {
-        public DeleteTourCommand(int id)
+        public DeleteTourCommand(int id, long expectedRevision)
         {
             Id = id;
+            ExpectedRevision = expectedRevision;
         }
 
         public int Id { get; }
+        public long ExpectedRevision { get; }
     }
 }

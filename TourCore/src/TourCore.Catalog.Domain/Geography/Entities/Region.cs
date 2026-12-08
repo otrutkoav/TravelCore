@@ -13,6 +13,7 @@ namespace TourCore.Domain.Geography.Entities
         public string NameEn { get; protected set; }
         public string Code { get; protected set; }
         public int SortOrder { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected Region()
         {
@@ -31,6 +32,7 @@ namespace TourCore.Domain.Geography.Entities
             SetNameEn(nameEn);
             SetCode(code);
             SetSortOrder(sortOrder);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -50,6 +52,7 @@ namespace TourCore.Domain.Geography.Entities
             SetSortOrder(sortOrder);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCountryId(int countryId)

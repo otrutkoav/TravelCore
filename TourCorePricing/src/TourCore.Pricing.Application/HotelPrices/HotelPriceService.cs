@@ -53,7 +53,9 @@ public sealed class HotelPriceService
             request.AccommodationTypeId, request.MealTypeId, (HotelPriceModel)request.Model,
             request.Priority, request.StayDateFrom, request.StayDateTo, request.CheckInDateFrom,
             request.CheckInDateTo, request.DaysOfWeekMask, request.MinNights, request.MaxNights,
-            (AgeCalculationDate)request.AgeCalculationDate, (PriceApplicationUnit)request.ApplicationUnit,
+            (AgeCalculationDate)request.AgeCalculationDate,
+            (PriceApplicationObject)request.ApplicationObject,
+            (PriceApplicationPeriod)request.ApplicationPeriod,
             request.NettoAmount, request.BruttoAmount, request.CurrencyId, _clock.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken);
         return ToDto(rule);
@@ -81,10 +83,12 @@ public sealed class HotelPriceService
         var rule = await GetRequiredRuleAsync(ruleId, cancellationToken);
         if (rule.Model == HotelPriceModel.FixedAccommodation)
             throw new ValidationException("Fixed accommodation price cannot contain calculation components.");
+        ValidateComponentApplication(rule, request.ApplicationObject);
         var component = new HotelPriceComponent(ruleId, (HotelPriceComponentType)request.Type,
             request.GuestType.HasValue ? (PriceGuestType)request.GuestType.Value : null,
             (PricePlacementType)request.PlacementType, request.AgeFrom, request.AgeTo,
-            (PriceOperation)request.Operation, (PriceApplicationUnit)request.ApplicationUnit,
+            (PriceOperation)request.Operation, (PriceApplicationObject)request.ApplicationObject,
+            (PriceApplicationPeriod)request.ApplicationPeriod,
             request.NettoAmount, request.BruttoAmount, request.Percent,
             request.PercentageBase.HasValue ? (PercentageBase)request.PercentageBase.Value : null,
             _currentUser.UserId, _clock.UtcNow);
@@ -101,10 +105,12 @@ public sealed class HotelPriceService
         var rule = await GetRequiredRuleAsync(component.HotelPriceRuleId, cancellationToken);
         if (rule.Model == HotelPriceModel.FixedAccommodation)
             throw new ValidationException("Fixed accommodation price cannot contain calculation components.");
+        ValidateComponentApplication(rule, request.ApplicationObject);
         component.Update((HotelPriceComponentType)request.Type,
             request.GuestType.HasValue ? (PriceGuestType)request.GuestType.Value : null,
             (PricePlacementType)request.PlacementType, request.AgeFrom, request.AgeTo,
-            (PriceOperation)request.Operation, (PriceApplicationUnit)request.ApplicationUnit,
+            (PriceOperation)request.Operation, (PriceApplicationObject)request.ApplicationObject,
+            (PriceApplicationPeriod)request.ApplicationPeriod,
             request.NettoAmount, request.BruttoAmount, request.Percent,
             request.PercentageBase.HasValue ? (PercentageBase)request.PercentageBase.Value : null,
             _clock.UtcNow);
@@ -148,7 +154,8 @@ public sealed class HotelPriceService
             request.CheckInDateFrom, request.CheckInDateTo, request.DaysOfWeekMask,
             request.GuestType.HasValue ? (PriceGuestType)request.GuestType.Value : null,
             (PricePlacementType)request.PlacementType, request.AgeFrom, request.AgeTo,
-            (PriceApplicationUnit)request.ApplicationUnit, (PriceOperation)request.Operation,
+            (PriceApplicationObject)request.ApplicationObject,
+            (PriceApplicationPeriod)request.ApplicationPeriod, (PriceOperation)request.Operation,
             request.NettoAmount, request.BruttoAmount, request.Percent,
             request.PercentageBase.HasValue ? (PercentageBase)request.PercentageBase.Value : null,
             request.CurrencyId, request.Priority, _clock.UtcNow);
@@ -191,6 +198,13 @@ public sealed class HotelPriceService
         if (block.ServiceTypeId != HotelServiceTypeId) throw new ValidationException("Для гостиничной цены требуется ценовой блок с типом услуги «Отель/круиз».");
     }
 
+    private static void ValidateComponentApplication(HotelPriceRule rule, byte applicationObject)
+    {
+        if (rule.Model == HotelPriceModel.PerPerson
+            && (PriceApplicationObject)applicationObject != PriceApplicationObject.Person)
+            throw new ValidationException("Per-person price model accepts only per-person components.");
+    }
+
     private static NotFoundException ReferenceNotFound(string message, string code) => new(message, code);
 
     private async Task<HotelPriceRule> GetRequiredRuleAsync(int id, CancellationToken ct) =>
@@ -204,7 +218,8 @@ public sealed class HotelPriceService
         new(r.PriceBlockId, r.HotelId, r.RoomTypeId, r.RoomCategoryId, r.AccommodationTypeId,
             r.MealTypeId, (HotelPriceModel)r.Model, r.Priority, r.StayDateFrom, r.StayDateTo,
             r.CheckInDateFrom, r.CheckInDateTo, r.DaysOfWeekMask, r.MinNights, r.MaxNights,
-            (AgeCalculationDate)r.AgeCalculationDate, (PriceApplicationUnit)r.ApplicationUnit,
+            (AgeCalculationDate)r.AgeCalculationDate, (PriceApplicationObject)r.ApplicationObject,
+            (PriceApplicationPeriod)r.ApplicationPeriod,
             r.NettoAmount, r.BruttoAmount, r.CurrencyId, user, now);
 
     private static HotelMealPriceRule CreateMealRule(HotelMealPriceRuleWriteRequest r, string user, DateTime now) =>
@@ -213,7 +228,8 @@ public sealed class HotelPriceService
             r.CheckInDateTo, r.DaysOfWeekMask,
             r.GuestType.HasValue ? (PriceGuestType)r.GuestType.Value : null,
             (PricePlacementType)r.PlacementType, r.AgeFrom, r.AgeTo,
-            (PriceApplicationUnit)r.ApplicationUnit, (PriceOperation)r.Operation,
+            (PriceApplicationObject)r.ApplicationObject,
+            (PriceApplicationPeriod)r.ApplicationPeriod, (PriceOperation)r.Operation,
             r.NettoAmount, r.BruttoAmount, r.Percent,
             r.PercentageBase.HasValue ? (PercentageBase)r.PercentageBase.Value : null,
             r.CurrencyId, r.Priority, user, now);
@@ -226,7 +242,8 @@ public sealed class HotelPriceService
         StayDateFrom=x.StayDateFrom, StayDateTo=x.StayDateTo, CheckInDateFrom=x.CheckInDateFrom,
         CheckInDateTo=x.CheckInDateTo, DaysOfWeekMask=x.DaysOfWeekMask, MinNights=x.MinNights,
         MaxNights=x.MaxNights, AgeCalculationDate=(byte)x.AgeCalculationDate,
-        ApplicationUnit=(byte)x.ApplicationUnit, NettoAmount=x.NettoAmount, BruttoAmount=x.BruttoAmount,
+        ApplicationObject=(byte)x.ApplicationObject, ApplicationPeriod=(byte)x.ApplicationPeriod,
+        NettoAmount=x.NettoAmount, BruttoAmount=x.BruttoAmount,
         CurrencyId=x.CurrencyId, CreatedByUserId=x.CreatedByUserId, CreatedAt=x.CreatedAt, UpdatedAt=x.UpdatedAt
     };
 
@@ -235,7 +252,8 @@ public sealed class HotelPriceService
         Id=x.Id, HotelPriceRuleId=x.HotelPriceRuleId, Type=(byte)x.Type,
         GuestType=x.GuestType.HasValue ? (byte)x.GuestType.Value : null,
         PlacementType=(byte)x.PlacementType, AgeFrom=x.AgeFrom, AgeTo=x.AgeTo,
-        Operation=(byte)x.Operation, ApplicationUnit=(byte)x.ApplicationUnit,
+        Operation=(byte)x.Operation, ApplicationObject=(byte)x.ApplicationObject,
+        ApplicationPeriod=(byte)x.ApplicationPeriod,
         NettoAmount=x.NettoAmount, BruttoAmount=x.BruttoAmount, Percent=x.Percent,
         PercentageBase=x.PercentageBase.HasValue ? (byte)x.PercentageBase.Value : null,
         CreatedByUserId=x.CreatedByUserId, CreatedAt=x.CreatedAt, UpdatedAt=x.UpdatedAt
@@ -250,7 +268,8 @@ public sealed class HotelPriceService
         CheckInDateTo=x.CheckInDateTo, DaysOfWeekMask=x.DaysOfWeekMask,
         GuestType=x.GuestType.HasValue ? (byte)x.GuestType.Value : null,
         PlacementType=(byte)x.PlacementType, AgeFrom=x.AgeFrom, AgeTo=x.AgeTo,
-        ApplicationUnit=(byte)x.ApplicationUnit, Operation=(byte)x.Operation,
+        ApplicationObject=(byte)x.ApplicationObject, ApplicationPeriod=(byte)x.ApplicationPeriod,
+        Operation=(byte)x.Operation,
         NettoAmount=x.NettoAmount, BruttoAmount=x.BruttoAmount, Percent=x.Percent,
         PercentageBase=x.PercentageBase.HasValue ? (byte)x.PercentageBase.Value : null,
         CurrencyId=x.CurrencyId, Priority=x.Priority, CreatedByUserId=x.CreatedByUserId,

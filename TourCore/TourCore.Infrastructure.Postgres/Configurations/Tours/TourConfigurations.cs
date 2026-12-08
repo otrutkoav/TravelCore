@@ -32,7 +32,10 @@ namespace TourCore.Infrastructure.Postgres.Configurations.Tours
                 .HasIdentityOptions(startValue: 100000000);
             b.Property(x => x.Name).IsRequired().HasMaxLength(128);
             b.Property(x => x.Status).IsRequired();
-            b.Property(x => x.Revision).IsRequired().HasDefaultValue(1L);
+            b.Property(x => x.Revision)
+                .IsRequired()
+                .IsConcurrencyToken()
+                .HasDefaultValue(1L);
             b.Property(x => x.CurrencyId).IsRequired();
             b.Property(x => x.DateMode).IsRequired();
             b.Property(x => x.AvailableDateFrom).HasColumnType("date");

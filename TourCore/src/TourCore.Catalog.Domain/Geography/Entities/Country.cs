@@ -15,6 +15,7 @@ namespace TourCore.Domain.Geography.Entities
         public string CitizenshipName { get; protected set; }
         public string CitizenshipNameEn { get; protected set; }
         public int SortOrder { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected Country()
         {
@@ -41,6 +42,7 @@ namespace TourCore.Domain.Geography.Entities
             SetDigitalCode(digitalCode);
             SetCitizenshipName(citizenshipName);
             SetCitizenshipNameEn(citizenshipNameEn);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -68,6 +70,7 @@ namespace TourCore.Domain.Geography.Entities
             SetCitizenshipNameEn(citizenshipNameEn);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

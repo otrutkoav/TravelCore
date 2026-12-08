@@ -3,6 +3,7 @@
     public class HotelDto
     {
         public int Id { get; set; }
+        public long Revision { get; set; }
 
         public int CountryId { get; set; }
 

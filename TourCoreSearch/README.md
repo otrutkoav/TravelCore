@@ -33,10 +33,18 @@ Endpoint публичный: пользовательскому UI JWT не тр
 `Services:Password`. Пароль не хранится в tracked-конфигурации: локально используется
 .NET User Secrets, а вне Development — secret storage или переменная окружения.
 
+Публичные endpoints ограничены по IP фиксированным окном. По умолчанию поиск допускает
+20 запросов в минуту, а справочники — 60. Настройки находятся в
+`RateLimiting:PublicSearch`; превышение возвращает `429 too_many_requests` и
+`Retry-After`, когда значение доступно limiter-у.
+
 Самоподписанные локальные сертификаты разрешаются только при одновременном выполнении
 двух условий: окружение `Development` и явный флаг
 `Services:AllowUntrustedDevelopmentCertificates=true`. В остальных окружениях такая
 конфигурация не проходит startup validation.
+
+Timeout исходящих запросов задаётся через `Services:TimeoutSeconds` и по умолчанию
+равен 30 секундам. Допустимый диапазон — от 1 до 300 секунд.
 
 - пустые `TourIds` и `TourTypeIds` означают все значения;
 - `Destination.Countries` содержит отдельный выбор для каждой страны;

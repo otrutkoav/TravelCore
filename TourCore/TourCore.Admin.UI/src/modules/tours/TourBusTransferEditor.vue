@@ -4,7 +4,7 @@ import type { TourBusTransferDto,TourServiceDto } from '@/api/contracts'
 import { tourBusTransferApi } from '@/api/resources'
 import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 
-const props=defineProps<{tourId:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
+const props=defineProps<{tourId:number;tourRevision:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
 const form=reactive<TourBusTransferDto>({DepartureCountryIds:[],DepartureCityIds:[],ArrivalCountryIds:[],ArrivalCityIds:[],BusTransferIds:[],BoardingPointIds:[],TransportIds:[],DepartureTimeFrom:'00:00',DepartureTimeTo:'23:59',ArrivalTimeFrom:'00:00',ArrivalTimeTo:'23:59'})
 const error=ref(''),loading=ref(true),saving=ref(false)
 const routeSelected=computed(()=>form.DepartureCityIds.length>0&&form.ArrivalCityIds.length>0)
@@ -19,7 +19,7 @@ function validate(){
  return ''
 }
 async function load(){error.value='';try{const data=await tourBusTransferApi.get(props.tourId,props.service.Id);Object.assign(form,data,{DepartureTimeFrom:time(data.DepartureTimeFrom),DepartureTimeTo:time(data.DepartureTimeTo),ArrivalTimeFrom:time(data.ArrivalTimeFrom),ArrivalTimeTo:time(data.ArrivalTimeTo)})}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки автобусного переезда'}finally{loading.value=false}}
-async function save(){const validation=validate();if(validation){error.value=validation;return}saving.value=true;error.value='';try{const data=await tourBusTransferApi.replace(props.tourId,props.service.Id,command());Object.assign(form,data,{DepartureTimeFrom:time(data.DepartureTimeFrom),DepartureTimeTo:time(data.DepartureTimeTo),ArrivalTimeFrom:time(data.ArrivalTimeFrom),ArrivalTimeTo:time(data.ArrivalTimeTo)});emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения автобусного переезда'}finally{saving.value=false}}
+async function save(){const validation=validate();if(validation){error.value=validation;return}saving.value=true;error.value='';try{const data=await tourBusTransferApi.replace(props.tourId,props.service.Id,command(),props.tourRevision);Object.assign(form,data,{DepartureTimeFrom:time(data.DepartureTimeFrom),DepartureTimeTo:time(data.DepartureTimeTo),ArrivalTimeFrom:time(data.ArrivalTimeFrom),ArrivalTimeTo:time(data.ArrivalTimeTo)});emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения автобусного переезда'}finally{saving.value=false}}
 onMounted(load)
 </script>
 

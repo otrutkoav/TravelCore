@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using TourCore.Infrastructure.Postgres.Common;
 using TourCore.Infrastructure.Postgres.Persistence;
 using TourCore.Application.Abstractions.Persistence;
@@ -12,9 +14,17 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddPostgresInfrastructure(
         this IServiceCollection services,
-        string connectionString)
+        IConfiguration configuration)
     {
-        services.AddDbContext<TourCoreDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddOptions<PostgresOptions>()
+            .Configure(options => options.TourCoreDb =
+                configuration[$"{PostgresOptions.SectionName}:TourCoreDb"] ?? string.Empty)
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.TourCoreDb),
+                "ConnectionStrings:TourCoreDb is required.")
+            .ValidateOnStart();
+        services.AddDbContext<TourCoreDbContext>((provider, options) => options.UseNpgsql(
+            provider.GetRequiredService<IOptions<PostgresOptions>>().Value.TourCoreDb));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IQuerySpecificationExecutor, EfCoreQuerySpecificationExecutor>();
         services.AddScoped<IProductCatalogReferences, ProductCatalogReferences>();
@@ -37,4 +47,11 @@ public static class DependencyInjection
 
         return services;
     }
+}
+
+public sealed class PostgresOptions
+{
+    public const string SectionName = "ConnectionStrings";
+
+    public string TourCoreDb { get; set; } = string.Empty;
 }

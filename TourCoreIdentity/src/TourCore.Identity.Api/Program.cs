@@ -1,19 +1,15 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.OpenApi.Models;
 using TourCore.Identity.Api;
 using TourCore.Identity.Api.Controllers;
+using TourCore.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Logging.ClearProviders();
-builder.Logging.AddJsonConsole(options =>
-{
-    options.IncludeScopes = true;
-    options.UseUtcTimestamp = true;
-    options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
-});
+builder.Logging.AddTravelCoreStructuredLogging();
 
 builder.Services.AddIdentityTokenIssuer(builder.Configuration);
 builder.Services.AddOptions<LoginRateLimitOptions>()
@@ -58,6 +54,17 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 builder.Services.AddControllers();
+builder.Services.AddTravelCoreModelValidation((context, errors) =>
+{
+    if (context.Request.Path.Equals("/connect/token"))
+        return new OAuthError("invalid_request");
+
+    return new IdentityApiErrorResponse(
+        "validation_error",
+        "Ошибка валидации.",
+        errors,
+        context.GetTraceId());
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -68,7 +75,8 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Local identity provider for TourCore development and the first vertical slice."
     });
 });
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live", "ready"]);
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 if (allowedOrigins.Length == 0 || allowedOrigins.Any(string.IsNullOrWhiteSpace))
     throw new InvalidOperationException("Cors:AllowedOrigins must contain at least one trusted origin.");
@@ -78,6 +86,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .AllowAnyMethod()));
 
 var app = builder.Build();
+app.UseTravelCoreRequestLogging();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
@@ -87,7 +96,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapHealthChecks("/health/live").AllowAnonymous();
+app.MapHealthChecks("/health/live", new()
+{
+    Predicate = registration => registration.Tags.Contains("live")
+}).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new()
+{
+    Predicate = registration => registration.Tags.Contains("ready")
+}).AllowAnonymous();
 app.MapControllers();
 app.Run();
 

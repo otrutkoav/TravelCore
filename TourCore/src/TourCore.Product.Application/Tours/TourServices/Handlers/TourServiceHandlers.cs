@@ -41,11 +41,12 @@ namespace TourCore.Application.Tours
             validator = f;
         }
 
-        protected async Task<Tour> Tour(int id, CancellationToken ct)
+        protected async Task<Tour> Tour(int id, long expectedRevision, CancellationToken ct)
         {
             var x = await tours.GetByIdAsync(id, ct);
             if (x == null)
                 throw new NotFoundException(ErrorMessages.TourNotFound, ErrorCode.TourNotFound);
+            TourConcurrency.EnsureExpectedRevision(x, expectedRevision);
             return x;
         }
 
@@ -111,7 +112,7 @@ namespace TourCore.Application.Tours
         public async Task<TourServiceDto> Handle(CreateTourServiceCommand c, CancellationToken ct)
         {
             validator.Validate(c);
-            var tour = await Tour(c.TourId, ct);
+            var tour = await Tour(c.TourId, c.ExpectedTourRevision, ct);
             await EnsureType(c.ServiceTypeId, ct);
             await EnsureParent(c.TourId, c.ParentServiceId, null, ct);
             var x = new TourService(
@@ -150,7 +151,7 @@ namespace TourCore.Application.Tours
         public async Task<TourServiceDto> Handle(UpdateTourServiceCommand c, CancellationToken ct)
         {
             validator.Validate(c);
-            var tour = await Tour(c.TourId, ct);
+            var tour = await Tour(c.TourId, c.ExpectedTourRevision, ct);
             var x = await Service(c.TourId, c.Id, ct);
             await EnsureParent(c.TourId, c.ParentServiceId, c.Id, ct);
             x.Update(
@@ -184,7 +185,7 @@ namespace TourCore.Application.Tours
 
         public async Task<bool> Handle(DeleteTourServiceCommand c, CancellationToken ct)
         {
-            var tour = await Tour(c.TourId, ct);
+            var tour = await Tour(c.TourId, c.ExpectedTourRevision, ct);
             var x = await Service(c.TourId, c.Id, ct);
             if (await services.HasChildrenAsync(c.Id, ct))
                 throw new ConflictException(
@@ -225,7 +226,7 @@ namespace TourCore.Application.Tours
         )
         {
             validator.Validate(c);
-            var tour = await Tour(c.TourId, ct);
+            var tour = await Tour(c.TourId, c.ExpectedTourRevision, ct);
             var all = (await services.ListByTourIdAsync(c.TourId, ct)).ToArray();
             if (
                 all.Length != c.ServiceIds.Count

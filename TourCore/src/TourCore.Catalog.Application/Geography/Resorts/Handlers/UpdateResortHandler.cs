@@ -43,6 +43,11 @@ namespace TourCore.Application.Geography.Resorts.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.ResortNotFound, ErrorCode.ResortNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(
+                    ErrorMessages.ResortRevisionConflict,
+                    ErrorCode.ResortRevisionConflict);
+
             if (!await _countryRepository.ExistsAsync(command.CountryId, cancellationToken))
                 throw new NotFoundException(ErrorMessages.CountryNotFound, ErrorCode.CountryNotFound);
 

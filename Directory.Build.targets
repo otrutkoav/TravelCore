@@ -1,0 +1,27 @@
+<Project>
+  <Target Name="ValidateTravelCoreWorkspaceArchitecture"
+          BeforeTargets="PrepareForBuild"
+          Condition="!$([System.String]::Copy('$(MSBuildProjectDirectory)').Contains('TourCorePricing'))">
+    <ItemGroup Condition="!$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Tests'))">
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Domain')) and ($([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Application')) or $([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Contracts')) or $([System.String]::Copy('%(ProjectReference.Filename)').Contains('.Infrastructure')) or $([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Api')) or '%(ProjectReference.Filename)' == 'TourCore.ServiceDefaults')" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Contracts')) and '%(ProjectReference.Filename)' != 'TourCore.Shared'" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Application')) and ($([System.String]::Copy('%(ProjectReference.Filename)').Contains('.Infrastructure')) or $([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Api')) or '%(ProjectReference.Filename)' == 'TourCore.ServiceDefaults')" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').Contains('.Infrastructure')) and ($([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Api')) or '%(ProjectReference.Filename)' == 'TourCore.ServiceDefaults')" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="'$(MSBuildProjectName)' == 'TourCore.ServiceDefaults'" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="'%(ProjectReference.Filename)' == 'TourCore.ServiceDefaults' and !$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Api'))" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').StartsWith('TourCore.Catalog.')) and $([System.String]::Copy('%(ProjectReference.Filename)').StartsWith('TourCore.Product.'))" />
+      <_WorkspaceForbiddenReference Include="@(ProjectReference)"
+        Condition="$([System.String]::Copy('$(MSBuildProjectName)').StartsWith('TourCore.Product.')) and ($([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Catalog.Domain')) or $([System.String]::Copy('%(ProjectReference.Filename)').EndsWith('.Catalog.Application')))" />
+    </ItemGroup>
+
+    <Error Condition="'@(_WorkspaceForbiddenReference)' != ''"
+      Text="Запрещённая workspace-зависимость в $(MSBuildProjectName): @(_WorkspaceForbiddenReference->'%(Filename)', ', '). См. AGENTS.md и docs/ARCHITECTURE.md." />
+  </Target>
+</Project>

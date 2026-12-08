@@ -17,6 +17,7 @@ namespace TourCore.Domain.Geography.Entities
         public string TimeZone { get; protected set; }
         public string IataCode { get; protected set; }
         public string Coordinates { get; protected set; }
+        public long Revision { get; protected set; }
 
         public int? RegionId { get; protected set; }
         public virtual Region Region { get; protected set; }
@@ -48,6 +49,7 @@ namespace TourCore.Domain.Geography.Entities
             SetIataCode(iataCode);
             SetCoordinates(coordinates);
             SetRegionId(regionId);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -77,6 +79,7 @@ namespace TourCore.Domain.Geography.Entities
             SetRegionId(regionId);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCountryId(int countryId)

@@ -227,7 +227,10 @@ namespace TourCore.Pricing.Infrastructure.Postgres.Migrations
                     b.Property<short?>("AgeTo")
                         .HasColumnType("smallint");
 
-                    b.Property<byte>("ApplicationUnit")
+                    b.Property<byte>("ApplicationObject")
+                        .HasColumnType("smallint");
+
+                    b.Property<byte>("ApplicationPeriod")
                         .HasColumnType("smallint");
 
                     b.Property<decimal?>("BruttoAmount")
@@ -344,7 +347,10 @@ namespace TourCore.Pricing.Infrastructure.Postgres.Migrations
                     b.Property<short?>("AgeTo")
                         .HasColumnType("smallint");
 
-                    b.Property<byte>("ApplicationUnit")
+                    b.Property<byte>("ApplicationObject")
+                        .HasColumnType("smallint");
+
+                    b.Property<byte>("ApplicationPeriod")
                         .HasColumnType("smallint");
 
                     b.Property<decimal?>("BruttoAmount")
@@ -417,7 +423,10 @@ namespace TourCore.Pricing.Infrastructure.Postgres.Migrations
                     b.Property<byte>("AgeCalculationDate")
                         .HasColumnType("smallint");
 
-                    b.Property<byte>("ApplicationUnit")
+                    b.Property<byte>("ApplicationObject")
+                        .HasColumnType("smallint");
+
+                    b.Property<byte>("ApplicationPeriod")
                         .HasColumnType("smallint");
 
                     b.Property<decimal?>("BruttoAmount")

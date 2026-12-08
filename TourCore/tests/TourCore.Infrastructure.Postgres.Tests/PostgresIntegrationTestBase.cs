@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Npgsql;
 using TourCore.Infrastructure.Postgres.Persistence;
 
-namespace TourCore.Catalog.IntegrationTests;
+namespace TourCore.Infrastructure.Postgres.Tests;
 
 public abstract class PostgresIntegrationTestBase
 {

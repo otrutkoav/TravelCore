@@ -117,17 +117,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Регион указывается только при необходимости.
         /// Код города должен быть уникален в рамках страны.
         /// </remarks>
-        /// <param name="command">Данные нового города.</param>
+        /// <param name="request">Данные нового города.</param>
         /// <returns>Созданный город.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateCityCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateCityRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -142,19 +139,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Страна обязательна, регион может быть не указан.
         /// </remarks>
         /// <param name="id">Идентификатор города.</param>
-        /// <param name="command">Новые данные города.</param>
+        /// <param name="request">Новые данные города.</param>
         /// <returns>Обновленный город.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCityCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateCityRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

@@ -23,7 +23,8 @@ dotnet run --project src/TourCore.Identity.Api
 - Swagger: `https://localhost:7180/swagger`;
 - OAuth2 token endpoint: `POST https://localhost:7180/connect/token`;
 - JSON login endpoint: `POST https://localhost:7180/api/v1/auth/login`;
-- health check: `GET https://localhost:7180/health/live`.
+- liveness: `GET https://localhost:7180/health/live`;
+- readiness: `GET https://localhost:7180/health/ready`.
 
 Оба endpoint входа защищены фиксированным rate limit по IP. По умолчанию разрешено
 5 попыток за 60 секунд; значения задаются через `RateLimiting:Login` и проверяются

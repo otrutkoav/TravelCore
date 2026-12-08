@@ -11,6 +11,7 @@ namespace TourCore.Domain.Geography.Entities
 
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected Resort()
         {
@@ -25,6 +26,7 @@ namespace TourCore.Domain.Geography.Entities
             SetCountryId(countryId);
             SetName(name);
             SetNameEn(nameEn);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -40,6 +42,7 @@ namespace TourCore.Domain.Geography.Entities
             SetNameEn(nameEn);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCountryId(int countryId)

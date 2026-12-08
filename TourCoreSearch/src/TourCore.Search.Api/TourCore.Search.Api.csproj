@@ -8,5 +8,5 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.19.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
-  <ItemGroup><ProjectReference Include="..\TourCore.Search.Application\TourCore.Search.Application.csproj" /><ProjectReference Include="..\TourCore.Search.Contracts\TourCore.Search.Contracts.csproj" /><ProjectReference Include="..\TourCore.Search.Infrastructure.Http\TourCore.Search.Infrastructure.Http.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\TourCore.Search.Application\TourCore.Search.Application.csproj" /><ProjectReference Include="..\TourCore.Search.Contracts\TourCore.Search.Contracts.csproj" /><ProjectReference Include="..\TourCore.Search.Infrastructure.Http\TourCore.Search.Infrastructure.Http.csproj" /><ProjectReference Include="..\..\..\src\TourCore.ServiceDefaults\TourCore.ServiceDefaults.csproj" /></ItemGroup>
 </Project>

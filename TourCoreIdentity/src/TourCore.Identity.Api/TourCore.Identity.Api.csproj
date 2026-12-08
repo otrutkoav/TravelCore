@@ -8,6 +8,9 @@
     <UserSecretsId>TourCore.Identity.Api-LocalDevelopment</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\TourCore.ServiceDefaults\TourCore.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>

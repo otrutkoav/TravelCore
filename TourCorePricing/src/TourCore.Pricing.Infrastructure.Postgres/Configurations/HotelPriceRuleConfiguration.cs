@@ -21,7 +21,8 @@ internal sealed class HotelPriceRuleConfiguration : IEntityTypeConfiguration<Hot
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Model).HasConversion<byte>().IsRequired();
         builder.Property(x => x.AgeCalculationDate).HasConversion<byte>().IsRequired();
-        builder.Property(x => x.ApplicationUnit).HasConversion<byte>().IsRequired();
+        builder.Property(x => x.ApplicationObject).HasConversion<byte>().IsRequired();
+        builder.Property(x => x.ApplicationPeriod).HasConversion<byte>().IsRequired();
         builder.Property(x => x.NettoAmount).HasPrecision(18, 4);
         builder.Property(x => x.BruttoAmount).HasPrecision(18, 4);
         builder.Property(x => x.CreatedByUserId).HasMaxLength(HotelPriceRule.MaximumUserIdLength).IsRequired();

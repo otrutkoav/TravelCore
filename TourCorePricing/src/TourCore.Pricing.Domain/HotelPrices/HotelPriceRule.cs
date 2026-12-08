@@ -22,7 +22,8 @@ public sealed class HotelPriceRule : AuditableEntity
     public short? MinNights { get; private set; }
     public short? MaxNights { get; private set; }
     public AgeCalculationDate AgeCalculationDate { get; private set; }
-    public PriceApplicationUnit ApplicationUnit { get; private set; }
+    public PriceApplicationObject ApplicationObject { get; private set; }
+    public PriceApplicationPeriod ApplicationPeriod { get; private set; }
     public decimal? NettoAmount { get; private set; }
     public decimal? BruttoAmount { get; private set; }
     public int? CurrencyId { get; private set; }
@@ -35,14 +36,15 @@ public sealed class HotelPriceRule : AuditableEntity
         int? accommodationTypeId, int? mealTypeId, HotelPriceModel model, int priority,
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, short? minNights, short? maxNights,
-        AgeCalculationDate ageCalculationDate, PriceApplicationUnit applicationUnit,
+        AgeCalculationDate ageCalculationDate, PriceApplicationObject applicationObject,
+        PriceApplicationPeriod applicationPeriod,
         decimal? netAmount, decimal? grossAmount, int? currencyId,
         string createdByUserId, DateTime createdAt)
     {
         SetValues(priceBlockId, hotelId, roomTypeId, roomCategoryId, accommodationTypeId,
             mealTypeId, model, priority, stayDateFrom, stayDateTo, checkInDateFrom,
             checkInDateTo, daysOfWeekMask, minNights, maxNights, ageCalculationDate,
-            applicationUnit, netAmount, grossAmount, currencyId);
+            applicationObject, applicationPeriod, netAmount, grossAmount, currencyId);
         CreatedByUserId = RequiredUser(createdByUserId);
         SetCreated(createdAt);
     }
@@ -52,13 +54,14 @@ public sealed class HotelPriceRule : AuditableEntity
         int? accommodationTypeId, int? mealTypeId, HotelPriceModel model, int priority,
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, short? minNights, short? maxNights,
-        AgeCalculationDate ageCalculationDate, PriceApplicationUnit applicationUnit,
+        AgeCalculationDate ageCalculationDate, PriceApplicationObject applicationObject,
+        PriceApplicationPeriod applicationPeriod,
         decimal? netAmount, decimal? grossAmount, int? currencyId, DateTime updatedAt)
     {
         SetValues(priceBlockId, hotelId, roomTypeId, roomCategoryId, accommodationTypeId,
             mealTypeId, model, priority, stayDateFrom, stayDateTo, checkInDateFrom,
             checkInDateTo, daysOfWeekMask, minNights, maxNights, ageCalculationDate,
-            applicationUnit, netAmount, grossAmount, currencyId);
+            applicationObject, applicationPeriod, netAmount, grossAmount, currencyId);
         SetUpdated(updatedAt);
     }
 
@@ -67,7 +70,8 @@ public sealed class HotelPriceRule : AuditableEntity
         int? accommodationTypeId, int? mealTypeId, HotelPriceModel model, int priority,
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, short? minNights, short? maxNights,
-        AgeCalculationDate ageCalculationDate, PriceApplicationUnit applicationUnit,
+        AgeCalculationDate ageCalculationDate, PriceApplicationObject applicationObject,
+        PriceApplicationPeriod applicationPeriod,
         decimal? netAmount, decimal? grossAmount, int? currencyId)
     {
         PriceBlockId = Positive(priceBlockId, nameof(PriceBlockId));
@@ -79,7 +83,8 @@ public sealed class HotelPriceRule : AuditableEntity
         CurrencyId = OptionalPositive(currencyId, nameof(CurrencyId));
         if (!Enum.IsDefined(model)) throw new DomainException("Unknown hotel price model.");
         if (!Enum.IsDefined(ageCalculationDate)) throw new DomainException("Unknown age calculation date.");
-        if (!Enum.IsDefined(applicationUnit)) throw new DomainException("Unknown price application unit.");
+        if (!Enum.IsDefined(applicationObject)) throw new DomainException("Unknown price application object.");
+        if (!Enum.IsDefined(applicationPeriod)) throw new DomainException("Unknown price application period.");
         if (priority < 0) throw new DomainException("Priority cannot be negative.");
         if (stayDateFrom > stayDateTo) throw new DomainException("Stay date from cannot be later than stay date to.");
         if (checkInDateFrom.HasValue != checkInDateTo.HasValue)
@@ -95,7 +100,13 @@ public sealed class HotelPriceRule : AuditableEntity
         ValidateMoney(grossAmount, nameof(BruttoAmount));
         if (model == HotelPriceModel.FixedAccommodation && !accommodationTypeId.HasValue)
             throw new DomainException("Fixed accommodation price requires an accommodation type.");
-        if (model is HotelPriceModel.FixedAccommodation or HotelPriceModel.BaseOccupancy or HotelPriceModel.WholeUnit
+        if (model == HotelPriceModel.PerPerson && applicationObject != PriceApplicationObject.Person)
+            throw new DomainException("Per-person price model requires a person application object.");
+        if (model != HotelPriceModel.PerPerson && applicationObject != PriceApplicationObject.Room)
+            throw new DomainException("This hotel price model requires a room application object.");
+        if (model == HotelPriceModel.PerPerson && (netAmount.HasValue || grossAmount.HasValue))
+            throw new DomainException("Per-person price amounts must be specified by guest components.");
+        if (model is HotelPriceModel.FixedAccommodation or HotelPriceModel.BaseOccupancy
             && !netAmount.HasValue && !grossAmount.HasValue)
             throw new DomainException("This hotel price model requires a base net or gross amount.");
 
@@ -109,7 +120,8 @@ public sealed class HotelPriceRule : AuditableEntity
         MinNights = minNights;
         MaxNights = maxNights;
         AgeCalculationDate = ageCalculationDate;
-        ApplicationUnit = applicationUnit;
+        ApplicationObject = applicationObject;
+        ApplicationPeriod = applicationPeriod;
         NettoAmount = netAmount;
         BruttoAmount = grossAmount;
     }

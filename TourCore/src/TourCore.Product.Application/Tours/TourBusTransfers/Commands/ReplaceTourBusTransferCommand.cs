@@ -8,6 +8,7 @@ namespace TourCore.Application.Tours
     {
         /// <summary>Идентификатор тура из маршрута запроса.</summary>
         public int TourId { get; set; }
+        public long ExpectedTourRevision { get; set; }
 
         /// <summary>Идентификатор услуги автобусного переезда из маршрута запроса.</summary>
         public int TourServiceId { get; set; }

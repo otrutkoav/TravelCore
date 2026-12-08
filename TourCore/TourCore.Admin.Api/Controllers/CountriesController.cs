@@ -111,17 +111,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Добавляет новую страну в справочник.
         /// Код страны, ISO2 и ISO3 должны быть уникальными.
         /// </remarks>
-        /// <param name="command">Данные новой страны.</param>
+        /// <param name="request">Данные новой страны.</param>
         /// <returns>Созданная страна.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateCountryCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateCountryRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -135,19 +132,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Используется для редактирования справочника стран.
         /// </remarks>
         /// <param name="id">Идентификатор страны.</param>
-        /// <param name="command">Новые данные страны.</param>
+        /// <param name="request">Новые данные страны.</param>
         /// <returns>Обновленная страна.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCountryCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateCountryRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

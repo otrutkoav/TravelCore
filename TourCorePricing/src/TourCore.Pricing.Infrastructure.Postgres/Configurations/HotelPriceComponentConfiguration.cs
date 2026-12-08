@@ -19,7 +19,8 @@ internal sealed class HotelPriceComponentConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.GuestType).HasConversion<byte?>();
         builder.Property(x => x.PlacementType).HasConversion<byte>().IsRequired();
         builder.Property(x => x.Operation).HasConversion<byte>().IsRequired();
-        builder.Property(x => x.ApplicationUnit).HasConversion<byte>().IsRequired();
+        builder.Property(x => x.ApplicationObject).HasConversion<byte>().IsRequired();
+        builder.Property(x => x.ApplicationPeriod).HasConversion<byte>().IsRequired();
         builder.Property(x => x.PercentageBase).HasConversion<byte?>();
         builder.Property(x => x.NettoAmount).HasPrecision(18, 4);
         builder.Property(x => x.BruttoAmount).HasPrecision(18, 4);

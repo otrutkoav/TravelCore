@@ -18,6 +18,7 @@ namespace TourCore.Domain.Hotels.Entities
 
         public int? CategoryId { get; protected set; }
         public virtual HotelCategory Category { get; protected set; }
+        public long Revision { get; protected set; }
 
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
@@ -66,6 +67,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetCityId(cityId);
             SetResortId(resortId);
             SetCategoryId(categoryId);
+            Revision = 1;
 
             SetName(name);
             SetNameEn(nameEn);
@@ -133,6 +135,15 @@ namespace TourCore.Domain.Hotels.Entities
             SetRank(rank);
 
             SetUpdated(updatedAt);
+            IncrementRevision();
+        }
+
+        private void IncrementRevision()
+        {
+            checked
+            {
+                Revision++;
+            }
         }
 
         private void SetCountryId(int countryId)

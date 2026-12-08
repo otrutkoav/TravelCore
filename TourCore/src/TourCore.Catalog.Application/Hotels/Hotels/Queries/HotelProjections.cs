@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.Hotels.Queries
             x => new HotelListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 CountryId = x.CountryId,
                 CityId = x.CityId,
                 ResortId = x.ResortId,

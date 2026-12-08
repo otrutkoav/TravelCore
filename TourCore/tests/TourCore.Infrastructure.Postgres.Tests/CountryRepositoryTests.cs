@@ -5,7 +5,7 @@ using TourCore.Domain.Geography.Entities;
 using TourCore.Infrastructure.Postgres.Persistence;
 using TourCore.Infrastructure.Postgres.Persistence.Repositories;
 
-namespace TourCore.Catalog.IntegrationTests;
+namespace TourCore.Infrastructure.Postgres.Tests;
 
 [TestClass]
 [TestCategory("PostgreSQL")]

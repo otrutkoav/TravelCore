@@ -10,6 +10,7 @@ namespace TourCore.Application.Hotels.Hotels.Mappings
             return new HotelDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CountryId = entity.CountryId,
                 CityId = entity.CityId,
                 ResortId = entity.ResortId,
@@ -36,6 +37,7 @@ namespace TourCore.Application.Hotels.Hotels.Mappings
             return new HotelListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CountryId = entity.CountryId,
                 CityId = entity.CityId,
                 ResortId = entity.ResortId,

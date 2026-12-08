@@ -12,33 +12,40 @@ public static class IdentityRegistration
 {
     public static IServiceCollection AddIdentityTokenIssuer(this IServiceCollection services, IConfiguration configuration)
     {
-        var jwt = configuration.GetSection(JwtIssuerOptions.SectionName).Get<JwtIssuerOptions>() ?? new();
-        var user = configuration.GetSection(LocalIdentityOptions.SectionName).Get<LocalIdentityOptions>() ?? new();
-        Validate(jwt, user);
-        services.Configure<JwtIssuerOptions>(configuration.GetSection(JwtIssuerOptions.SectionName));
-        services.Configure<LocalIdentityOptions>(configuration.GetSection(LocalIdentityOptions.SectionName));
+        services.AddOptions<JwtIssuerOptions>()
+            .Bind(configuration.GetSection(JwtIssuerOptions.SectionName))
+            .Validate(IdentityOptionsValidation.ValidateJwt, IdentityOptionsValidation.JwtError)
+            .ValidateOnStart();
+        services.AddOptions<LocalIdentityOptions>()
+            .Bind(configuration.GetSection(LocalIdentityOptions.SectionName))
+            .Validate(IdentityOptionsValidation.ValidateUser, IdentityOptionsValidation.UserError)
+            .ValidateOnStart();
         services.AddSingleton<IPasswordVerifier, Pbkdf2PasswordVerifier>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         return services;
     }
 
-    private static void Validate(JwtIssuerOptions jwt, LocalIdentityOptions user)
-    {
-        if (string.IsNullOrWhiteSpace(jwt.Issuer)) throw new InvalidOperationException("Authentication:Jwt:Issuer is required.");
-        if (GetAudiences(jwt).Length == 0) throw new InvalidOperationException("Authentication:Jwt:Audience or Audiences is required.");
-        if (string.IsNullOrWhiteSpace(jwt.SigningKey) || jwt.SigningKey.Length < 32) throw new InvalidOperationException("Authentication:Jwt:SigningKey must contain at least 32 characters.");
-        if (jwt.AccessTokenMinutes is < 1 or > 1440) throw new InvalidOperationException("Authentication:Jwt:AccessTokenMinutes must be between 1 and 1440.");
-        if (string.IsNullOrWhiteSpace(user.Username)) throw new InvalidOperationException("Identity:LocalUser:Username is required.");
-        if (string.IsNullOrWhiteSpace(user.PasswordHash) && string.IsNullOrWhiteSpace(user.Password)) throw new InvalidOperationException("Identity:LocalUser:Password or PasswordHash is required.");
-        if (user.Roles.Length == 0 || user.Roles.Any(string.IsNullOrWhiteSpace)) throw new InvalidOperationException("Identity:LocalUser:Roles must contain at least one role.");
-    }
+}
 
-    private static string[] GetAudiences(JwtIssuerOptions jwt) =>
-        jwt.Audiences
-            .Append(jwt.Audience)
-            .Where(audience => !string.IsNullOrWhiteSpace(audience))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
+internal static class IdentityOptionsValidation
+{
+    public const string JwtError = "Authentication:Jwt requires issuer, audience, a signing key of at least 32 characters, and an access token lifetime from 1 to 1440 minutes.";
+    public const string UserError = "Identity:LocalUser requires username, password or password hash, and at least one non-empty role.";
+
+    public static bool ValidateJwt(JwtIssuerOptions options) =>
+        !string.IsNullOrWhiteSpace(options.Issuer) &&
+        (options.Audiences ?? [])
+            .Append(options.Audience)
+            .Any(audience => !string.IsNullOrWhiteSpace(audience)) &&
+        options.SigningKey is { Length: >= 32 } &&
+        options.AccessTokenMinutes is >= 1 and <= 1440;
+
+    public static bool ValidateUser(LocalIdentityOptions options) =>
+        !string.IsNullOrWhiteSpace(options.Username) &&
+        (!string.IsNullOrWhiteSpace(options.PasswordHash) ||
+         !string.IsNullOrWhiteSpace(options.Password)) &&
+        options.Roles is { Length: > 0 } &&
+        options.Roles.All(role => !string.IsNullOrWhiteSpace(role));
 }
 
 public interface IPasswordVerifier { bool Verify(string password, string encodedHash); }

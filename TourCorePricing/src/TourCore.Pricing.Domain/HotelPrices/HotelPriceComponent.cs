@@ -11,7 +11,8 @@ public sealed class HotelPriceComponent : AuditableEntity
     public short? AgeFrom { get; private set; }
     public short? AgeTo { get; private set; }
     public PriceOperation Operation { get; private set; }
-    public PriceApplicationUnit ApplicationUnit { get; private set; }
+    public PriceApplicationObject ApplicationObject { get; private set; }
+    public PriceApplicationPeriod ApplicationPeriod { get; private set; }
     public decimal? NettoAmount { get; private set; }
     public decimal? BruttoAmount { get; private set; }
     public decimal? Percent { get; private set; }
@@ -22,38 +23,45 @@ public sealed class HotelPriceComponent : AuditableEntity
 
     public HotelPriceComponent(int hotelPriceRuleId, HotelPriceComponentType type,
         PriceGuestType? guestType, PricePlacementType placementType, short? ageFrom, short? ageTo,
-        PriceOperation operation, PriceApplicationUnit applicationUnit, decimal? netAmount,
+        PriceOperation operation, PriceApplicationObject applicationObject,
+        PriceApplicationPeriod applicationPeriod, decimal? netAmount,
         decimal? grossAmount, decimal? percent, PercentageBase? percentageBase,
         string createdByUserId, DateTime createdAt)
     {
         SetValues(hotelPriceRuleId, type, guestType, placementType, ageFrom, ageTo,
-            operation, applicationUnit, netAmount, grossAmount, percent, percentageBase);
+            operation, applicationObject, applicationPeriod, netAmount, grossAmount, percent, percentageBase);
         CreatedByUserId = NormalizeUser(createdByUserId);
         SetCreated(createdAt);
     }
 
     public void Update(HotelPriceComponentType type, PriceGuestType? guestType,
         PricePlacementType placementType, short? ageFrom, short? ageTo, PriceOperation operation,
-        PriceApplicationUnit applicationUnit, decimal? netAmount, decimal? grossAmount,
+        PriceApplicationObject applicationObject, PriceApplicationPeriod applicationPeriod,
+        decimal? netAmount, decimal? grossAmount,
         decimal? percent, PercentageBase? percentageBase, DateTime updatedAt)
     {
         SetValues(HotelPriceRuleId, type, guestType, placementType, ageFrom, ageTo,
-            operation, applicationUnit, netAmount, grossAmount, percent, percentageBase);
+            operation, applicationObject, applicationPeriod, netAmount, grossAmount, percent, percentageBase);
         SetUpdated(updatedAt);
     }
 
     private void SetValues(int hotelPriceRuleId, HotelPriceComponentType type,
         PriceGuestType? guestType, PricePlacementType placementType, short? ageFrom, short? ageTo,
-        PriceOperation operation, PriceApplicationUnit applicationUnit, decimal? netAmount,
+        PriceOperation operation, PriceApplicationObject applicationObject,
+        PriceApplicationPeriod applicationPeriod, decimal? netAmount,
         decimal? grossAmount, decimal? percent, PercentageBase? percentageBase)
     {
         HotelPriceRuleId = HotelPriceRule.Positive(hotelPriceRuleId, nameof(HotelPriceRuleId));
         if (!Enum.IsDefined(type) || guestType.HasValue && !Enum.IsDefined(guestType.Value)
             || !Enum.IsDefined(placementType) || !Enum.IsDefined(operation)
-            || !Enum.IsDefined(applicationUnit) || percentageBase.HasValue && !Enum.IsDefined(percentageBase.Value))
+            || !Enum.IsDefined(applicationObject) || !Enum.IsDefined(applicationPeriod)
+            || percentageBase.HasValue && !Enum.IsDefined(percentageBase.Value))
             throw new DomainException("Unknown hotel price component enum value.");
         if (ageFrom is < 0 || ageTo is < 0 || ageFrom > ageTo)
             throw new DomainException("Component age range is invalid.");
+        if (applicationObject == PriceApplicationObject.Person
+            && (!guestType.HasValue || !ageFrom.HasValue || !ageTo.HasValue))
+            throw new DomainException("Per-person component requires guest type and complete age range.");
         HotelPriceRule.ValidateMoney(netAmount, nameof(NettoAmount));
         HotelPriceRule.ValidateMoney(grossAmount, nameof(BruttoAmount));
         var percentageOperation = operation is PriceOperation.AddPercent or PriceOperation.SubtractPercent;
@@ -78,7 +86,8 @@ public sealed class HotelPriceComponent : AuditableEntity
         AgeFrom = ageFrom;
         AgeTo = ageTo;
         Operation = operation;
-        ApplicationUnit = applicationUnit;
+        ApplicationObject = applicationObject;
+        ApplicationPeriod = applicationPeriod;
         NettoAmount = netAmount;
         BruttoAmount = grossAmount;
         Percent = percent;

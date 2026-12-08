@@ -46,6 +46,11 @@ namespace TourCore.Application.Geography.Cities.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(
+                    ErrorMessages.CityRevisionConflict,
+                    ErrorCode.CityRevisionConflict);
+
             if (!await _countryRepository.ExistsAsync(command.CountryId, cancellationToken))
                 throw new NotFoundException(ErrorMessages.CountryNotFound, ErrorCode.CountryNotFound);
 

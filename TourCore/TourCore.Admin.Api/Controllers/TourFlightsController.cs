@@ -49,22 +49,20 @@ public class TourFlightsController : ControllerBase
     /// <remarks>Каждая группа является альтернативным вариантом. Перелёты группы выполняются последовательно. Интервал пересадки указывается у второго и последующих перелётов. Все выбранные ID сохраняются как автономные значения без внешних ключей к справочникам. Операция увеличивает Revision услуги и тура.</remarks>
     /// <param name="tourId">Идентификатор тура.</param>
     /// <param name="serviceId">Идентификатор авиационной услуги в составе тура.</param>
-    /// <param name="command">Полная новая структура групп и перелётов.</param>
+    /// <param name="request">Полная новая структура групп и перелётов.</param>
     /// <returns>Сохранённая структура с назначенными идентификаторами.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(IReadOnlyCollection<TourFlightGroupDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Replace(
         int tourId,
         int serviceId,
-        [FromBody] ReplaceTourFlightsCommand command
+        [FromBody] ReplaceTourFlightsRequest request
     )
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
+        var command = request.ToCommand(tourId, serviceId);
 
-        command.TourId = tourId;
-        command.TourServiceId = serviceId;
-
-        return Ok(await _replace.Handle(command, CancellationToken.None));
+        var result = await _replace.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 }

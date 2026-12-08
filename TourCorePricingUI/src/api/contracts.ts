@@ -153,7 +153,7 @@ export interface HotelPriceRuleCommand {
   AccommodationTypeId?: number | null; MealTypeId?: number | null; Model: number; Priority: number
   StayDateFrom: string; StayDateTo: string; CheckInDateFrom?: string | null; CheckInDateTo?: string | null
   DaysOfWeekMask: number; MinNights?: number | null; MaxNights?: number | null
-  AgeCalculationDate: number; ApplicationUnit: number; NettoAmount?: number | null
+  AgeCalculationDate: number; ApplicationObject: number; ApplicationPeriod: number; NettoAmount?: number | null
   BruttoAmount?: number | null; CurrencyId?: number | null
 }
 export interface HotelPriceRule extends HotelPriceRuleCommand {
@@ -161,7 +161,7 @@ export interface HotelPriceRule extends HotelPriceRuleCommand {
 }
 export interface HotelPriceComponentCommand {
   Type: number; GuestType?: number | null; PlacementType: number; AgeFrom?: number | null
-  AgeTo?: number | null; Operation: number; ApplicationUnit: number; NettoAmount?: number | null
+  AgeTo?: number | null; Operation: number; ApplicationObject: number; ApplicationPeriod: number; NettoAmount?: number | null
   BruttoAmount?: number | null; Percent?: number | null; PercentageBase?: number | null
 }
 export interface HotelPriceComponent extends HotelPriceComponentCommand {
@@ -172,7 +172,7 @@ export interface HotelMealPriceRuleCommand {
   AccommodationTypeId?: number | null; FromMealTypeId?: number | null; ToMealTypeId: number
   StayDateFrom: string; StayDateTo: string; CheckInDateFrom?: string | null; CheckInDateTo?: string | null
   DaysOfWeekMask: number; GuestType?: number | null; PlacementType: number; AgeFrom?: number | null
-  AgeTo?: number | null; ApplicationUnit: number; Operation: number; NettoAmount?: number | null
+  AgeTo?: number | null; ApplicationObject: number; ApplicationPeriod: number; Operation: number; NettoAmount?: number | null
   BruttoAmount?: number | null; Percent?: number | null; PercentageBase?: number | null
   CurrencyId?: number | null; Priority: number
 }

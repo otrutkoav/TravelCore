@@ -53,6 +53,10 @@ namespace TourCore.Application.Hotels.Hotels.Handlers
             var entity = await _hotelRepository.GetByIdAsync(command.Id, cancellationToken);
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.HotelNotFound, ErrorCode.HotelNotFound);
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(
+                    ErrorMessages.HotelRevisionConflict,
+                    ErrorCode.HotelRevisionConflict);
 
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 

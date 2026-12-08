@@ -146,15 +146,22 @@ internal sealed class HttpSearchDataGateway(IHttpClientFactory clients) : ISearc
         if (selected.Rule is null) return null;
         var amount = selected.Rule.BruttoAmount ?? selected.Rule.NettoAmount;
         if (!amount.HasValue) return null;
-        amount = selected.Rule.ApplicationUnit switch
+        int? applicationCount = selected.Rule.ApplicationPeriod switch
         {
-            1 or 3 => amount,
-            2 or 4 => amount * nights,
-            5 => amount * passengerAges.Count,
-            6 => amount * passengerAges.Count * nights,
+            1 => 1,
+            2 => nights,
+            3 => nights + 1,
             _ => null
         };
-        if (!amount.HasValue) return null;
+        if (!applicationCount.HasValue) return null;
+        int? objectCount = selected.Rule.ApplicationObject switch
+        {
+            1 => 1,
+            2 => passengerAges.Count,
+            _ => null
+        };
+        if (!objectCount.HasValue) return null;
+        amount *= applicationCount.Value * objectCount.Value;
         return new CalculatedPrice(amount.Value, selected.Rule.CurrencyId ?? selected.Block.CurrencyId, selected.Rule.Id,
             selected.Rule.RoomTypeId, selected.Rule.RoomCategoryId, selected.Rule.AccommodationTypeId, selected.Rule.MealTypeId);
     }
@@ -213,5 +220,5 @@ internal sealed class HttpSearchDataGateway(IHttpClientFactory clients) : ISearc
     private sealed class NamedDto { public int Id { get; init; } public string Name { get; init; } = null!; public string? Code { get; init; } public int? CountryId { get; init; } public int? ParentId { get; init; } }
     private sealed class PriceBlockDto { public int Id { get; init; } public int ServiceTypeId { get; init; } public int CurrencyId { get; init; } public byte State { get; init; } }
     private sealed class FlightPriceDto { public int Id { get; init; } public int CharterId { get; init; } public DateOnly TravelDateFrom { get; init; } public DateOnly TravelDateTo { get; init; } public byte DaysOfWeekMask { get; init; } public DateOnly? SaleDateFrom { get; init; } public DateOnly? SaleDateTo { get; init; } public short? AgeFrom { get; init; } public short? AgeTo { get; init; } public decimal? NettoAmount { get; init; } public decimal? BruttoAmount { get; init; } public int? CurrencyId { get; init; } public int Priority { get; init; } }
-    private sealed class HotelRuleDto { public int Id { get; init; } public int RoomTypeId { get; init; } public int RoomCategoryId { get; init; } public int? AccommodationTypeId { get; init; } public int? MealTypeId { get; init; } public byte Model { get; init; } public int Priority { get; init; } public DateOnly StayDateFrom { get; init; } public DateOnly StayDateTo { get; init; } public DateOnly? CheckInDateFrom { get; init; } public DateOnly? CheckInDateTo { get; init; } public byte DaysOfWeekMask { get; init; } public short? MinNights { get; init; } public short? MaxNights { get; init; } public byte ApplicationUnit { get; init; } public decimal? NettoAmount { get; init; } public decimal? BruttoAmount { get; init; } public int? CurrencyId { get; init; } }
+    private sealed class HotelRuleDto { public int Id { get; init; } public int RoomTypeId { get; init; } public int RoomCategoryId { get; init; } public int? AccommodationTypeId { get; init; } public int? MealTypeId { get; init; } public byte Model { get; init; } public int Priority { get; init; } public DateOnly StayDateFrom { get; init; } public DateOnly StayDateTo { get; init; } public DateOnly? CheckInDateFrom { get; init; } public DateOnly? CheckInDateTo { get; init; } public byte DaysOfWeekMask { get; init; } public short? MinNights { get; init; } public short? MaxNights { get; init; } public byte ApplicationObject { get; init; } public byte ApplicationPeriod { get; init; } public decimal? NettoAmount { get; init; } public decimal? BruttoAmount { get; init; } public int? CurrencyId { get; init; } }
 }

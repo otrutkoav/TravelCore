@@ -1,0 +1,350 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace TravelCore.Architecture.Tests;
+
+[TestClass]
+public sealed class WorkspaceArchitectureTests
+{
+    private static readonly string WorkspaceRoot = FindWorkspaceRoot();
+
+    [TestMethod]
+    public void Service_defaults_is_referenced_only_by_api_projects()
+    {
+        var violations = ProductionProjects()
+            .Where(project => ProjectReferences(project)
+                .Any(reference => reference == "TourCore.ServiceDefaults"))
+            .Where(project => !ProjectName(project).EndsWith(".Api", StringComparison.Ordinal))
+            .Select(Relative)
+            .ToArray();
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations);
+    }
+
+    [TestMethod]
+    public void Layer_dependencies_follow_workspace_rules()
+    {
+        var violations = new List<string>();
+        foreach (var project in ProductionProjects())
+        {
+            var name = ProjectName(project);
+            foreach (var reference in ProjectReferences(project))
+            {
+                if (IsForbiddenReference(name, reference))
+                    violations.Add($"{Relative(project)} -> {reference}");
+            }
+        }
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations.ToArray());
+    }
+
+    [TestMethod]
+    public void Deployable_apis_expose_health_and_development_only_swagger()
+    {
+        var hosts = new[]
+        {
+            Path.Combine(WorkspaceRoot, "TourCore", "TourCore.Admin.Api"),
+            Path.Combine(WorkspaceRoot, "TourCoreIdentity", "src", "TourCore.Identity.Api"),
+            Path.Combine(WorkspaceRoot, "TourCoreSearch", "src", "TourCore.Search.Api")
+        };
+
+        var violations = new List<string>();
+        foreach (var host in hosts)
+        {
+            var source = string.Join('\n', SourceFiles(host).Select(File.ReadAllText));
+            if (!source.Contains("/health/live", StringComparison.Ordinal))
+                violations.Add($"{Relative(host)}: missing /health/live");
+            if (!source.Contains("/health/ready", StringComparison.Ordinal))
+                violations.Add($"{Relative(host)}: missing /health/ready");
+            if (!source.Contains("IsDevelopment()", StringComparison.Ordinal) ||
+                !source.Contains("UseSwagger()", StringComparison.Ordinal))
+                violations.Add($"{Relative(host)}: Swagger is not development-gated");
+        }
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations.ToArray());
+    }
+
+    [TestMethod]
+    public void Production_configuration_does_not_contain_secrets_or_tls_bypass()
+    {
+        var violations = new List<string>();
+        foreach (var path in ProductionAppSettings())
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            InspectConfiguration(document.RootElement, string.Empty, Relative(path), violations);
+        }
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations.ToArray());
+    }
+
+    [TestMethod]
+    public void Controllers_do_not_import_domain_entities()
+    {
+        var violations = ControllerFiles()
+            .Where(path => File.ReadAllLines(path).Any(line =>
+                line.StartsWith("using ", StringComparison.Ordinal) &&
+                line.Contains(".Domain", StringComparison.Ordinal)))
+            .Select(Relative)
+            .ToArray();
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations);
+    }
+
+    [TestMethod]
+    public void Dangerous_certificate_validator_remains_development_guarded()
+    {
+        var path = Path.Combine(
+            WorkspaceRoot,
+            "TourCoreSearch",
+            "src",
+            "TourCore.Search.Infrastructure.Http",
+            "DependencyInjection.cs");
+        var source = File.ReadAllText(path);
+
+        Assert.IsTrue(source.Contains(
+            "DangerousAcceptAnyServerCertificateValidator",
+            StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains(
+            "environment.IsDevelopment()",
+            StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains(
+            "!options.AllowUntrustedDevelopmentCertificates",
+            StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Public_search_endpoints_are_rate_limited()
+    {
+        var apiRoot = Path.Combine(
+            WorkspaceRoot,
+            "TourCoreSearch",
+            "src",
+            "TourCore.Search.Api");
+        var source = string.Join('\n', SourceFiles(apiRoot).Select(File.ReadAllText));
+
+        Assert.IsTrue(source.Contains("AddRateLimiter", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("UseRateLimiter", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains(
+            "EnableRateLimiting(SearchRateLimitPolicies.Search)",
+            StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains(
+            "EnableRateLimiting(SearchRateLimitPolicies.Filters)",
+            StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Deployable_apis_use_common_model_validation_pipeline()
+    {
+        var programs = new[]
+        {
+            Path.Combine(WorkspaceRoot, "TourCore", "TourCore.Admin.Api", "Program.cs"),
+            Path.Combine(WorkspaceRoot, "TourCoreIdentity", "src", "TourCore.Identity.Api", "Program.cs"),
+            Path.Combine(WorkspaceRoot, "TourCoreSearch", "src", "TourCore.Search.Api", "Program.cs")
+        };
+        var violations = programs
+            .Where(path => !File.ReadAllText(path).Contains(
+                "AddTravelCoreModelValidation",
+                StringComparison.Ordinal))
+            .Select(Relative)
+            .ToArray();
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations);
+    }
+
+    [TestMethod]
+    public void Tour_http_inputs_are_contract_types()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var source = string.Join(
+            '\n',
+            Directory.EnumerateFiles(controllerDirectory, "Tour*.cs", SearchOption.TopDirectoryOnly)
+                .Select(File.ReadAllText));
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateTourCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateTourCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateTourTypeCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateTourTypeCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateTourServiceCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateTourServiceCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] ReorderTourServicesCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] ReplaceTourFlightsCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] ReplaceTourHotelsCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] ReplaceTourBusTransferCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] ReplaceTourRailwayTransferCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromQuery] GetToursQuery", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromQuery] GetTourTypesQuery", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] CreateTourRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateTourRequest", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Hotel_http_inputs_are_contract_types()
+    {
+        var path = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers",
+            "HotelsController.cs");
+        var source = File.ReadAllText(path);
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateHotelCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateHotelCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] CreateHotelRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateHotelRequest", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Geography_http_inputs_are_contract_types()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var controllerNames = new[]
+        {
+            "CountriesController.cs",
+            "RegionsController.cs",
+            "CitiesController.cs",
+            "ResortsController.cs"
+        };
+        var source = string.Join(
+            '\n',
+            controllerNames.Select(name => File.ReadAllText(Path.Combine(controllerDirectory, name))));
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateCountryCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateCountryCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateRegionCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateRegionCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateCityCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateCityCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateResortCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateResortCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateCountryRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateRegionRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateCityRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateResortRequest", StringComparison.Ordinal));
+    }
+
+    private static IEnumerable<string> ProductionProjects() =>
+        Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
+            .Where(IsInScope)
+            .Where(path => !ProjectName(path).EndsWith(".Tests", StringComparison.Ordinal));
+
+    private static IEnumerable<string> ProductionAppSettings() =>
+        Directory.EnumerateFiles(WorkspaceRoot, "appsettings.json", SearchOption.AllDirectories)
+            .Where(IsInScope);
+
+    private static IEnumerable<string> ControllerFiles() => new[]
+        {
+            Path.Combine(WorkspaceRoot, "TourCore", "TourCore.Admin.Api", "Controllers"),
+            Path.Combine(WorkspaceRoot, "TourCoreIdentity", "src", "TourCore.Identity.Api", "Controllers"),
+            Path.Combine(WorkspaceRoot, "TourCoreSearch", "src", "TourCore.Search.Api", "Controllers")
+        }
+        .SelectMany(SourceFiles);
+
+    private static IEnumerable<string> SourceFiles(string directory) =>
+        Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !IsGeneratedPath(path));
+
+    private static IEnumerable<string> ProjectReferences(string project)
+    {
+        var document = XDocument.Load(project);
+        return document.Descendants("ProjectReference")
+            .Select(reference => reference.Attribute("Include")?.Value)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => Path.GetFileNameWithoutExtension(path!));
+    }
+
+    private static bool IsForbiddenReference(string project, string reference)
+    {
+        if (project == "TourCore.ServiceDefaults")
+            return true;
+        if (project.EndsWith(".Domain", StringComparison.Ordinal))
+            return reference.EndsWith(".Application", StringComparison.Ordinal) ||
+                   reference.EndsWith(".Contracts", StringComparison.Ordinal) ||
+                   reference.Contains(".Infrastructure", StringComparison.Ordinal) ||
+                   reference.EndsWith(".Api", StringComparison.Ordinal) ||
+                   reference == "TourCore.ServiceDefaults";
+        if (project.EndsWith(".Contracts", StringComparison.Ordinal))
+            return reference != "TourCore.Shared";
+        if (project.EndsWith(".Application", StringComparison.Ordinal) &&
+            (reference.Contains(".Infrastructure", StringComparison.Ordinal) ||
+             reference.EndsWith(".Api", StringComparison.Ordinal) ||
+             reference == "TourCore.ServiceDefaults"))
+            return true;
+        if (project.Contains(".Infrastructure", StringComparison.Ordinal) &&
+            (reference.EndsWith(".Api", StringComparison.Ordinal) ||
+             reference == "TourCore.ServiceDefaults"))
+            return true;
+        if (project.StartsWith("TourCore.Catalog.", StringComparison.Ordinal) &&
+            reference.StartsWith("TourCore.Product.", StringComparison.Ordinal))
+            return true;
+        return project.StartsWith("TourCore.Product.", StringComparison.Ordinal) &&
+               (reference.EndsWith(".Catalog.Domain", StringComparison.Ordinal) ||
+                reference.EndsWith(".Catalog.Application", StringComparison.Ordinal));
+    }
+
+    private static void InspectConfiguration(
+        JsonElement element,
+        string prefix,
+        string file,
+        ICollection<string> violations)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            return;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            var key = string.IsNullOrEmpty(prefix)
+                ? property.Name
+                : $"{prefix}:{property.Name}";
+            if ((property.Name.Equals("Password", StringComparison.OrdinalIgnoreCase) ||
+                 property.Name.Equals("SigningKey", StringComparison.OrdinalIgnoreCase)) &&
+                property.Value.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrEmpty(property.Value.GetString()))
+                violations.Add($"{file}: {key} contains a tracked secret");
+            if (property.Name.Equals(
+                    "AllowUntrustedDevelopmentCertificates",
+                    StringComparison.OrdinalIgnoreCase) &&
+                property.Value.ValueKind == JsonValueKind.True)
+                violations.Add($"{file}: {key} enables TLS bypass");
+
+            InspectConfiguration(property.Value, key, file, violations);
+        }
+    }
+
+    private static bool IsInScope(string path) =>
+        !path.Contains("TourCorePricing", StringComparison.OrdinalIgnoreCase) &&
+        !IsGeneratedPath(path);
+
+    private static bool IsGeneratedPath(string path) =>
+        path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
+
+    private static string ProjectName(string path) =>
+        Path.GetFileNameWithoutExtension(path);
+
+    private static string Relative(string path) =>
+        Path.GetRelativePath(WorkspaceRoot, path);
+
+    private static string FindWorkspaceRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "AGENTS.md")) &&
+                File.Exists(Path.Combine(directory.FullName, "docs", "ARCHITECTURE.md")))
+                return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("TravelCore workspace root was not found.");
+    }
+}

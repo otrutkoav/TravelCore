@@ -76,35 +76,32 @@ public class TourServicesController : ControllerBase
     /// Скрытая услуга не может быть одновременно удаляемой или опциональной.
     /// Возможные ошибки: tour_not_found, service_type_not_found, tour_service_parent_not_found.
     /// </remarks>
-    /// <param name="tourId">Идентификатор тура.</param><param name="command">Вид, название и необязательная родительская услуга.</param><returns>Созданная услуга с назначенными ID, OrderIndex и Revision.</returns>
+    /// <param name="tourId">Идентификатор тура.</param><param name="request">Вид, название и необязательная родительская услуга.</param><returns>Созданная услуга с назначенными ID, OrderIndex и Revision.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(TourServiceDto), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Create(int tourId, [FromBody] CreateTourServiceCommand command)
+    public async Task<IActionResult> Create(int tourId, [FromBody] CreateTourServiceRequest request)
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
-
-        command.TourId = tourId;
-        return Ok(await _create.Handle(command, CancellationToken.None));
+        var command = request.ToCommand(tourId);
+        var result = await _create.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 
     /// <summary>Изменить содержательные данные услуги тура.</summary>
     /// <remarks>Заменяет Name, ParentServiceId, IsHidden, IsRemovable и IsOptional, но не меняет ServiceTypeId и OrderIndex. Тип услуги задаётся при создании и является неизменяемым. Скрытая услуга не может быть удаляемой или опциональной. Родителем нельзя назначить саму услугу, услугу другого тура или собственного потомка. При успехе увеличиваются Revision услуги и тура. Возможные ошибки: tour_not_found, tour_service_not_found, tour_service_parent_not_found.</remarks>
-    /// <param name="tourId">Идентификатор тура.</param><param name="id">Идентификатор изменяемой услуги.</param><param name="command">Новые данные услуги.</param><returns>Обновлённая услуга с новой Revision.</returns>
+    /// <param name="tourId">Идентификатор тура.</param><param name="id">Идентификатор изменяемой услуги.</param><param name="request">Новые данные услуги.</param><returns>Обновлённая услуга с новой Revision.</returns>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(TourServiceDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         int tourId,
         int id,
-        [FromBody] UpdateTourServiceCommand command
+        [FromBody] UpdateTourServiceRequest request
     )
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
-
-        command.TourId = tourId;
-        command.Id = id;
-        return Ok(await _update.Handle(command, CancellationToken.None));
+        var command = request.ToCommand(tourId, id);
+        var result = await _update.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 
     /// <summary>Удалить услугу из состава тура.</summary>
@@ -118,29 +115,35 @@ public class TourServicesController : ControllerBase
     /// Возможные ошибки: tour_not_found, tour_service_not_found,
     /// tour_service_has_children.
     /// </remarks>
-    /// <param name="tourId">Идентификатор тура.</param><param name="id">Идентификатор удаляемой услуги.</param><returns>Пустой ответ 204 No Content.</returns>
+    /// <param name="tourId">Идентификатор тура.</param><param name="id">Идентификатор удаляемой услуги.</param><param name="expectedTourRevision">Ревизия тура, прочитанная клиентом.</param><returns>Пустой ответ 204 No Content.</returns>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Delete(int tourId, int id)
+    public async Task<IActionResult> Delete(
+        int tourId,
+        int id,
+        [FromQuery] long expectedTourRevision)
     {
-        await _delete.Handle(new DeleteTourServiceCommand(tourId, id), CancellationToken.None);
+        await _delete.Handle(
+            new DeleteTourServiceCommand(tourId, id, expectedTourRevision),
+            CancellationToken.None
+        );
+        this.SetNextTourRevision(expectedTourRevision);
         return NoContent();
     }
 
     /// <summary>Изменить порядок услуг в составе тура.</summary>
     /// <remarks>ServiceIds должен содержать все услуги тура ровно по одному разу в требуемом порядке. Частичный список, повторы, неизвестные ID и услуги другого тура не принимаются. Сервер назначает OrderIndex от 1 до N. Revision тура увеличивается один раз, Revision отдельных услуг не изменяется.</remarks>
-    /// <param name="tourId">Идентификатор тура.</param><param name="command">Полная последовательность идентификаторов услуг.</param><returns>Состав тура в новом порядке.</returns>
+    /// <param name="tourId">Идентификатор тура.</param><param name="request">Полная последовательность идентификаторов услуг.</param><returns>Состав тура в новом порядке.</returns>
     [HttpPut("order")]
     [ProducesResponseType(typeof(IReadOnlyCollection<TourServiceDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reorder(
         int tourId,
-        [FromBody] ReorderTourServicesCommand command
+        [FromBody] ReorderTourServicesRequest request
     )
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
-
-        command.TourId = tourId;
-        return Ok(await _reorder.Handle(command, CancellationToken.None));
+        var command = request.ToCommand(tourId);
+        var result = await _reorder.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 }

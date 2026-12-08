@@ -13,7 +13,7 @@ using TourCore.Domain.Transfers.Entities;
 using TourCore.Domain.Transportation.Entities;
 using TourCore.Infrastructure.Postgres.Persistence;
 
-namespace TourCore.Catalog.IntegrationTests;
+namespace TourCore.Infrastructure.Postgres.Tests;
 
 [TestClass]
 [TestCategory("EFModel")]

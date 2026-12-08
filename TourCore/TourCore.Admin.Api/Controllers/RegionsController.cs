@@ -109,17 +109,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Регион обязательно должен быть привязан к стране.
         /// Код региона должен быть уникален в рамках страны.
         /// </remarks>
-        /// <param name="command">Данные нового региона.</param>
+        /// <param name="request">Данные нового региона.</param>
         /// <returns>Созданный регион.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateRegionCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateRegionRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -133,19 +130,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Используется для редактирования справочника регионов.
         /// </remarks>
         /// <param name="id">Идентификатор региона.</param>
-        /// <param name="command">Новые данные региона.</param>
+        /// <param name="request">Новые данные региона.</param>
         /// <returns>Обновленный регион.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateRegionCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateRegionRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

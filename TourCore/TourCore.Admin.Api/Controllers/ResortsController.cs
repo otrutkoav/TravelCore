@@ -107,17 +107,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Курорт обязательно должен быть привязан к стране.
         /// Название курорта должно быть уникально в рамках страны.
         /// </remarks>
-        /// <param name="command">Данные нового курорта.</param>
+        /// <param name="request">Данные нового курорта.</param>
         /// <returns>Созданный курорт.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateResortCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateResortRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -133,19 +130,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Название курорта должно быть уникально в рамках страны.
         /// </remarks>
         /// <param name="id">Идентификатор курорта.</param>
-        /// <param name="command">Новые данные курорта.</param>
+        /// <param name="request">Новые данные курорта.</param>
         /// <returns>Обновленный курорт.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateResortCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateResortRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

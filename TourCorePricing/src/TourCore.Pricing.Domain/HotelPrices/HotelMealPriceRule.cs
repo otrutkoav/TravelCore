@@ -20,7 +20,8 @@ public sealed class HotelMealPriceRule : AuditableEntity
     public PricePlacementType PlacementType { get; private set; }
     public short? AgeFrom { get; private set; }
     public short? AgeTo { get; private set; }
-    public PriceApplicationUnit ApplicationUnit { get; private set; }
+    public PriceApplicationObject ApplicationObject { get; private set; }
+    public PriceApplicationPeriod ApplicationPeriod { get; private set; }
     public PriceOperation Operation { get; private set; }
     public decimal? NettoAmount { get; private set; }
     public decimal? BruttoAmount { get; private set; }
@@ -37,14 +38,15 @@ public sealed class HotelMealPriceRule : AuditableEntity
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, PriceGuestType? guestType,
         PricePlacementType placementType, short? ageFrom, short? ageTo,
-        PriceApplicationUnit applicationUnit, PriceOperation operation, decimal? netAmount,
+        PriceApplicationObject applicationObject, PriceApplicationPeriod applicationPeriod,
+        PriceOperation operation, decimal? netAmount,
         decimal? grossAmount, decimal? percent, PercentageBase? percentageBase,
         int? currencyId, int priority, string createdByUserId, DateTime createdAt)
     {
         SetValues(priceBlockId, hotelId, roomTypeId, roomCategoryId, accommodationTypeId,
             fromMealTypeId, toMealTypeId, stayDateFrom, stayDateTo, checkInDateFrom,
             checkInDateTo, daysOfWeekMask, guestType, placementType, ageFrom, ageTo,
-            applicationUnit, operation, netAmount, grossAmount, percent, percentageBase,
+            applicationObject, applicationPeriod, operation, netAmount, grossAmount, percent, percentageBase,
             currencyId, priority);
         CreatedByUserId = NormalizeUser(createdByUserId);
         SetCreated(createdAt);
@@ -55,14 +57,15 @@ public sealed class HotelMealPriceRule : AuditableEntity
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, PriceGuestType? guestType,
         PricePlacementType placementType, short? ageFrom, short? ageTo,
-        PriceApplicationUnit applicationUnit, PriceOperation operation, decimal? netAmount,
+        PriceApplicationObject applicationObject, PriceApplicationPeriod applicationPeriod,
+        PriceOperation operation, decimal? netAmount,
         decimal? grossAmount, decimal? percent, PercentageBase? percentageBase,
         int? currencyId, int priority, DateTime updatedAt)
     {
         SetValues(priceBlockId, hotelId, roomTypeId, roomCategoryId, accommodationTypeId,
             fromMealTypeId, toMealTypeId, stayDateFrom, stayDateTo, checkInDateFrom,
             checkInDateTo, daysOfWeekMask, guestType, placementType, ageFrom, ageTo,
-            applicationUnit, operation, netAmount, grossAmount, percent, percentageBase,
+            applicationObject, applicationPeriod, operation, netAmount, grossAmount, percent, percentageBase,
             currencyId, priority);
         SetUpdated(updatedAt);
     }
@@ -72,7 +75,8 @@ public sealed class HotelMealPriceRule : AuditableEntity
         DateOnly stayDateFrom, DateOnly stayDateTo, DateOnly? checkInDateFrom,
         DateOnly? checkInDateTo, byte daysOfWeekMask, PriceGuestType? guestType,
         PricePlacementType placementType, short? ageFrom, short? ageTo,
-        PriceApplicationUnit applicationUnit, PriceOperation operation, decimal? netAmount,
+        PriceApplicationObject applicationObject, PriceApplicationPeriod applicationPeriod,
+        PriceOperation operation, decimal? netAmount,
         decimal? grossAmount, decimal? percent, PercentageBase? percentageBase,
         int? currencyId, int priority)
     {
@@ -91,10 +95,14 @@ public sealed class HotelMealPriceRule : AuditableEntity
         if (daysOfWeekMask is < 1 or > 127) throw new DomainException("Days of week mask is invalid.");
         if (priority < 0) throw new DomainException("Priority cannot be negative.");
         if (guestType.HasValue && !Enum.IsDefined(guestType.Value) || !Enum.IsDefined(placementType)
-            || !Enum.IsDefined(applicationUnit) || !Enum.IsDefined(operation)
+            || !Enum.IsDefined(applicationObject) || !Enum.IsDefined(applicationPeriod)
+            || !Enum.IsDefined(operation)
             || percentageBase.HasValue && !Enum.IsDefined(percentageBase.Value))
             throw new DomainException("Unknown meal price enum value.");
         if (ageFrom is < 0 || ageTo is < 0 || ageFrom > ageTo) throw new DomainException("Age range is invalid.");
+        if (applicationObject == PriceApplicationObject.Person
+            && (!guestType.HasValue || !ageFrom.HasValue || !ageTo.HasValue))
+            throw new DomainException("Per-person meal price requires guest type and complete age range.");
         HotelPriceRule.ValidateMoney(netAmount, nameof(NettoAmount));
         HotelPriceRule.ValidateMoney(grossAmount, nameof(BruttoAmount));
         var percentageOperation = operation is PriceOperation.AddPercent or PriceOperation.SubtractPercent;
@@ -129,7 +137,8 @@ public sealed class HotelMealPriceRule : AuditableEntity
         PlacementType = placementType;
         AgeFrom = ageFrom;
         AgeTo = ageTo;
-        ApplicationUnit = applicationUnit;
+        ApplicationObject = applicationObject;
+        ApplicationPeriod = applicationPeriod;
         Operation = operation;
         NettoAmount = netAmount;
         BruttoAmount = grossAmount;

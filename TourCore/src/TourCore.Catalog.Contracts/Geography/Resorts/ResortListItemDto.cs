@@ -3,6 +3,7 @@
     public class ResortListItemDto
     {
         public int Id { get; set; }
+        public long Revision { get; set; }
 
         public int CountryId { get; set; }
 

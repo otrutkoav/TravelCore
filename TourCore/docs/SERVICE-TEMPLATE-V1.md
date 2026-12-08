@@ -344,7 +344,7 @@ persistence adapter и критичных бизнес-сценариев.
 ### TourCore сейчас — частично соответствует
 
 Есть `TourCore.Application.Tests`, `TourCore.Catalog.UnitTests` и
-`TourCore.Catalog.IntegrationTests`; сборка также контролирует часть архитектурных
+`TourCore.Infrastructure.Postgres.Tests`; сборка также контролирует часть архитектурных
 зависимостей. Отдельного полного набора для Admin API, Identity, Product и Search,
 contract tests и проверки нескольких persistence contexts пока нет.
 

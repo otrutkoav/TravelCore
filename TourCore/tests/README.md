@@ -23,7 +23,7 @@ Catalog table, repository round-tripping and database FK enforcement.
 
 ```powershell
 $env:TOURCORE_TEST_POSTGRES = "Host=localhost;Port=5432;Database=tourcore_catalog_test;Username=tourcore_admin;Password=..."
-dotnet test tests/TourCore.Catalog.IntegrationTests/TourCore.Catalog.IntegrationTests.csproj
+dotnet test tests/TourCore.Infrastructure.Postgres.Tests/TourCore.Infrastructure.Postgres.Tests.csproj
 ```
 
 Never point `TOURCORE_TEST_POSTGRES` at a development or production database.

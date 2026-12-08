@@ -60,21 +60,19 @@ public class TourBusTransfersController : ControllerBase
     /// </remarks>
     /// <param name="tourId">Идентификатор тура.</param>
     /// <param name="serviceId">Идентификатор услуги автобусного переезда.</param>
-    /// <param name="command">Полная новая конфигурация автобусного переезда.</param>
+    /// <param name="request">Полная новая конфигурация автобусного переезда.</param>
     /// <returns>Сохранённая конфигурация.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(TourBusTransferDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Replace(
         int tourId,
         int serviceId,
-        [FromBody] ReplaceTourBusTransferCommand command
+        [FromBody] ReplaceTourBusTransferRequest request
     )
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
-
-        command.TourId = tourId;
-        command.TourServiceId = serviceId;
-        return Ok(await _replace.Handle(command, CancellationToken.None));
+        var command = request.ToCommand(tourId, serviceId);
+        var result = await _replace.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 }

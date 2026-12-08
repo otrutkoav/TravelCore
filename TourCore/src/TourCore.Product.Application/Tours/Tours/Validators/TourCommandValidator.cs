@@ -46,6 +46,8 @@ namespace TourCore.Application.Tours
                     e.Add("DescriptionUrl must be 2048 characters or less.");
                 if (update && !Enum.IsDefined(typeof(TourStatus), ((UpdateTourCommand)c).Status))
                     e.Add("Status must be from 1 to 4.");
+                if (update && ((UpdateTourCommand)c).ExpectedRevision <= 0)
+                    e.Add("Revision must be greater than zero.");
             }
             if (e.Count > 0)
                 throw new ValidationException(e);

@@ -31,23 +31,28 @@
         public const string CountryCodeExists = "country_code_exists";
         public const string CountryIsoCode2Exists = "country_iso_code2_exists";
         public const string CountryIsoCode3Exists = "country_iso_code3_exists";
+        public const string CountryRevisionConflict = "country_revision_conflict";
 
         // City
         public const string CityNotFound = "city_not_found";
         public const string CityCodeExists = "city_code_exists";
+        public const string CityRevisionConflict = "city_revision_conflict";
         public const string RegionNotFound = "region_not_found";
         public const string RegionCountryMismatch = "region_country_mismatch";
 
         // Region
         public const string RegionCodeExists = "region_code_exists";
+        public const string RegionRevisionConflict = "region_revision_conflict";
 
         // Resort
         public const string ResortNotFound = "resort_not_found";
         public const string ResortNameExists = "resort_name_exists";
+        public const string ResortRevisionConflict = "resort_revision_conflict";
 
         // Hotel
         public const string HotelNotFound = "hotel_not_found";
         public const string HotelCodeExists = "hotel_code_exists";
+        public const string HotelRevisionConflict = "hotel_revision_conflict";
 
         // MealType
         public const string MealTypeNotFound = "meal_type_not_found";

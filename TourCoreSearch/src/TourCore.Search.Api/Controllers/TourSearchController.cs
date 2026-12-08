@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using TourCore.Search.Application;
 using TourCore.Search.Contracts;
+using TourCore.Search.Api;
 
 namespace TourCore.Search.Api.Controllers;
 
 /// <summary>Поиск полностью рассчитанных предложений туров.</summary>
 [ApiController, Route("api/search/tours"), AllowAnonymous]
+[EnableRateLimiting(SearchRateLimitPolicies.Search)]
 public sealed class TourSearchController(TourSearchService service) : ControllerBase
 {
     /// <summary>Найти предложения, для которых рассчитаны все обязательные услуги.</summary>

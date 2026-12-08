@@ -11,6 +11,7 @@ namespace TourCore.Application.Geography.Regions.Queries
             x => new RegionListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 CountryId = x.CountryId,
                 Name = x.Name,
                 NameEn = x.NameEn,

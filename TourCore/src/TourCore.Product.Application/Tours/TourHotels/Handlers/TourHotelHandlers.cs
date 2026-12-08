@@ -49,6 +49,7 @@ namespace TourCore.Application.Tours
             var tour = await _tours.GetByIdAsync(command.TourId, cancellationToken);
             if (tour == null)
                 throw new NotFoundException(ErrorMessages.TourNotFound, ErrorCode.TourNotFound);
+            TourConcurrency.EnsureExpectedRevision(tour, command.ExpectedTourRevision);
 
             var service = await _services.GetWithHotelsAsync(
                 command.TourId,

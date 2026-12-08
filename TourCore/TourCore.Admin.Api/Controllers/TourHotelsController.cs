@@ -59,22 +59,20 @@ public class TourHotelsController : ControllerBase
     /// </remarks>
     /// <param name="tourId">Идентификатор тура.</param>
     /// <param name="serviceId">Идентификатор услуги проживания в составе тура.</param>
-    /// <param name="command">Полная новая структура проживания.</param>
+    /// <param name="request">Полная новая структура проживания.</param>
     /// <returns>Сохранённая структура с назначенными идентификаторами.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(IReadOnlyCollection<TourHotelGroupDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Replace(
         int tourId,
         int serviceId,
-        [FromBody] ReplaceTourHotelsCommand command
+        [FromBody] ReplaceTourHotelsRequest request
     )
     {
-        if (command == null)
-            throw new ValidationException(new[] { "Тело запроса не передано." });
+        var command = request.ToCommand(tourId, serviceId);
 
-        command.TourId = tourId;
-        command.TourServiceId = serviceId;
-
-        return Ok(await _replace.Handle(command, CancellationToken.None));
+        var result = await _replace.Handle(command, CancellationToken.None);
+        this.SetNextTourRevision(command.ExpectedTourRevision);
+        return Ok(result);
     }
 }

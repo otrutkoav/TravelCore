@@ -8,7 +8,7 @@ import RemoteLookup from '@/components/RemoteLookup.vue'
 import { catalogSchemas, fieldLabel, lookupFor, type FieldKind } from './catalogSchemas'
 
 const route=useRoute(),resource=computed(()=>String(route.params.resource)),schema=computed(()=>catalogSchemas[resource.value]),items=ref<Record<string,unknown>[]>([]),page=ref(1),total=ref(0),loading=ref(false),error=ref('')
-const filters=reactive<Record<string,string|number>>({}),sortBy=ref('Id'),sortDirection=ref(0),editorOpen=ref(false),editingId=ref<number>(),form=reactive<Record<string,string|number|boolean|null>>({}),saving=ref(false)
+const filters=reactive<Record<string,string|number>>({}),sortBy=ref('Id'),sortDirection=ref(0),editorOpen=ref(false),editingId=ref<number>(),editingRevision=ref<number>(),form=reactive<Record<string,string|number|boolean|null>>({}),saving=ref(false)
 const title=computed(()=>{for(const group of navigation)for(const item of group.children??[])if(item.to?.endsWith('/'+resource.value))return item.label;return 'Справочник'})
 const columns=computed(()=>{const preferred=['Id','Code','Name','NameEn','CountryId','CityId','Status','SortOrder'];const keys=Object.keys(items.value[0]??{});return [...preferred.filter(x=>keys.includes(x)),...keys.filter(x=>!preferred.includes(x))].slice(0,8)})
 function display(value:unknown){if(value==null)return '—';if(typeof value==='boolean')return value?'Да':'Нет';if(Array.isArray(value))return value.length?value.join(', '):'—';if(typeof value==='object')return JSON.stringify(value);return String(value)}
@@ -16,7 +16,7 @@ function formLookup(name:string){return lookupFor(name,(schema.value?.fields??[]
 function filterLookup(name:string){return lookupFor(name,(schema.value?.filters??[]).map(x=>x.name))}
 function query(){const params:Record<string,unknown>={page:page.value,pageSize:20,sortBy:sortBy.value,sortDirection:sortDirection.value};for(const [key,value] of Object.entries(filters))if(value!==''&&value!=null)params[`filter.${key.charAt(0).toLowerCase()+key.slice(1)}`]=value;return params}
 async function load(){if(!schema.value){error.value='Endpoint для раздела не настроен.';return}loading.value=true;error.value='';try{const result=(await http.get<PagedResponse<Record<string,unknown>>>(schema.value.endpoint,{params:query()})).data;items.value=result.Items;total.value=result.TotalCount}catch(e){items.value=[];error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}}
-function openCreate(){editingId.value=undefined;for(const field of schema.value?.fields??[])form[field.name]=field.kind==='boolean'?false:'';editorOpen.value=true}
+function openCreate(){editingId.value=undefined;editingRevision.value=undefined;for(const field of schema.value?.fields??[])form[field.name]=field.kind==='boolean'?false:'';editorOpen.value=true}
 function editorValue(value:unknown,kind:FieldKind|undefined){
  if(value==null)return kind==='boolean'?false:''
  if(kind==='date'){
@@ -30,8 +30,8 @@ function editorValue(value:unknown,kind:FieldKind|undefined){
  }
  return typeof value==='string'||typeof value==='number'||typeof value==='boolean'?value:String(value)
 }
-async function openEdit(item:Record<string,unknown>){const id=Number(item.Id);error.value='';try{const data=(await http.get<Record<string,unknown>>(`${schema.value?.endpoint}/${id}`)).data;editingId.value=id;for(const field of schema.value?.fields??[])form[field.name]=editorValue(data[field.name],field.kind);editorOpen.value=true}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки записи'}}
-function payload(){const result:Record<string,unknown>={};for(const field of schema.value?.fields??[]){const value=form[field.name];if(value===''&&field.nullable)result[field.name]=null;else if(field.kind==='number')result[field.name]=Number(value);else result[field.name]=value}return result}
+async function openEdit(item:Record<string,unknown>){const id=Number(item.Id);error.value='';try{const data=(await http.get<Record<string,unknown>>(`${schema.value?.endpoint}/${id}`)).data;editingId.value=id;editingRevision.value=typeof data.Revision==='number'?data.Revision:undefined;for(const field of schema.value?.fields??[])form[field.name]=editorValue(data[field.name],field.kind);editorOpen.value=true}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки записи'}}
+function payload(){const result:Record<string,unknown>={};for(const field of schema.value?.fields??[]){const value=form[field.name];if(value===''&&field.nullable)result[field.name]=null;else if(field.kind==='number')result[field.name]=Number(value);else result[field.name]=value}if(editingRevision.value!==undefined)result.Revision=editingRevision.value;return result}
 async function save(){if(!schema.value)return;saving.value=true;error.value='';try{if(editingId.value)await http.put(`${schema.value.endpoint}/${editingId.value}`,payload());else await http.post(schema.value.endpoint,payload());editorOpen.value=false;await load()}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}}
 function toggleSort(column:string){const value=column.charAt(0).toLowerCase()+column.slice(1);if(sortBy.value===value)sortDirection.value=sortDirection.value===0?1:0;else{sortBy.value=value;sortDirection.value=0}page.value=1;void load()}
 watch(resource,()=>{page.value=1;editorOpen.value=false;for(const key of Object.keys(filters))delete filters[key];for(const field of schema.value?.filters??[])filters[field.name]='';sortBy.value='id';void load()},{immediate:true})

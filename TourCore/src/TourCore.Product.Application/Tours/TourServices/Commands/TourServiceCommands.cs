@@ -7,6 +7,7 @@ namespace TourCore.Application.Tours
     {
         /// <summary>Идентификатор тура из маршрута запроса.</summary>
         public int TourId { get; set; }
+        public long ExpectedTourRevision { get; set; }
 
         /// <summary>Идентификатор вида услуги из справочника ServiceTypes.</summary>
         public int ServiceTypeId { get; set; }
@@ -35,6 +36,7 @@ namespace TourCore.Application.Tours
     {
         /// <summary>Идентификатор тура из маршрута запроса.</summary>
         public int TourId { get; set; }
+        public long ExpectedTourRevision { get; set; }
 
         /// <summary>Идентификатор изменяемой услуги из маршрута запроса.</summary>
         public int Id { get; set; }
@@ -64,10 +66,12 @@ namespace TourCore.Application.Tours
         /// <summary>Создаёт команду удаления услуги.</summary>
         /// <param name="tourId">Идентификатор тура-владельца.</param>
         /// <param name="id">Идентификатор удаляемой услуги.</param>
-        public DeleteTourServiceCommand(int tourId, int id)
+        /// <param name="expectedTourRevision">Ревизия тура, прочитанная клиентом.</param>
+        public DeleteTourServiceCommand(int tourId, int id, long expectedTourRevision)
         {
             TourId = tourId;
             Id = id;
+            ExpectedTourRevision = expectedTourRevision;
         }
 
         /// <summary>Идентификатор тура-владельца.</summary>
@@ -75,6 +79,8 @@ namespace TourCore.Application.Tours
 
         /// <summary>Идентификатор удаляемой услуги.</summary>
         public int Id { get; }
+        /// <summary>Ревизия тура, прочитанная клиентом.</summary>
+        public long ExpectedTourRevision { get; }
     }
 
     /// <summary>Команда изменения порядка всех услуг тура.</summary>
@@ -82,6 +88,7 @@ namespace TourCore.Application.Tours
     {
         /// <summary>Идентификатор тура из маршрута запроса.</summary>
         public int TourId { get; set; }
+        public long ExpectedTourRevision { get; set; }
 
         /// <summary>Все идентификаторы услуг тура в требуемом порядке.</summary>
         public ICollection<int> ServiceIds { get; set; } = new List<int>();

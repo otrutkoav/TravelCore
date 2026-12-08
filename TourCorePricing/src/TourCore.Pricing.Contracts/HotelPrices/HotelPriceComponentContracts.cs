@@ -15,8 +15,10 @@ public abstract class HotelPriceComponentWriteRequest
     public short? AgeTo { get; init; }
     /// <summary>Операция: 0 — установить сумму, 1 — добавить сумму, 2 — вычесть сумму, 3 — применить процент.</summary>
     public byte Operation { get; init; }
-    /// <summary>Единица применения: 0 — за проживание, 1 — за ночь.</summary>
-    public byte ApplicationUnit { get; init; }
+    /// <summary>Объект применения: 1 — номер, 2 — человек.</summary>
+    public byte ApplicationObject { get; init; }
+    /// <summary>Период применения: 1 — проживание, 2 — ночь, 3 — день.</summary>
+    public byte ApplicationPeriod { get; init; }
     /// <summary>Нетто-сумма компонента.</summary>
     public decimal? NettoAmount { get; init; }
     /// <summary>Брутто-сумма компонента.</summary>
@@ -49,8 +51,10 @@ public sealed class HotelPriceComponentDto
     public short? AgeTo { get; init; }
     /// <inheritdoc cref="HotelPriceComponentWriteRequest.Operation"/>
     public byte Operation { get; init; }
-    /// <inheritdoc cref="HotelPriceComponentWriteRequest.ApplicationUnit"/>
-    public byte ApplicationUnit { get; init; }
+    /// <inheritdoc cref="HotelPriceComponentWriteRequest.ApplicationObject"/>
+    public byte ApplicationObject { get; init; }
+    /// <inheritdoc cref="HotelPriceComponentWriteRequest.ApplicationPeriod"/>
+    public byte ApplicationPeriod { get; init; }
     /// <inheritdoc cref="HotelPriceComponentWriteRequest.NettoAmount"/>
     public decimal? NettoAmount { get; init; }
     /// <inheritdoc cref="HotelPriceComponentWriteRequest.BruttoAmount"/>

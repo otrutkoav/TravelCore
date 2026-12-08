@@ -6,14 +6,14 @@ import { pricingApi } from '@/api/pricing'
 import RemoteLookup from '@/components/RemoteLookup.vue'
 import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 import NumberMultiSelect from '@/components/NumberMultiSelect.vue'
-const props=defineProps<{tourId:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
+const props=defineProps<{tourId:number;tourRevision:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
 const groups=ref<TourHotelGroupDto[]>([]),availability=ref<HotelPriceAvailability>(),error=ref(''),loading=ref(true),saving=ref(false)
 function addGroup(){groups.value.push({Name:'Новый вариант',Priority:groups.value.length+1,OrderIndex:groups.value.length+1,Hotels:[]})}
 function addHotel(group:TourHotelGroupDto){group.Hotels.push({OrderIndex:group.Hotels.length+1,CountryId:0,CityIds:[],DurationsInNights:[],HotelIds:[]})}
 function normalize(){groups.value.forEach((g,gi)=>{g.OrderIndex=gi+1;g.Hotels.forEach((h,hi)=>h.OrderIndex=hi+1)})}
 function move<T>(items:T[],index:number,delta:number){const next=index+delta;if(next<0||next>=items.length)return;const value=items[index];if(!value)return;items.splice(index,1);items.splice(next,0,value);normalize()}
 async function load(){try{if(!props.service.PricePackageId)throw new Error('Для услуги не выбран ценовой пакет.');[groups.value,availability.value]=await Promise.all([tourHotelsApi.get(props.tourId,props.service.Id),pricingApi.hotelAvailability(props.service.PricePackageId)]);const allowed=new Set(availability.value.HotelIds);groups.value.forEach(group=>group.Hotels.forEach(hotel=>hotel.HotelIds=hotel.HotelIds.filter(id=>allowed.has(id))))}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}}
-async function save(){normalize();const allowed=new Set(availability.value?.HotelIds??[]);groups.value.forEach(group=>group.Hotels.forEach(hotel=>hotel.HotelIds=hotel.HotelIds.filter(id=>allowed.has(id))));saving.value=true;error.value='';try{groups.value=await tourHotelsApi.replace(props.tourId,props.service.Id,groups.value);emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}}
+async function save(){normalize();const allowed=new Set(availability.value?.HotelIds??[]);groups.value.forEach(group=>group.Hotels.forEach(hotel=>hotel.HotelIds=hotel.HotelIds.filter(id=>allowed.has(id))));saving.value=true;error.value='';try{groups.value=await tourHotelsApi.replace(props.tourId,props.service.Id,groups.value,props.tourRevision);emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}}
 onMounted(load)
 </script>
 <template>

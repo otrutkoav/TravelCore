@@ -4,7 +4,7 @@ import type { TourRailwayTransferDto,TourServiceDto } from '@/api/contracts'
 import { tourRailwayTransferApi } from '@/api/resources'
 import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 
-const props=defineProps<{tourId:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
+const props=defineProps<{tourId:number;tourRevision:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
 const form=reactive<TourRailwayTransferDto>({DepartureCountryIds:[],DepartureCityIds:[],ArrivalCountryIds:[],ArrivalCityIds:[],RailwayTransferIds:[],TransportIds:[],DepartureTimeFrom:'00:00',DepartureTimeTo:'23:59',ArrivalTimeFrom:'00:00',ArrivalTimeTo:'23:59'})
 const error=ref(''),loading=ref(true),saving=ref(false)
 const routeSelected=computed(()=>form.DepartureCityIds.length>0&&form.ArrivalCityIds.length>0)
@@ -20,7 +20,7 @@ function validate(){
 }
 function assign(data:TourRailwayTransferDto){Object.assign(form,data,{DepartureTimeFrom:time(data.DepartureTimeFrom),DepartureTimeTo:time(data.DepartureTimeTo),ArrivalTimeFrom:time(data.ArrivalTimeFrom),ArrivalTimeTo:time(data.ArrivalTimeTo)})}
 async function load(){error.value='';try{assign(await tourRailwayTransferApi.get(props.tourId,props.service.Id))}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки железнодорожного переезда'}finally{loading.value=false}}
-async function save(){const validation=validate();if(validation){error.value=validation;return}saving.value=true;error.value='';try{assign(await tourRailwayTransferApi.replace(props.tourId,props.service.Id,command()));emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения железнодорожного переезда'}finally{saving.value=false}}
+async function save(){const validation=validate();if(validation){error.value=validation;return}saving.value=true;error.value='';try{assign(await tourRailwayTransferApi.replace(props.tourId,props.service.Id,command(),props.tourRevision));emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения железнодорожного переезда'}finally{saving.value=false}}
 onMounted(load)
 </script>
 

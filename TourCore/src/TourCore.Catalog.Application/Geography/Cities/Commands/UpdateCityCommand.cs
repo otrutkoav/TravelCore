@@ -3,6 +3,7 @@
     public class UpdateCityCommand
     {
         public int Id { get; set; }
+        public long ExpectedRevision { get; set; }
         public int CountryId { get; set; }
         public int? RegionId { get; set; }
 

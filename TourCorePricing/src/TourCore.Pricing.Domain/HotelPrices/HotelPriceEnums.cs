@@ -17,8 +17,7 @@ public enum HotelPriceModel : byte
 {
     FixedAccommodation = 1,
     PerPerson = 2,
-    BaseOccupancy = 3,
-    WholeUnit = 4
+    BaseOccupancy = 3
 }
 
 public enum AgeCalculationDate : byte
@@ -51,14 +50,17 @@ public enum PriceOperation : byte
     SubtractPercent = 5
 }
 
-public enum PriceApplicationUnit : byte
+public enum PriceApplicationObject : byte
 {
-    PerStay = 1,
-    PerNight = 2,
-    PerRoomPerStay = 3,
-    PerRoomPerNight = 4,
-    PerPersonPerStay = 5,
-    PerPersonPerNight = 6
+    Room = 1,
+    Person = 2
+}
+
+public enum PriceApplicationPeriod : byte
+{
+    Stay = 1,
+    Night = 2,
+    Day = 3
 }
 
 public enum HotelPriceComponentType : byte

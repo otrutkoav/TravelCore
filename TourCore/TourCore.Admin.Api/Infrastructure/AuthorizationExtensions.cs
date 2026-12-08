@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -16,15 +17,26 @@ public static class AuthorizationExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var settings = configuration
-            .GetSection(JwtAuthenticationOptions.SectionName)
-            .Get<JwtAuthenticationOptions>() ?? new JwtAuthenticationOptions();
-
-        Validate(settings);
-
+        services.AddOptions<JwtAuthenticationOptions>()
+            .Bind(configuration.GetSection(JwtAuthenticationOptions.SectionName))
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.Audience),
+                "Authentication:Jwt:Audience is required.")
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.Authority) ||
+                            !string.IsNullOrWhiteSpace(settings.Issuer),
+                "Authentication:Jwt:Issuer is required for symmetric JWT validation.")
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.Authority) ||
+                            settings.SigningKey is { Length: >= 32 },
+                "Authentication:Jwt:SigningKey must contain at least 32 characters.")
+            .ValidateOnStart();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
+            .AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtAuthenticationOptions>>((options, settingsAccessor) =>
             {
+                var settings = settingsAccessor.Value;
                 options.MapInboundClaims = false;
                 options.RequireHttpsMetadata = settings.RequireHttpsMetadata;
 
@@ -141,20 +153,6 @@ public static class AuthorizationExtensions
         {
             [scheme] = Array.Empty<string>()
         });
-    }
-
-    private static void Validate(JwtAuthenticationOptions settings)
-    {
-        if (string.IsNullOrWhiteSpace(settings.Audience))
-            throw new InvalidOperationException("Authentication:Jwt:Audience is required.");
-
-        if (!string.IsNullOrWhiteSpace(settings.Authority))
-            return;
-
-        if (string.IsNullOrWhiteSpace(settings.Issuer))
-            throw new InvalidOperationException("Authentication:Jwt:Issuer is required for symmetric JWT validation.");
-        if (string.IsNullOrWhiteSpace(settings.SigningKey) || settings.SigningKey.Length < 32)
-            throw new InvalidOperationException("Authentication:Jwt:SigningKey must contain at least 32 characters.");
     }
 
     private sealed class CatalogAuthorizationConvention : IApplicationModelConvention

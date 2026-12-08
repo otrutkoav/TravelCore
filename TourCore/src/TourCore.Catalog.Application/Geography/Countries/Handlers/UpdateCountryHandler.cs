@@ -44,6 +44,11 @@ namespace TourCore.Application.Geography.Countries.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.CountryNotFound, ErrorCode.CountryNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(
+                    ErrorMessages.CountryRevisionConflict,
+                    ErrorCode.CountryRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
             var normalizedIsoCode2 = command.IsoCode2.Trim().ToUpperInvariant();
             var normalizedIsoCode3 = command.IsoCode3.Trim().ToUpperInvariant();

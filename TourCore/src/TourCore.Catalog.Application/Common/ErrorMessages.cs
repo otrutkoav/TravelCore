@@ -18,23 +18,33 @@
         public const string CountryCodeExists = "Страна с таким кодом уже существует.";
         public const string CountryIsoCode2Exists = "Страна с таким ISO2 кодом уже существует.";
         public const string CountryIsoCode3Exists = "Страна с таким ISO3 кодом уже существует.";
+        public const string CountryRevisionConflict =
+            "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.";
 
         // City
         public const string CityNotFound = "Город не найден.";
         public const string CityCodeExists = "Город с таким кодом уже существует.";
+        public const string CityRevisionConflict =
+            "Город уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string RegionNotFound = "Регион не найден.";
         public const string RegionCountryMismatch = "Регион не принадлежит выбранной стране.";
 
         // Region
         public const string RegionCodeExists = "Регион с таким кодом уже существует.";
+        public const string RegionRevisionConflict =
+            "Регион уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // Resort
         public const string ResortNotFound = "Курорт не найден.";
         public const string ResortNameExists = "Курорт с таким названием уже существует.";
+        public const string ResortRevisionConflict =
+            "Курорт уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // Отель
         public const string HotelNotFound = "Отель не найден.";
         public const string HotelCodeExists = "Отель с таким кодом уже существует.";
+        public const string HotelRevisionConflict =
+            "Отель уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // MealType
         public const string MealTypeNotFound = "Тип питания не найден.";

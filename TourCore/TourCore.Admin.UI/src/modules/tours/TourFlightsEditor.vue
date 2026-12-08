@@ -4,7 +4,7 @@ import type { FlightPriceAvailability,TourFlightDto,TourFlightGroupDto,TourServi
 import { tourFlightsApi } from '@/api/resources'
 import { pricingApi } from '@/api/pricing'
 import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
-const props=defineProps<{tourId:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
+const props=defineProps<{tourId:number;tourRevision:number;service:TourServiceDto}>(),emit=defineEmits<{close:[];saved:[]}>()
 const groups=ref<TourFlightGroupDto[]>([]),availability=ref<FlightPriceAvailability>(),error=ref(''),loading=ref(true),saving=ref(false)
 function ints(text:string){return text.split(',').map(x=>Number(x.trim())).filter(x=>Number.isInteger(x)&&x>0)}
 function text(values:number[]){return values.join(', ')}
@@ -19,7 +19,7 @@ function addFlight(group:TourFlightGroupDto){group.Flights.push(emptyFlight(grou
 function normalize(){groups.value.forEach((group,gi)=>{group.OrderIndex=gi+1;group.Flights.forEach((flight,fi)=>flight.OrderIndex=fi+1)})}
 function move<T>(items:T[],index:number,delta:number){const next=index+delta;if(next<0||next>=items.length)return;const value=items[index];if(!value)return;items.splice(index,1);items.splice(next,0,value);normalize()}
 async function load(){try{if(!props.service.PricePackageId)throw new Error('Для услуги не выбран ценовой пакет.');[groups.value,availability.value]=await Promise.all([tourFlightsApi.get(props.tourId,props.service.Id),pricingApi.flightAvailability(props.service.PricePackageId)]);const allowed=new Set(availability.value.CharterIds);groups.value.forEach(group=>group.Flights.forEach(flight=>flight.FlightIds=flight.FlightIds.filter(id=>allowed.has(id))))}catch(e){error.value=e instanceof Error?e.message:'Ошибка загрузки'}finally{loading.value=false}}
-async function save(){normalize();const allowed=new Set(availability.value?.CharterIds??[]);groups.value.forEach(group=>group.Flights.forEach(flight=>flight.FlightIds=flight.FlightIds.filter(id=>allowed.has(id))));saving.value=true;error.value='';try{groups.value=await tourFlightsApi.replace(props.tourId,props.service.Id,groups.value);emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}}
+async function save(){normalize();const allowed=new Set(availability.value?.CharterIds??[]);groups.value.forEach(group=>group.Flights.forEach(flight=>flight.FlightIds=flight.FlightIds.filter(id=>allowed.has(id))));saving.value=true;error.value='';try{groups.value=await tourFlightsApi.replace(props.tourId,props.service.Id,groups.value,props.tourRevision);emit('saved')}catch(e){error.value=e instanceof Error?e.message:'Ошибка сохранения'}finally{saving.value=false}}
 onMounted(load)
 </script>
 <template><div class="modal-backdrop" @click.self="emit('close')"><section class="modal">

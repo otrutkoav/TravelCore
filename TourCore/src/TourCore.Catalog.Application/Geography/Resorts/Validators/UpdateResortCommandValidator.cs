@@ -32,6 +32,9 @@ namespace TourCore.Application.Geography.Resorts.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (command.CountryId <= 0)
                 AddError(errors, "CountryId", ErrorCode.GreaterThanZero);
 

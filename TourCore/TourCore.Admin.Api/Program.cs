@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using TourCore.Admin.Api.Infrastructure;
 using TourCore.Infrastructure.Postgres;
 using TourCore.Infrastructure.Postgres.Persistence;
+using TourCore.ServiceDefaults;
+using TourCore.Api.Errors;
 
 namespace TourCore.Admin.Api
 {
@@ -15,14 +17,25 @@ namespace TourCore.Admin.Api
 
             builder.AddTourCoreObservability();
 
-            var connectionString = builder.Configuration.GetConnectionString("TourCoreDb")
-                ?? throw new InvalidOperationException("Connection string 'TourCoreDb' is not configured.");
-
             builder.Services.AddControllers().AddJsonOptions(options =>
                 options.JsonSerializerOptions.PropertyNamingPolicy = null);
+            builder.Services.AddTravelCoreModelValidation((context, errors) =>
+                new ApiErrorResponse
+                {
+                    Code = "validation_error",
+                    Message = "Ошибка валидации.",
+                    Details = errors.ToDictionary(
+                        pair => pair.Key,
+                        pair => pair.Value.Select(message => new ValidationErrorItem
+                        {
+                            Code = "model_binding_error",
+                            Message = message
+                        }).ToArray()),
+                    TraceId = context.GetTraceId()
+                });
             builder.Services.AddTourCoreAuthorization(builder.Configuration);
             builder.Services.AddCatalogAndProductApplication();
-            builder.Services.AddPostgresInfrastructure(connectionString);
+            builder.Services.AddPostgresInfrastructure(builder.Configuration);
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>
             {
@@ -55,8 +68,8 @@ namespace TourCore.Admin.Api
                 return;
             }
 
+            app.UseTravelCoreRequestLogging();
             app.UseMiddleware<ApiExceptionMiddleware>();
-            app.UseMiddleware<RequestLoggingMiddleware>();
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
