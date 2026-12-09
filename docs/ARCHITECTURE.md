@@ -130,6 +130,9 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
   контракт: публичный update request передаёт `Revision`, Application сравнивает её до
   изменения, Domain увеличивает значение, а EF Core закрывает гонку concurrency token.
   Конфликты возвращают стабильные коды `<entity>_revision_conflict` и статус `409`.
+- Гостиничные справочники категорий отелей и номеров, типов номеров, питания,
+  размещения и правил размещения также используют публичную `Revision`, раннюю
+  Application-проверку и EF Core concurrency token.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов
@@ -241,7 +244,7 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 3. Identity является development issuer — не добавлять production-функции фрагментами
    без отдельного security design.
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
-5. Optimistic concurrency реализован для тура, отеля и основных географических
+5. Optimistic concurrency реализован для тура, отеля, географических и гостиничных
    справочников, но пока не унифицирован для остальных изменяемых агрегатов — не считать
    last-write-wins эталоном.
 

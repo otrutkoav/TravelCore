@@ -5,6 +5,7 @@ namespace TourCore.Contracts.Hotels.AccommodationPlacementRules
     public class AccommodationPlacementRuleDto
     {
         public int Id { get; set; }
+        public long Revision { get; set; }
 
         public short AdultsCount { get; set; }
 

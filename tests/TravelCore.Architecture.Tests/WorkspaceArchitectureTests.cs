@@ -197,6 +197,23 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsFalse(source.Contains("[FromBody] UpdateHotelCommand", StringComparison.Ordinal));
         Assert.IsTrue(source.Contains("[FromBody] CreateHotelRequest", StringComparison.Ordinal));
         Assert.IsTrue(source.Contains("[FromBody] UpdateHotelRequest", StringComparison.Ordinal));
+
+        var catalogControllers = new[]
+        {
+            "HotelCategoriesController.cs", "RoomCategoriesController.cs",
+            "RoomTypesController.cs", "MealTypesController.cs",
+            "AccommodationTypesController.cs", "AccommodationPlacementRulesController.cs"
+        };
+        var catalogSource = string.Join(
+            '\n',
+            catalogControllers.Select(name => File.ReadAllText(Path.Combine(
+                WorkspaceRoot, "TourCore", "TourCore.Admin.Api", "Controllers", name))));
+
+        Assert.IsFalse(catalogSource.Contains("[FromBody] CreateHotelCategoryCommand", StringComparison.Ordinal));
+        Assert.IsFalse(catalogSource.Contains("[FromBody] UpdateRoomTypeCommand", StringComparison.Ordinal));
+        Assert.IsFalse(catalogSource.Contains("[FromBody] UpdateAccommodationTypeCommand", StringComparison.Ordinal));
+        Assert.IsTrue(catalogSource.Contains("[FromBody] UpdateHotelCategoryRequest", StringComparison.Ordinal));
+        Assert.IsTrue(catalogSource.Contains("[FromBody] UpdateAccommodationPlacementRuleRequest", StringComparison.Ordinal));
     }
 
     [TestMethod]

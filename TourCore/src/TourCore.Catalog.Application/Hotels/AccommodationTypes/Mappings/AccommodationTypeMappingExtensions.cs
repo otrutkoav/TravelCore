@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.AccommodationTypes.Mappings
             return new AccommodationTypeDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
@@ -34,6 +35,7 @@ namespace TourCore.Application.Hotels.AccommodationTypes.Mappings
             return new AccommodationTypeListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 IsMain = entity.IsMain,

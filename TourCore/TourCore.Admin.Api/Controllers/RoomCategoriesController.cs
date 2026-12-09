@@ -108,17 +108,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Добавляет новую категорию номера в справочник.
         /// Код категории номера должен быть уникальным.
         /// </remarks>
-        /// <param name="command">Данные новой категории номера.</param>
+        /// <param name="request">Данные новой категории номера.</param>
         /// <returns>Созданная категория номера.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateRoomCategoryCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateRoomCategoryRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -133,19 +130,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Код категории номера должен быть уникальным.
         /// </remarks>
         /// <param name="id">Идентификатор категории номера.</param>
-        /// <param name="command">Новые данные категории номера.</param>
+        /// <param name="request">Новые данные категории номера.</param>
         /// <returns>Обновленная категория номера.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateRoomCategoryCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateRoomCategoryRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

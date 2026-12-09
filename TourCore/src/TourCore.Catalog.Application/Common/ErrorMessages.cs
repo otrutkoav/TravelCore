@@ -50,23 +50,28 @@
         public const string MealTypeNotFound = "Тип питания не найден.";
         public const string MealTypeCodeExists = "Тип питания с таким кодом уже существует.";
         public const string MealTypeGlobalCodeExists = "Тип питания с таким глобальным кодом уже существует.";
+        public const string MealTypeRevisionConflict = "Тип питания уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // RoomCategory
         public const string RoomCategoryNotFound = "Категория номера не найдена.";
         public const string RoomCategoryCodeExists = "Категория номера с таким кодом уже существует.";
+        public const string RoomCategoryRevisionConflict = "Категория номера уже изменена другим пользователем. Обновите данные и повторите попытку.";
 
         // RoomType
         public const string RoomTypeNotFound = "Тип номера не найден.";
         public const string RoomTypeCodeExists = "Тип номера с таким кодом уже существует.";
+        public const string RoomTypeRevisionConflict = "Тип номера уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // Тип размещения
         public const string AccommodationTypeNotFound = "Тип размещения не найден.";
         public const string AccommodationTypeCodeExists = "Тип размещения с таким кодом уже существует.";
+        public const string AccommodationTypeRevisionConflict = "Тип размещения уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // HotelCategory
         public const string HotelCategoryNotFound = "Категория отеля не найдена.";
         public const string HotelCategoryNameExists = "Категория отеля с таким названием уже существует.";
         public const string HotelCategoryGlobalCodeExists = "Категория отеля с таким глобальным кодом уже существует.";
+        public const string HotelCategoryRevisionConflict = "Категория отеля уже изменена другим пользователем. Обновите данные и повторите попытку.";
 
         // Rate
         public const string RateNotFound = "Валюта не найдена.";
@@ -145,6 +150,7 @@
         // Правило размещения
         public const string AccommodationPlacementRuleNotFound = "Правило размещения не найдено.";
         public const string AccommodationPlacementRuleAgeRangeNotFound = "Возрастной диапазон правила размещения не найден.";
+        public const string AccommodationPlacementRuleRevisionConflict = "Правило размещения уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
         // Тип услуги
         public const string ServiceTypeNotFound = "Тип услуги не найден.";

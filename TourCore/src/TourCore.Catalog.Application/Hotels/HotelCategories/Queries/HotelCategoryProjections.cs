@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.HotelCategories.Queries
             x => new HotelCategoryListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 NameEn = x.NameEn,
                 PrintOrder = x.PrintOrder,

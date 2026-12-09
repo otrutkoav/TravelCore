@@ -29,6 +29,18 @@ public sealed class UnitOfWork : IUnitOfWork
                     "Отель уже изменён другим пользователем. Обновите данные и повторите попытку.",
                     "hotel_revision_conflict"
                 );
+            if (exception.Entries.Any(entry => entry.Entity is HotelCategory))
+                throw new ConflictException("Категория отеля уже изменена другим пользователем. Обновите данные и повторите попытку.", "hotel_category_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is RoomCategory))
+                throw new ConflictException("Категория номера уже изменена другим пользователем. Обновите данные и повторите попытку.", "room_category_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is RoomType))
+                throw new ConflictException("Тип номера уже изменён другим пользователем. Обновите данные и повторите попытку.", "room_type_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is MealType))
+                throw new ConflictException("Тип питания уже изменён другим пользователем. Обновите данные и повторите попытку.", "meal_type_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is AccommodationType))
+                throw new ConflictException("Тип размещения уже изменён другим пользователем. Обновите данные и повторите попытку.", "accommodation_type_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is AccommodationPlacementRule))
+                throw new ConflictException("Правило размещения уже изменено другим пользователем. Обновите данные и повторите попытку.", "accommodation_placement_rule_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

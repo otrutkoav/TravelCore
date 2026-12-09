@@ -35,6 +35,7 @@ namespace TourCore.Domain.Hotels.Entities
         public int? ExtraPlacementRuleId { get; protected set; }
 
         public virtual AccommodationPlacementRule ExtraPlacementRule { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected AccommodationType()
         {
@@ -64,6 +65,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetDescription(description);
             SetMainPlacementRuleId(mainPlacementRuleId);
             SetExtraPlacementRuleId(extraPlacementRuleId);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -94,6 +96,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetExtraPlacementRuleId(extraPlacementRuleId);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string code)

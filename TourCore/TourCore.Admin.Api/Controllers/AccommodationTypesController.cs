@@ -117,17 +117,14 @@ namespace TourCore.Admin.Api.Controllers.Hotels
         /// Можно указать код, название, возрастные ограничения,
         /// количество человек на номер, порядок сортировки и правила размещения.
         /// </remarks>
-        /// <param name="command">Данные нового типа размещения.</param>
+        /// <param name="request">Данные нового типа размещения.</param>
         /// <returns>Созданный тип размещения.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateAccommodationTypeCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateAccommodationTypeRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -140,19 +137,14 @@ namespace TourCore.Admin.Api.Controllers.Hotels
         /// Обновляет параметры существующего типа размещения.
         /// </remarks>
         /// <param name="id">Идентификатор типа размещения.</param>
-        /// <param name="command">Новые данные типа размещения.</param>
+        /// <param name="request">Новые данные типа размещения.</param>
         /// <returns>Обновленный тип размещения.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateAccommodationTypeCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateAccommodationTypeRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

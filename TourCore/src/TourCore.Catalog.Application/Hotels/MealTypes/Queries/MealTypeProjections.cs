@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.MealTypes.Queries
             x => new MealTypeListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 NameEn = x.NameEn,
                 Code = x.Code,

@@ -3,6 +3,7 @@
     public class RoomCategoryDto
     {
         public int Id { get; set; }
+        public long Revision { get; set; }
 
         public string Code { get; set; }
 

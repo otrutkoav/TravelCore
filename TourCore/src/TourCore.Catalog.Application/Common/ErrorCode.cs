@@ -58,24 +58,29 @@
         public const string MealTypeNotFound = "meal_type_not_found";
         public const string MealTypeCodeExists = "meal_type_code_exists";
         public const string MealTypeGlobalCodeExists = "meal_type_global_code_exists";
+        public const string MealTypeRevisionConflict = "meal_type_revision_conflict";
 
         // RoomCategory
         public const string RoomCategoryNotFound = "room_category_not_found";
         public const string RoomCategoryCodeExists = "room_category_code_exists";
+        public const string RoomCategoryRevisionConflict = "room_category_revision_conflict";
 
         // RoomType
         public const string RoomTypeNotFound = "room_type_not_found";
         public const string RoomTypeCodeExists = "room_type_code_exists";
+        public const string RoomTypeRevisionConflict = "room_type_revision_conflict";
 
         // AccommodationType
         public const string AccommodationTypeNotFound = "accommodation_type_not_found";
         public const string AccommodationTypeCodeExists = "accommodation_type_code_exists";
+        public const string AccommodationTypeRevisionConflict = "accommodation_type_revision_conflict";
         public const string AgeRangeInvalid = "age_range_invalid";
 
         // HotelCategory
         public const string HotelCategoryNotFound = "hotel_category_not_found";
         public const string HotelCategoryNameExists = "hotel_category_name_exists";
         public const string HotelCategoryGlobalCodeExists = "hotel_category_global_code_exists";
+        public const string HotelCategoryRevisionConflict = "hotel_category_revision_conflict";
 
         // Rate
         public const string RateNotFound = "rate_not_found";
@@ -156,6 +161,7 @@
         // AccommodationPlacementRule
         public const string AccommodationPlacementRuleNotFound = "accommodation_placement_rule_not_found";
         public const string AccommodationPlacementRuleAgeRangeNotFound = "accommodation_placement_rule_age_range_not_found";
+        public const string AccommodationPlacementRuleRevisionConflict = "accommodation_placement_rule_revision_conflict";
 
         // ServiceType
         public const string ServiceTypeNotFound = "service_type_not_found";

@@ -10,6 +10,7 @@ namespace TourCore.Application.Hotels.HotelCategories.Mappings
             return new HotelCategoryDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 PrintOrder = entity.PrintOrder,
@@ -23,6 +24,7 @@ namespace TourCore.Application.Hotels.HotelCategories.Mappings
             return new HotelCategoryListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 PrintOrder = entity.PrintOrder,

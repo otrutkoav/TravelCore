@@ -12,6 +12,7 @@ namespace TourCore.Application.Hotels.AccommodationPlacementRules.Queries
             x => new AccommodationPlacementRuleListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 AdultsCount = x.AdultsCount,
                 ChildrenCount = x.ChildrenCount,
                 ChildrenAreInfants = x.ChildrenAreInfants,

@@ -41,6 +41,9 @@ namespace TourCore.Application.Hotels.RoomTypes.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.RoomTypeNotFound, ErrorCode.RoomTypeNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.RoomTypeRevisionConflict, ErrorCode.RoomTypeRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _roomTypeRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

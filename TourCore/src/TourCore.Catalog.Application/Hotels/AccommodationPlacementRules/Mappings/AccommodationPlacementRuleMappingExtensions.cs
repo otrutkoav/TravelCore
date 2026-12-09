@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.AccommodationPlacementRules.Mappings
             return new AccommodationPlacementRuleDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 AdultsCount = entity.AdultsCount,
                 ChildrenCount = entity.ChildrenCount,
                 ChildrenAreInfants = entity.ChildrenAreInfants,
@@ -25,6 +26,7 @@ namespace TourCore.Application.Hotels.AccommodationPlacementRules.Mappings
             return new AccommodationPlacementRuleListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 AdultsCount = entity.AdultsCount,
                 ChildrenCount = entity.ChildrenCount,
                 ChildrenAreInfants = entity.ChildrenAreInfants,

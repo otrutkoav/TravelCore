@@ -44,6 +44,7 @@ namespace TourCore.Domain.Hotels.Entities
         /// Описание типа номера.
         /// </summary>
         public string Description { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected RoomType()
         {
@@ -66,6 +67,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetExtraPlaces(extraPlaces);
             SetSortOrder(sortOrder);
             SetDescription(description);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -89,6 +91,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetDescription(description);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string code)

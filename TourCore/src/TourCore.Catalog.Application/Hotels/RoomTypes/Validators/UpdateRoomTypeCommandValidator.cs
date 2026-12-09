@@ -29,6 +29,9 @@ namespace TourCore.Application.Hotels.RoomTypes.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (string.IsNullOrWhiteSpace(command.Code))
                 AddError(errors, "Code", ErrorCode.Required);
             else if (command.Code.Trim().Length > 25)

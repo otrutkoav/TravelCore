@@ -40,6 +40,9 @@ namespace TourCore.Application.Hotels.MealTypes.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.MealTypeNotFound, ErrorCode.MealTypeNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.MealTypeRevisionConflict, ErrorCode.MealTypeRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _mealTypeRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

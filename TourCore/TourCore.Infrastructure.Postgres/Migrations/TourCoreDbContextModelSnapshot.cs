@@ -757,6 +757,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -840,6 +846,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
                     b.Property<short?>("PerRoom")
                         .HasColumnType("smallint");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -987,6 +999,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<int?>("PrintOrder")
                         .HasColumnType("integer");
 
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1027,6 +1045,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -1065,6 +1089,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<string>("NameEn")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -1110,6 +1140,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
                     b.Property<short?>("Places")
                         .HasColumnType("smallint");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");

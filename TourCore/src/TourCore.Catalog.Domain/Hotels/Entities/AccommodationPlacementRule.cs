@@ -19,6 +19,7 @@ namespace TourCore.Domain.Hotels.Entities
         public bool ChildrenAreInfants { get; protected set; }
 
         public virtual ICollection<AccommodationPlacementRuleAgeRange> ChildAgeRanges { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected AccommodationPlacementRule()
         {
@@ -36,6 +37,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetAdultsCount(adultsCount);
             SetChildrenCount(childrenCount);
             SetChildrenAreInfants(childrenAreInfants);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -51,6 +53,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetChildrenAreInfants(childrenAreInfants);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetAdultsCount(short value)

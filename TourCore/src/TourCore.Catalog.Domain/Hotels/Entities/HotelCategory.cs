@@ -11,6 +11,7 @@ namespace TourCore.Domain.Hotels.Entities
         public int? PrintOrder { get; protected set; }
         public string GlobalCode { get; protected set; }
         public string Description { get; protected set; }
+        public long Revision { get; protected set; }
 
         protected HotelCategory()
         {
@@ -29,6 +30,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetPrintOrder(printOrder);
             SetGlobalCode(globalCode);
             SetDescription(description);
+            Revision = 1;
 
             SetCreated(createdAt);
         }
@@ -48,6 +50,7 @@ namespace TourCore.Domain.Hotels.Entities
             SetDescription(description);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

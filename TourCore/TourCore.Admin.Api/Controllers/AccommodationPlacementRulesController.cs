@@ -112,17 +112,14 @@ namespace TourCore.Admin.Api.Controllers.Hotels
         /// Правило может использоваться типами размещения как правило
         /// для основных или дополнительных мест.
         /// </remarks>
-        /// <param name="command">Данные нового правила размещения.</param>
+        /// <param name="request">Данные нового правила размещения.</param>
         /// <returns>Созданное правило размещения.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateAccommodationPlacementRuleCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateAccommodationPlacementRuleRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -138,19 +135,14 @@ namespace TourCore.Admin.Api.Controllers.Hotels
         /// Возрастные диапазоны детей обновляются отдельно.
         /// </remarks>
         /// <param name="id">Идентификатор правила размещения.</param>
-        /// <param name="command">Новые данные правила размещения.</param>
+        /// <param name="request">Новые данные правила размещения.</param>
         /// <returns>Обновленное правило размещения.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateAccommodationPlacementRuleCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateAccommodationPlacementRuleRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

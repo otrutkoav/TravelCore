@@ -111,17 +111,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Код типа питания должен быть уникальным.
         /// Глобальный код, если указан, также должен быть уникальным.
         /// </remarks>
-        /// <param name="command">Данные нового типа питания.</param>
+        /// <param name="request">Данные нового типа питания.</param>
         /// <returns>Созданный тип питания.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateMealTypeCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateMealTypeRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -137,19 +134,14 @@ namespace TourCore.Admin.Api.Controllers
         /// Глобальный код, если указан, также должен быть уникальным.
         /// </remarks>
         /// <param name="id">Идентификатор типа питания.</param>
-        /// <param name="command">Новые данные типа питания.</param>
+        /// <param name="request">Новые данные типа питания.</param>
         /// <returns>Обновленный тип питания.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateMealTypeCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateMealTypeRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

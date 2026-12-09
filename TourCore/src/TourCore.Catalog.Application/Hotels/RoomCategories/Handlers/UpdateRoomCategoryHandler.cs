@@ -40,6 +40,9 @@ namespace TourCore.Application.Hotels.RoomCategories.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.RoomCategoryNotFound, ErrorCode.RoomCategoryNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.RoomCategoryRevisionConflict, ErrorCode.RoomCategoryRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _roomCategoryRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

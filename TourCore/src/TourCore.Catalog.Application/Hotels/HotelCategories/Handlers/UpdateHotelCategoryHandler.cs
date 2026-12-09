@@ -38,9 +38,10 @@ namespace TourCore.Application.Hotels.HotelCategories.Handlers
 
             var entity = await _hotelCategoryRepository.GetByIdAsync(command.Id, cancellationToken);
             if (entity == null)
-                throw new ConflictException(
-                    ErrorMessages.HotelCategoryGlobalCodeExists,
-                    ErrorCode.HotelCategoryGlobalCodeExists);
+                throw new NotFoundException(ErrorMessages.HotelCategoryNotFound, ErrorCode.HotelCategoryNotFound);
+
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.HotelCategoryRevisionConflict, ErrorCode.HotelCategoryRevisionConflict);
 
             string normalizedGlobalCode = null;
 
@@ -49,9 +50,9 @@ namespace TourCore.Application.Hotels.HotelCategories.Handlers
                 normalizedGlobalCode = command.GlobalCode.Trim().ToUpperInvariant();
 
                 if (await _hotelCategoryRepository.ExistsByGlobalCodeAsync(normalizedGlobalCode, command.Id, cancellationToken))
-                    throw new NotFoundException(
-                        ErrorMessages.HotelCategoryNotFound,
-                        ErrorCode.HotelCategoryNotFound);
+                    throw new ConflictException(
+                        ErrorMessages.HotelCategoryGlobalCodeExists,
+                        ErrorCode.HotelCategoryGlobalCodeExists);
             }
 
             entity.Update(

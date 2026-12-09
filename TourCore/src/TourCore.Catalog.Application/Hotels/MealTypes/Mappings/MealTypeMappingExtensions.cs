@@ -10,6 +10,7 @@ namespace TourCore.Application.Hotels.MealTypes.Mappings
             return new MealTypeDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 Code = entity.Code,
@@ -24,6 +25,7 @@ namespace TourCore.Application.Hotels.MealTypes.Mappings
             return new MealTypeListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 Code = entity.Code,

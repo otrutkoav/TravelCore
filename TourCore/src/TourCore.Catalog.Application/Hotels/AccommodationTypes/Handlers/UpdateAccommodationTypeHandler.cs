@@ -44,6 +44,9 @@ namespace TourCore.Application.Hotels.AccommodationTypes.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.AccommodationTypeNotFound, ErrorCode.AccommodationTypeNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.AccommodationTypeRevisionConflict, ErrorCode.AccommodationTypeRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _accommodationTypeRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

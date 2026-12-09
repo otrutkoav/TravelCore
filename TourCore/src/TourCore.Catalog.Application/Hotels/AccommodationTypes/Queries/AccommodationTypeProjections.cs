@@ -11,6 +11,7 @@ namespace TourCore.Application.Hotels.AccommodationTypes.Queries
             x => new AccommodationTypeListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Code = x.Code,
                 Name = x.Name,
                 IsMain = x.IsMain,

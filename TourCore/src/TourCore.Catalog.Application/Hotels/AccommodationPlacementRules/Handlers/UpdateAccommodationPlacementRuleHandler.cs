@@ -41,6 +41,11 @@ namespace TourCore.Application.Hotels.AccommodationPlacementRules.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.AccommodationPlacementRuleNotFound, ErrorCode.AccommodationPlacementRuleNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(
+                    ErrorMessages.AccommodationPlacementRuleRevisionConflict,
+                    ErrorCode.AccommodationPlacementRuleRevisionConflict);
+
             entity.Update(
                 command.AdultsCount,
                 command.ChildrenCount,
