@@ -9,6 +9,7 @@ namespace TourCore.Domain.Finance.Entities
     /// </summary>
     public class Rate : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Code { get; protected set; }
         public string Name { get; protected set; }
         public string IsoCode { get; protected set; }
@@ -44,6 +45,7 @@ namespace TourCore.Domain.Finance.Entities
             SetShowInSearch(showInSearch);
             SetSymbol(symbol);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -66,6 +68,7 @@ namespace TourCore.Domain.Finance.Entities
             SetSymbol(symbol);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string value)

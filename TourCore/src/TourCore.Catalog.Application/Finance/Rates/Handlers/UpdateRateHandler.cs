@@ -40,6 +40,9 @@ namespace TourCore.Application.Finance.Rates.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.RateNotFound, ErrorCode.RateNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.RateRevisionConflict, ErrorCode.RateRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _rateRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

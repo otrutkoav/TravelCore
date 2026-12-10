@@ -11,6 +11,7 @@ namespace TourCore.Application.Finance.RealCourses.Queries
             x => new RealCourseListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 FromRateCode = x.FromRateCode,
                 ToRateCode = x.ToRateCode,
                 Course = x.Course,

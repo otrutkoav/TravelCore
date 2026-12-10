@@ -143,6 +143,7 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
 - Справочники `Transfer` и `TransferDirection` используют публичную `Revision`,
   раннюю Application-проверку и EF Core concurrency token.
 - `Transport`, `VehiclePlan` и `SeatingCell` используют тот же concurrency-контракт.
+- Финансовые справочники `Rate` и `RealCourse` защищены тем же concurrency-контрактом.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов
@@ -256,7 +257,7 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
 5. Optimistic concurrency реализован для тура, отеля, географических, гостиничных,
    авиационных, автобусных, железнодорожных справочников, трансферов, транспорта и
-   схем мест, но пока не унифицирован для остальных изменяемых агрегатов.
+   схем мест и финансовых справочников, но пока не унифицирован для остальных агрегатов.
 
 ## Definition of Done для архитектурно значимого изменения
 

@@ -9,6 +9,7 @@ namespace TourCore.Domain.Finance.Entities
     /// </summary>
     public class RealCourse : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string FromRateCode { get; protected set; }
         public virtual Rate FromRate { get; protected set; }
 
@@ -40,6 +41,7 @@ namespace TourCore.Domain.Finance.Entities
             SetCentralBankCourse(centralBankCourse);
             SetDateRange(dateBeg, dateEnd);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -59,6 +61,7 @@ namespace TourCore.Domain.Finance.Entities
             SetDateRange(dateBeg, dateEnd);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetFromRateCode(string value)

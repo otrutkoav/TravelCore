@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Finance.RealCourses
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public string FromRateCode { get; set; }
 
         public string ToRateCode { get; set; }

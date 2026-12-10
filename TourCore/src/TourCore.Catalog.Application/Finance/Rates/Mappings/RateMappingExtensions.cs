@@ -10,6 +10,7 @@ namespace TourCore.Application.Finance.Rates.Mappings
             return new RateDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 IsoCode = entity.IsoCode,
@@ -25,6 +26,7 @@ namespace TourCore.Application.Finance.Rates.Mappings
             return new RateListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 IsoCode = entity.IsoCode,

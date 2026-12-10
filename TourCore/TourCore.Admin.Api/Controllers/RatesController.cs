@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -112,17 +113,14 @@ namespace TourCore.Admin.Api.Controllers.Finance
         /// Код валюты должен быть уникальным.
         /// ISO код, если указан, также должен быть уникальным.
         /// </remarks>
-        /// <param name="command">Данные новой валюты.</param>
+        /// <param name="request">Данные новой валюты.</param>
         /// <returns>Созданная валюта.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateRateCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateRateRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -137,19 +135,14 @@ namespace TourCore.Admin.Api.Controllers.Finance
         /// ISO код, если указан, также должен быть уникальным.
         /// </remarks>
         /// <param name="id">Идентификатор валюты.</param>
-        /// <param name="command">Новые данные валюты.</param>
+        /// <param name="request">Новые данные валюты.</param>
         /// <returns>Обновленная валюта.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateRateCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateRateRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

@@ -44,6 +44,9 @@ namespace TourCore.Application.Finance.RealCourses.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.RealCourseNotFound, ErrorCode.RealCourseNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.RealCourseRevisionConflict, ErrorCode.RealCourseRevisionConflict);
+
             var fromRateCode = command.FromRateCode.Trim().ToUpperInvariant();
             var toRateCode = command.ToRateCode.Trim().ToUpperInvariant();
 

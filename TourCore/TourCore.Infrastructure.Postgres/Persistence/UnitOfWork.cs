@@ -7,6 +7,7 @@ using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Transfers.Entities;
 using TourCore.Domain.Transportation.Entities;
 using TourCore.Domain.Seating.Entities;
+using TourCore.Domain.Finance.Entities;
 using TourCore.Domain.Tours;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Geography.Entities;
@@ -79,6 +80,10 @@ public sealed class UnitOfWork : IUnitOfWork
                 throw new ConflictException("Схема транспорта уже изменена другим пользователем. Обновите данные и повторите попытку.", "vehicle_plan_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is SeatingCell))
                 throw new ConflictException("Ячейка схемы размещения уже изменена другим пользователем. Обновите данные и повторите попытку.", "seating_cell_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Rate))
+                throw new ConflictException("Валюта уже изменена другим пользователем. Обновите данные и повторите попытку.", "rate_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is RealCourse))
+                throw new ConflictException("Курс валют уже изменён другим пользователем. Обновите данные и повторите попытку.", "real_course_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

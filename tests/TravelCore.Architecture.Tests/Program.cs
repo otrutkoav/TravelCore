@@ -34,7 +34,9 @@ var checks = new (string Name, Action Run)[]
     (nameof(tests.Transfer_http_inputs_are_contract_types),
         tests.Transfer_http_inputs_are_contract_types),
     (nameof(tests.Transport_and_seating_http_inputs_are_contract_types),
-        tests.Transport_and_seating_http_inputs_are_contract_types)
+        tests.Transport_and_seating_http_inputs_are_contract_types),
+    (nameof(tests.Finance_http_inputs_are_contract_types),
+        tests.Finance_http_inputs_are_contract_types)
 };
 
 var failed = false;

@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -112,17 +113,14 @@ namespace TourCore.Admin.Api.Controllers.Finance
         /// Исходная и целевая валюты должны существовать.
         /// Для одной пары валют и одного периода не допускается создание дубля.
         /// </remarks>
-        /// <param name="command">Данные нового курса валют.</param>
+        /// <param name="request">Данные нового курса валют.</param>
         /// <returns>Созданный курс валют.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateRealCourseCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateRealCourseRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -137,19 +135,14 @@ namespace TourCore.Admin.Api.Controllers.Finance
         /// Для одной пары валют и одного периода не допускается создание дубля.
         /// </remarks>
         /// <param name="id">Идентификатор курса валют.</param>
-        /// <param name="command">Новые данные курса валют.</param>
+        /// <param name="request">Новые данные курса валют.</param>
         /// <returns>Обновленный курс валют.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateRealCourseCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateRealCourseRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

@@ -29,6 +29,9 @@ namespace TourCore.Application.Finance.RealCourses.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (string.IsNullOrWhiteSpace(command.FromRateCode))
                 AddError(errors, "FromRateCode", ErrorCode.Required);
             else if (command.FromRateCode.Trim().Length > 3)

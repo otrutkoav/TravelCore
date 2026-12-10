@@ -10,6 +10,7 @@ namespace TourCore.Application.Finance.RealCourses.Mappings
             return new RealCourseDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 FromRateCode = entity.FromRateCode,
                 ToRateCode = entity.ToRateCode,
                 Course = entity.Course,
@@ -24,6 +25,7 @@ namespace TourCore.Application.Finance.RealCourses.Mappings
             return new RealCourseListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 FromRateCode = entity.FromRateCode,
                 ToRateCode = entity.ToRateCode,
                 Course = entity.Course,

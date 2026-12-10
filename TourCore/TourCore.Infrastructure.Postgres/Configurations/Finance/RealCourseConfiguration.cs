@@ -12,6 +12,11 @@ namespace TourCore.Infrastructure.Postgres.Configurations.Finance
 
             builder.HasKey(x => x.Id);
 
+            builder.Property(x => x.Revision)
+                .IsRequired()
+                .IsConcurrencyToken()
+                .HasDefaultValue(1L);
+
             builder.Property(x => x.FromRateCode)
                 .IsRequired()
                 .HasMaxLength(3);
