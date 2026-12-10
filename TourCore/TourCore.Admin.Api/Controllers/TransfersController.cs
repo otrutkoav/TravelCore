@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -133,17 +134,14 @@ namespace TourCore.Admin.Api.Controllers.Transfers
         /// место отправления и прибытия, город, направление,
         /// ссылку, порядок отображения и признаки автоприменения.
         /// </remarks>
-        /// <param name="command">Данные нового трансфера.</param>
+        /// <param name="request">Данные нового трансфера.</param>
         /// <returns>Созданный трансфер.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateTransferCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateTransferRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -159,19 +157,14 @@ namespace TourCore.Admin.Api.Controllers.Transfers
         /// город, направление, ссылку, порядок отображения и признаки автоприменения.
         /// </remarks>
         /// <param name="id">Идентификатор трансфера.</param>
-        /// <param name="command">Новые данные трансфера.</param>
+        /// <param name="request">Новые данные трансфера.</param>
         /// <returns>Обновленный трансфер.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransferCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransferRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

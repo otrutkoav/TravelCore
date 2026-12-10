@@ -11,6 +11,7 @@ namespace TourCore.Domain.Transfers.Entities
     /// </summary>
     public class Transfer : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
 
@@ -71,6 +72,7 @@ namespace TourCore.Domain.Transfers.Entities
             SetAutoApplyFrom(autoApplyFrom);
             SetAutoApplyTo(autoApplyTo);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -107,6 +109,7 @@ namespace TourCore.Domain.Transfers.Entities
             SetAutoApplyTo(autoApplyTo);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

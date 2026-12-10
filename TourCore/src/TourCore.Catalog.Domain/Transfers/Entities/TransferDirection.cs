@@ -9,6 +9,7 @@ namespace TourCore.Domain.Transfers.Entities
     /// </summary>
     public class TransferDirection : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
 
         protected TransferDirection()
@@ -18,6 +19,7 @@ namespace TourCore.Domain.Transfers.Entities
         public TransferDirection(string name, DateTime createdAt)
         {
             SetName(name);
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -25,6 +27,7 @@ namespace TourCore.Domain.Transfers.Entities
         {
             SetName(name);
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

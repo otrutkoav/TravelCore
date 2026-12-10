@@ -11,6 +11,7 @@ namespace TourCore.Application.Transfers.Transfers.Queries
             x => new TransferListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 NameEn = x.NameEn,
                 TimeFrom = x.TimeFrom,

@@ -3,5 +3,7 @@
     public class UpdateTransferCommand : CreateTransferCommand
     {
         public int Id { get; set; }
+
+        public long ExpectedRevision { get; set; }
     }
 }

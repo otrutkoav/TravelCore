@@ -10,6 +10,7 @@ namespace TourCore.Application.Transfers.Transfers.Mappings
             return new TransferDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 TimeFrom = entity.TimeFrom,
@@ -32,6 +33,7 @@ namespace TourCore.Application.Transfers.Transfers.Mappings
             return new TransferListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 TimeFrom = entity.TimeFrom,

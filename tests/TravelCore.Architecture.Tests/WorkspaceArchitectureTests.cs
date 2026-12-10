@@ -331,6 +331,25 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateTrainScheduleRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Transfer_http_inputs_are_contract_types()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var controllerNames = new[] { "TransfersController.cs", "TransferDirectionsController.cs" };
+        var source = string.Join(
+            '\n',
+            controllerNames.Select(name => File.ReadAllText(Path.Combine(controllerDirectory, name))));
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateTransferCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateTransferDirectionCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateTransferRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateTransferDirectionRequest", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

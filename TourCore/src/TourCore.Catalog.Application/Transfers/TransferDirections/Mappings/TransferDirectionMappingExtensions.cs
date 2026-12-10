@@ -10,6 +10,7 @@ namespace TourCore.Application.Transfers.TransferDirections.Mappings
             return new TransferDirectionDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name
             };
         }
@@ -19,6 +20,7 @@ namespace TourCore.Application.Transfers.TransferDirections.Mappings
             return new TransferDirectionListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name
             };
         }

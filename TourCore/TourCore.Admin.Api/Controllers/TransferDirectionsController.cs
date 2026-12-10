@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -110,17 +111,14 @@ namespace TourCore.Admin.Api.Controllers.Transfers
         /// Создает новое направление трансфера.
         /// Направление используется как справочник при создании вариантов трансфера.
         /// </remarks>
-        /// <param name="command">Данные нового направления трансфера.</param>
+        /// <param name="request">Данные нового направления трансфера.</param>
         /// <returns>Созданное направление трансфера.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateTransferDirectionCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateTransferDirectionRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -133,19 +131,14 @@ namespace TourCore.Admin.Api.Controllers.Transfers
         /// Обновляет название существующего направления трансфера.
         /// </remarks>
         /// <param name="id">Идентификатор направления трансфера.</param>
-        /// <param name="command">Новые данные направления трансфера.</param>
+        /// <param name="request">Новые данные направления трансфера.</param>
         /// <returns>Обновленное направление трансфера.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransferDirectionCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransferDirectionRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

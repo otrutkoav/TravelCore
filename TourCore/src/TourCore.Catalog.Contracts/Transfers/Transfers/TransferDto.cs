@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Transfers.Transfers
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public string Name { get; set; }
         public string NameEn { get; set; }
 

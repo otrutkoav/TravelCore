@@ -40,6 +40,9 @@ namespace TourCore.Application.Transfers.TransferDirections.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.TransferDirectionNotFound, ErrorCode.TransferDirectionNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.TransferDirectionRevisionConflict, ErrorCode.TransferDirectionRevisionConflict);
+
             entity.Update(
                 command.Name,
                 _dateTimeProvider.UtcNow);

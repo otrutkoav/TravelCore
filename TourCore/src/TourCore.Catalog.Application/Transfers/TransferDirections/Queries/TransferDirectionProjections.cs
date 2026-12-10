@@ -11,6 +11,7 @@ namespace TourCore.Application.Transfers.TransferDirections.Queries
             x => new TransferDirectionListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name
             };
     }

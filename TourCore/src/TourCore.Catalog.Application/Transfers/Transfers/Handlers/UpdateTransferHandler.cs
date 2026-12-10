@@ -47,6 +47,9 @@ namespace TourCore.Application.Transfers.Transfers.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.TransferNotFound, ErrorCode.TransferNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.TransferRevisionConflict, ErrorCode.TransferRevisionConflict);
+
             if (command.CityId.HasValue)
             {
                 var city = await _cityRepository.GetByIdAsync(command.CityId.Value, cancellationToken);
