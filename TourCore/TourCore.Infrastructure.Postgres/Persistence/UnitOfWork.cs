@@ -3,6 +3,7 @@ using TourCore.Application.Abstractions.Persistence;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Domain.Avia.Entities;
 using TourCore.Domain.Bus.Entities;
+using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Tours;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Geography.Entities;
@@ -61,6 +62,10 @@ public sealed class UnitOfWork : IUnitOfWork
                 throw new ConflictException("Точка автобусного переезда уже изменена другим пользователем. Обновите данные и повторите попытку.", "bus_transfer_point_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is BusSchedule))
                 throw new ConflictException("Расписание автобусного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.", "bus_schedule_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is RailwayTransfer))
+                throw new ConflictException("Железнодорожный переезд уже изменён другим пользователем. Обновите данные и повторите попытку.", "railway_transfer_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is TrainSchedule))
+                throw new ConflictException("Расписание железнодорожного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.", "train_schedule_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

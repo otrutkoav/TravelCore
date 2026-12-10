@@ -48,6 +48,9 @@ namespace TourCore.Application.Railway.RailwayTransfers.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.RailwayTransferNotFound, ErrorCode.RailwayTransferNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.RailwayTransferRevisionConflict, ErrorCode.RailwayTransferRevisionConflict);
+
             var countryFrom = await _countryRepository.GetByIdAsync(command.CountryFromId, cancellationToken);
             if (countryFrom == null)
                 throw new NotFoundException(ErrorMessages.DepartureCountryNotFound, ErrorCode.DepartureCountryNotFound);

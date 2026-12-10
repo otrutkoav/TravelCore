@@ -11,6 +11,7 @@ namespace TourCore.Domain.Railway.Entities
     /// </summary>
     public class RailwayTransfer : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
 
         public int CountryFromId { get; protected set; }
@@ -43,6 +44,7 @@ namespace TourCore.Domain.Railway.Entities
             SetCountryToId(countryToId);
             SetCityToId(cityToId);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -61,6 +63,7 @@ namespace TourCore.Domain.Railway.Entities
             SetCityToId(cityToId);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

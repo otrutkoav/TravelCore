@@ -10,6 +10,7 @@ namespace TourCore.Application.Railway.TrainSchedules.Mapping
             return new TrainScheduleDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 RailwayTransferId = entity.RailwayTransferId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,
@@ -26,6 +27,7 @@ namespace TourCore.Application.Railway.TrainSchedules.Mapping
             return new TrainScheduleListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 RailwayTransferId = entity.RailwayTransferId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,

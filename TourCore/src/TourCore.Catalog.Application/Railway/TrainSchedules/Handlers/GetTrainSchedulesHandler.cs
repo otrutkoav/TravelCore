@@ -62,6 +62,7 @@ namespace TourCore.Application.Railway.TrainSchedules.Handlers
                 .Select(x => new TrainScheduleListItemDto
                 {
                     Id = x.Id,
+                    Revision = x.Revision,
                     RailwayTransferId = x.RailwayTransferId,
                     DateFrom = x.DateFrom,
                     DateTo = x.DateTo,

@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Railway.TrainSchedules
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int RailwayTransferId { get; set; }
 
         public DateTime? DateFrom { get; set; }

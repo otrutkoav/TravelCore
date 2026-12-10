@@ -11,6 +11,7 @@ namespace TourCore.Application.Railway.RailwayTransfers.Queries
             x => new RailwayTransferListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 CountryFromId = x.CountryFromId,
                 CityFromId = x.CityFromId,

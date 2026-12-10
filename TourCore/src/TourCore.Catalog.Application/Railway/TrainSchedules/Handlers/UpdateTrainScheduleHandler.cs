@@ -44,6 +44,9 @@ namespace TourCore.Application.Railway.TrainSchedules.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.TrainScheduleNotFound, ErrorCode.TrainScheduleNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.TrainScheduleRevisionConflict, ErrorCode.TrainScheduleRevisionConflict);
+
             var railwayTransfer = await _railwayTransferRepository.GetByIdAsync(command.RailwayTransferId, cancellationToken);
             if (railwayTransfer == null)
                 throw new NotFoundException(ErrorMessages.RailwayTransferNotFound, ErrorCode.RailwayTransferNotFound);

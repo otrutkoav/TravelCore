@@ -11,6 +11,7 @@ namespace TourCore.Domain.Railway.Entities
     /// </summary>
     public class TrainSchedule : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int RailwayTransferId { get; protected set; }
         public virtual RailwayTransfer RailwayTransfer { get; protected set; }
 
@@ -63,6 +64,7 @@ namespace TourCore.Domain.Railway.Entities
             SetDaysOnRoad(daysOnRoad);
             SetRemark(remark);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -86,6 +88,7 @@ namespace TourCore.Domain.Railway.Entities
             SetRemark(remark);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetRailwayTransferId(int value)

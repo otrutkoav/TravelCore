@@ -29,6 +29,9 @@ namespace TourCore.Application.Railway.RailwayTransfers.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (string.IsNullOrWhiteSpace(command.Name))
                 AddError(errors, "Name", ErrorCode.Required);
             else if (command.Name.Trim().Length > 100)

@@ -29,6 +29,9 @@ namespace TourCore.Application.Railway.TrainSchedules.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (command.RailwayTransferId <= 0)
                 AddError(errors, "RailwayTransferId", ErrorCode.GreaterThanZero);
 
