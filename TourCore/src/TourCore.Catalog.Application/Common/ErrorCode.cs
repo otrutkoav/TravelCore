@@ -98,20 +98,24 @@
         // AirClass
         public const string AirClassNotFound = "air_class_not_found";
         public const string AirClassCodeExists = "air_class_code_exists";
+        public const string AirClassRevisionConflict = "air_class_revision_conflict";
 
         // Aircraft
         public const string AircraftNotFound = "aircraft_not_found";
         public const string AircraftCodeExists = "aircraft_code_exists";
+        public const string AircraftRevisionConflict = "aircraft_revision_conflict";
 
         // Airline
         public const string AirlineNotFound = "airline_not_found";
         public const string AirlineCodeExists = "airline_code_exists";
         public const string AirlineIcaoCodeExists = "airline_icao_code_exists";
+        public const string AirlineRevisionConflict = "airline_revision_conflict";
 
         // Airport
         public const string AirportNotFound = "airport_not_found";
         public const string AirportCodeExists = "airport_code_exists";
         public const string AirportIcaoCodeExists = "airport_icao_code_exists";
+        public const string AirportRevisionConflict = "airport_revision_conflict";
 
         // ============================================================
         // Общие коды для маршрутов (авиа, автобус и т.д.)
@@ -122,11 +126,13 @@
 
         // Charter
         public const string CharterNotFound = "charter_not_found";
+        public const string CharterRevisionConflict = "charter_revision_conflict";
         public const string DepartureAirportNotFound = "departure_airport_not_found";
         public const string ArrivalAirportNotFound = "arrival_airport_not_found";
 
         // CharterSeason
         public const string CharterSeasonNotFound = "charter_season_not_found";
+        public const string CharterSeasonRevisionConflict = "charter_season_revision_conflict";
 
         // BusTransfer
         public const string BusTransferNotFound = "bus_transfer_not_found";

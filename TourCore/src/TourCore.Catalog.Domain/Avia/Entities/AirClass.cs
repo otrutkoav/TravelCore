@@ -9,6 +9,7 @@ namespace TourCore.Domain.Avia.Entities
     /// </summary>
     public class AirClass : AuditableEntity
     {
+        public long Revision { get; protected set; }
         /// <summary>
         /// Код класса обслуживания.
         /// </summary>
@@ -52,6 +53,7 @@ namespace TourCore.Domain.Avia.Entities
             SetGroup(group);
             SetSortOrder(sortOrder);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -70,6 +72,7 @@ namespace TourCore.Domain.Avia.Entities
             SetSortOrder(sortOrder);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string code)

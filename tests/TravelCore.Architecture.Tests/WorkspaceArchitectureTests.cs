@@ -249,6 +249,39 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateResortRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Aviation_http_inputs_are_contract_types()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var controllerNames = new[]
+        {
+            "AirClassesController.cs",
+            "AircraftsController.cs",
+            "AirlinesController.cs",
+            "AirportsController.cs",
+            "ChartersController.cs",
+            "CharterSeasonsController.cs"
+        };
+        var source = string.Join(
+            '\n',
+            controllerNames.Select(name => File.ReadAllText(Path.Combine(controllerDirectory, name))));
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateAirClassCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateAircraftCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] CreateCharterCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateCharterSeasonCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateAirClassRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateAircraftRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateAirlineRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateAirportRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateCharterRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateCharterSeasonRequest", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

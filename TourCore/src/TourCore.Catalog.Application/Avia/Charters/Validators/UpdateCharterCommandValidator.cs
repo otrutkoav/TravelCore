@@ -28,6 +28,8 @@ namespace TourCore.Application.Avia.Charters.Validators
 
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
 
             CreateCharterCommandValidator.ValidateCommon(
                 command.DepartureCityId,

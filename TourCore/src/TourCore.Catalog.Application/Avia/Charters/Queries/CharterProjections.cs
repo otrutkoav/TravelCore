@@ -11,6 +11,7 @@ namespace TourCore.Application.Avia.Charters.Queries
             x => new CharterListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 DepartureCityId = x.DepartureCityId,
                 DepartureAirportCode = x.DepartureAirportCode,
                 ArrivalCityId = x.ArrivalCityId,

@@ -3,6 +3,7 @@
     public class UpdateCharterCommand
     {
         public int Id { get; set; }
+        public long ExpectedRevision { get; set; }
 
         public int DepartureCityId { get; set; }
         public string DepartureAirportCode { get; set; }

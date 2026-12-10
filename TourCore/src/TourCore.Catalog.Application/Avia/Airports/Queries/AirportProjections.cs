@@ -11,6 +11,7 @@ namespace TourCore.Application.Avia.Airports.Queries
             x => new AirportListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 CityId = x.CityId,
                 Code = x.Code,
                 Name = x.Name,

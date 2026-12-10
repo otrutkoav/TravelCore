@@ -11,6 +11,7 @@ namespace TourCore.Domain.Avia.Entities
     /// </summary>
     public class CharterSeason : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int CharterId { get; protected set; }
 
         public DateTime? DateFrom { get; protected set; }
@@ -54,6 +55,7 @@ namespace TourCore.Domain.Avia.Entities
             SetIsNextDayArrival(isNextDayArrival);
             SetRemark(remark);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -77,6 +79,7 @@ namespace TourCore.Domain.Avia.Entities
             SetRemark(remark);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCharterId(int charterId)

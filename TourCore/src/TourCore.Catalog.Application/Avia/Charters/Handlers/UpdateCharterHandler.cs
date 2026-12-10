@@ -56,6 +56,9 @@ namespace TourCore.Application.Avia.Charters.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.CharterNotFound, ErrorCode.CharterNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.CharterRevisionConflict, ErrorCode.CharterRevisionConflict);
+
             var departureCity = await _cityRepository.GetByIdAsync(command.DepartureCityId, cancellationToken);
             if (departureCity == null)
                 throw new NotFoundException(ErrorMessages.DepartureCityNotFound, ErrorCode.DepartureCityNotFound);

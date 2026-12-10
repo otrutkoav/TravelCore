@@ -28,6 +28,8 @@ namespace TourCore.Application.Avia.CharterSeasons.Validators
 
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
 
             CreateCharterSeasonCommandValidator.ValidateCommon(
                 command.CharterId,

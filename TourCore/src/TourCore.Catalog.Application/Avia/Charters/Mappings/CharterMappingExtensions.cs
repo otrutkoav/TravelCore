@@ -10,6 +10,7 @@ namespace TourCore.Application.Avia.Charters.Mappings
             return new CharterDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 DepartureCityId = entity.DepartureCityId,
                 DepartureAirportCode = entity.DepartureAirportCode,
                 ArrivalCityId = entity.ArrivalCityId,
@@ -28,6 +29,7 @@ namespace TourCore.Application.Avia.Charters.Mappings
             return new CharterListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 DepartureCityId = entity.DepartureCityId,
                 DepartureAirportCode = entity.DepartureAirportCode,
                 ArrivalCityId = entity.ArrivalCityId,

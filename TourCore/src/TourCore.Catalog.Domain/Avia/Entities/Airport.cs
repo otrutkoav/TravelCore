@@ -7,6 +7,7 @@ namespace TourCore.Domain.Avia.Entities
 {
     public class Airport : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int CityId { get; protected set; }
         public virtual City City { get; protected set; }
 
@@ -36,6 +37,7 @@ namespace TourCore.Domain.Avia.Entities
             SetIcaoCode(icaoCode);
             SetLetterCode(letterCode);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -56,6 +58,7 @@ namespace TourCore.Domain.Avia.Entities
             SetLetterCode(letterCode);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCityId(int cityId)

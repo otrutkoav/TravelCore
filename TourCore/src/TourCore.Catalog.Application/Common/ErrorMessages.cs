@@ -87,20 +87,24 @@
         // AirClass
         public const string AirClassNotFound = "Класс обслуживания не найден.";
         public const string AirClassCodeExists = "Класс обслуживания с таким кодом уже существует.";
+        public const string AirClassRevisionConflict = "Класс обслуживания уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // Aircraft
         public const string AircraftNotFound = "Воздушное судно не найдено.";
         public const string AircraftCodeExists = "Воздушное судно с таким кодом уже существует.";
+        public const string AircraftRevisionConflict = "Воздушное судно уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
         // Airline
         public const string AirlineNotFound = "Авиакомпания не найдена.";
         public const string AirlineCodeExists = "Авиакомпания с таким кодом уже существует.";
         public const string AirlineIcaoCodeExists = "Авиакомпания с таким ICAO кодом уже существует.";
+        public const string AirlineRevisionConflict = "Авиакомпания уже изменена другим пользователем. Обновите данные и повторите попытку.";
 
         // Airport
         public const string AirportNotFound = "Аэропорт не найден.";
         public const string AirportCodeExists = "Аэропорт с таким кодом уже существует.";
         public const string AirportIcaoCodeExists = "Аэропорт с таким ICAO кодом уже существует.";
+        public const string AirportRevisionConflict = "Аэропорт уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // ============================================================
         // Общие сообщения для маршрутов (авиа, автобус и т.д.)
@@ -111,11 +115,13 @@
 
         // Charter
         public const string CharterNotFound = "Чартер не найден.";
+        public const string CharterRevisionConflict = "Чартер уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string DepartureAirportNotFound = "Аэропорт отправления не найден.";
         public const string ArrivalAirportNotFound = "Аэропорт прибытия не найден.";
 
         // CharterSeason
         public const string CharterSeasonNotFound = "Сезон чартера не найден.";
+        public const string CharterSeasonRevisionConflict = "Сезон чартера уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
         // BusTransfer
         public const string BusTransferNotFound = "Автобусный переезд не найден.";

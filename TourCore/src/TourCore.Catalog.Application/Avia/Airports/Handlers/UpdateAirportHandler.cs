@@ -44,6 +44,9 @@ namespace TourCore.Application.Avia.Airports.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.AirportNotFound, ErrorCode.AirportNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.AirportRevisionConflict, ErrorCode.AirportRevisionConflict);
+
             var city = await _cityRepository.GetByIdAsync(command.CityId, cancellationToken);
             if (city == null)
                 throw new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound);

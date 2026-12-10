@@ -9,6 +9,7 @@ namespace TourCore.Domain.Avia.Entities
     /// </summary>
     public class Aircraft : AuditableEntity
     {
+        public long Revision { get; protected set; }
         /// <summary>
         /// Код воздушного судна.
         /// </summary>
@@ -38,6 +39,7 @@ namespace TourCore.Domain.Avia.Entities
             SetName(name);
             SetNameEn(nameEn);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -52,6 +54,7 @@ namespace TourCore.Domain.Avia.Entities
             SetNameEn(nameEn);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string code)

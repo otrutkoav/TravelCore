@@ -10,6 +10,7 @@ namespace TourCore.Application.Avia.Airports.Mappings
             return new AirportDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CityId = entity.CityId,
                 Code = entity.Code,
                 Name = entity.Name,
@@ -24,6 +25,7 @@ namespace TourCore.Application.Avia.Airports.Mappings
             return new AirportListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CityId = entity.CityId,
                 Code = entity.Code,
                 Name = entity.Name,

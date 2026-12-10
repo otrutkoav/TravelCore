@@ -40,6 +40,9 @@ namespace TourCore.Application.Avia.Airlines.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.AirlineNotFound, ErrorCode.AirlineNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.AirlineRevisionConflict, ErrorCode.AirlineRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _airlineRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TourCore.Application.Abstractions.Persistence;
 using TourCore.Application.Common.Exceptions;
+using TourCore.Domain.Avia.Entities;
 using TourCore.Domain.Tours;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Geography.Entities;
@@ -41,6 +42,18 @@ public sealed class UnitOfWork : IUnitOfWork
                 throw new ConflictException("Тип размещения уже изменён другим пользователем. Обновите данные и повторите попытку.", "accommodation_type_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is AccommodationPlacementRule))
                 throw new ConflictException("Правило размещения уже изменено другим пользователем. Обновите данные и повторите попытку.", "accommodation_placement_rule_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is AirClass))
+                throw new ConflictException("Класс обслуживания уже изменён другим пользователем. Обновите данные и повторите попытку.", "air_class_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Aircraft))
+                throw new ConflictException("Воздушное судно уже изменено другим пользователем. Обновите данные и повторите попытку.", "aircraft_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Airline))
+                throw new ConflictException("Авиакомпания уже изменена другим пользователем. Обновите данные и повторите попытку.", "airline_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Airport))
+                throw new ConflictException("Аэропорт уже изменён другим пользователем. Обновите данные и повторите попытку.", "airport_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Charter))
+                throw new ConflictException("Чартер уже изменён другим пользователем. Обновите данные и повторите попытку.", "charter_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is CharterSeason))
+                throw new ConflictException("Сезон чартера уже изменён другим пользователем. Обновите данные и повторите попытку.", "charter_season_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

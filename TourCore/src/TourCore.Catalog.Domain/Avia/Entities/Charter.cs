@@ -11,6 +11,7 @@ namespace TourCore.Domain.Avia.Entities
     /// </summary>
     public class Charter : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int DepartureCityId { get; protected set; }
         public virtual City DepartureCity { get; protected set; }
 
@@ -57,6 +58,7 @@ namespace TourCore.Domain.Avia.Entities
             SetStopsCount(stopsCount);
             SetTimeChangesCode(timeChangesCode);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -85,6 +87,7 @@ namespace TourCore.Domain.Avia.Entities
             SetTimeChangesCode(timeChangesCode);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetDepartureCityId(int value)

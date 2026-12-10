@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Avia.CharterSeasons
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int CharterId { get; set; }
 
         public DateTime? DateFrom { get; set; }

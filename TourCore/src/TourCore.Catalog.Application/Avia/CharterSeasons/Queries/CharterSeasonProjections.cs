@@ -11,6 +11,7 @@ namespace TourCore.Application.Avia.CharterSeasons.Queries
             x => new CharterSeasonListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 CharterId = x.CharterId,
                 DateFrom = x.DateFrom,
                 DateTo = x.DateTo,

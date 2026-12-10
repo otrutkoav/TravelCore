@@ -42,6 +42,9 @@ namespace TourCore.Application.Avia.Aircrafts.Handlers
                  ErrorMessages.AircraftNotFound,
                  ErrorCode.AircraftNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.AircraftRevisionConflict, ErrorCode.AircraftRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _aircraftRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

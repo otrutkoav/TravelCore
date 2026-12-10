@@ -44,6 +44,9 @@ namespace TourCore.Application.Avia.CharterSeasons.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.CharterSeasonNotFound, ErrorCode.CharterSeasonNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.CharterSeasonRevisionConflict, ErrorCode.CharterSeasonRevisionConflict);
+
             var charter = await _charterRepository.GetByIdAsync(command.CharterId, cancellationToken);
             if (charter == null)
                 throw new NotFoundException(ErrorMessages.CharterNotFound, ErrorCode.CharterNotFound);

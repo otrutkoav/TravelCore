@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Avia.CharterSeasons.Commands;
 using TourCore.Application.Avia.CharterSeasons.Queries;
@@ -118,17 +119,14 @@ namespace TourCore.Admin.Api.Controllers.Avia
         ///
         /// Используется как основа для генерации доступных дат перелета.
         /// </remarks>
-        /// <param name="command">Данные нового сезона чартерного рейса.</param>
+        /// <param name="request">Данные нового сезона чартерного рейса.</param>
         /// <returns>Созданный сезон чартерного рейса.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateCharterSeasonCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateCharterSeasonRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -145,19 +143,14 @@ namespace TourCore.Admin.Api.Controllers.Avia
         /// Не изменяет сам базовый чартерный маршрут.
         /// </remarks>
         /// <param name="id">Идентификатор сезона чартерного рейса.</param>
-        /// <param name="command">Новые данные сезона чартерного рейса.</param>
+        /// <param name="request">Новые данные сезона чартерного рейса.</param>
         /// <returns>Обновленный сезон чартерного рейса.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCharterSeasonCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateCharterSeasonRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

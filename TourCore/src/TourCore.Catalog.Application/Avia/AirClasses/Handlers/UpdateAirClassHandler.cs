@@ -40,6 +40,9 @@ namespace TourCore.Application.Avia.AirClasses.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.AirClassNotFound, ErrorCode.AirClassNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.AirClassRevisionConflict, ErrorCode.AirClassRevisionConflict);
+
             var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
             if (await _airClassRepository.ExistsByCodeAsync(normalizedCode, command.Id, cancellationToken))

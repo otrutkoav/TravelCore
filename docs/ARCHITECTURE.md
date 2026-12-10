@@ -133,6 +133,9 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
 - Гостиничные справочники категорий отелей и номеров, типов номеров, питания,
   размещения и правил размещения также используют публичную `Revision`, раннюю
   Application-проверку и EF Core concurrency token.
+- Авиационные справочники `AirClass`, `Aircraft`, `Airline`, `Airport`,
+  `Charter` и `CharterSeason` используют тот же контракт с публичной `Revision`,
+  ранней Application-проверкой и поздней EF Core-проверкой гонки.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов
@@ -244,9 +247,9 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 3. Identity является development issuer — не добавлять production-функции фрагментами
    без отдельного security design.
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
-5. Optimistic concurrency реализован для тура, отеля, географических и гостиничных
-   справочников, но пока не унифицирован для остальных изменяемых агрегатов — не считать
-   last-write-wins эталоном.
+5. Optimistic concurrency реализован для тура, отеля, географических, гостиничных и
+   авиационных справочников, но пока не унифицирован для остальных изменяемых агрегатов —
+   не считать last-write-wins эталоном.
 
 ## Definition of Done для архитектурно значимого изменения
 

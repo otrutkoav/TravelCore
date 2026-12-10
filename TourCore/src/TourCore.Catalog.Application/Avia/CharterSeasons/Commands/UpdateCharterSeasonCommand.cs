@@ -5,6 +5,7 @@ namespace TourCore.Application.Avia.CharterSeasons.Commands
     public class UpdateCharterSeasonCommand
     {
         public int Id { get; set; }
+        public long ExpectedRevision { get; set; }
 
         public int CharterId { get; set; }
 

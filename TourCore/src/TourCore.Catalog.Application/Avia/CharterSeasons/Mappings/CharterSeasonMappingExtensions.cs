@@ -10,6 +10,7 @@ namespace TourCore.Application.Avia.CharterSeasons.Mappings
             return new CharterSeasonDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CharterId = entity.CharterId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,
@@ -26,6 +27,7 @@ namespace TourCore.Application.Avia.CharterSeasons.Mappings
             return new CharterSeasonListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 CharterId = entity.CharterId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,

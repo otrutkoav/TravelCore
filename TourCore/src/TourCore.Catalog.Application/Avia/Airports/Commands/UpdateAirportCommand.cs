@@ -3,6 +3,7 @@
     public class UpdateAirportCommand
     {
         public int Id { get; set; }
+        public long ExpectedRevision { get; set; }
 
         public int CityId { get; set; }
 

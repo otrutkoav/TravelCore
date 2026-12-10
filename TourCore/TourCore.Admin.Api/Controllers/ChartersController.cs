@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Avia.Charters.Commands;
 using TourCore.Application.Avia.Charters.Queries;
@@ -128,17 +129,14 @@ namespace TourCore.Admin.Api.Controllers.Avia
         /// Используется как основа для построения реальных перелетов,
         /// расписаний и пакетных туров.
         /// </remarks>
-        /// <param name="command">Данные нового чартерного рейса.</param>
+        /// <param name="request">Данные нового чартерного рейса.</param>
         /// <returns>Созданный чартерный рейс.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateCharterCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateCharterRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -155,19 +153,14 @@ namespace TourCore.Admin.Api.Controllers.Avia
         /// если они будут созданы на основе этого чартерного маршрута.
         /// </remarks>
         /// <param name="id">Идентификатор чартерного рейса.</param>
-        /// <param name="command">Новые данные чартерного рейса.</param>
+        /// <param name="request">Новые данные чартерного рейса.</param>
         /// <returns>Обновленный чартерный рейс.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCharterCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateCharterRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

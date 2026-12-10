@@ -9,6 +9,7 @@ namespace TourCore.Domain.Avia.Entities
     /// </summary>
     public class Airline : AuditableEntity
     {
+        public long Revision { get; protected set; }
         /// <summary>
         /// Основной код авиакомпании.
         /// Обычно используется как краткий код в системе.
@@ -46,6 +47,7 @@ namespace TourCore.Domain.Avia.Entities
             SetNameEn(nameEn);
             SetIcaoCode(icaoCode);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -62,6 +64,7 @@ namespace TourCore.Domain.Avia.Entities
             SetIcaoCode(icaoCode);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetCode(string code)

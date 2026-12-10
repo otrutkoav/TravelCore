@@ -10,6 +10,7 @@ namespace TourCore.Application.Avia.Aircrafts.Mappings
             return new AircraftDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 NameEn = entity.NameEn
@@ -21,6 +22,7 @@ namespace TourCore.Application.Avia.Aircrafts.Mappings
             return new AircraftListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Code = entity.Code,
                 Name = entity.Name,
                 NameEn = entity.NameEn

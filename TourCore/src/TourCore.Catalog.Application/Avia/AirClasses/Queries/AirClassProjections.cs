@@ -11,6 +11,7 @@ namespace TourCore.Application.Avia.AirClasses.Queries
             x => new AirClassListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Code = x.Code,
                 Name = x.Name,
                 NameEn = x.NameEn,

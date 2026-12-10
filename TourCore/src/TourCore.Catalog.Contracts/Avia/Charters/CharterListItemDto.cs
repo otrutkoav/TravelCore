@@ -4,6 +4,8 @@
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int DepartureCityId { get; set; }
         public string DepartureAirportCode { get; set; }
 
