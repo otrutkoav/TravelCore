@@ -11,6 +11,7 @@ namespace TourCore.Application.Seating.VehiclePlans.Queries
             x => new VehiclePlanListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 TransportId = x.TransportId,
                 RowsCount = x.RowsCount,
                 ColumnsCount = x.ColumnsCount,

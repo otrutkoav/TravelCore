@@ -9,6 +9,7 @@ namespace TourCore.Domain.Seating.Entities
     /// </summary>
     public class SeatingCell : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int VehiclePlanId { get; protected set; }
         public virtual VehiclePlan VehiclePlan { get; protected set; }
 
@@ -57,6 +58,7 @@ namespace TourCore.Domain.Seating.Entities
             SetSeatsCount(seatsCount);
             SetBorder(border);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -77,6 +79,7 @@ namespace TourCore.Domain.Seating.Entities
             SetBorder(border);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetVehiclePlanId(int value)

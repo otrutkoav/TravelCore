@@ -175,6 +175,10 @@
         public const string BusScheduleRevisionConflict = "bus_schedule_revision_conflict";
 
         // ServiceType
+        public const string TransportRevisionConflict = "transport_revision_conflict";
+        public const string VehiclePlanRevisionConflict = "vehicle_plan_revision_conflict";
+        public const string SeatingCellRevisionConflict = "seating_cell_revision_conflict";
+
         public const string TransferRevisionConflict = "transfer_revision_conflict";
         public const string TransferDirectionRevisionConflict = "transfer_direction_revision_conflict";
 

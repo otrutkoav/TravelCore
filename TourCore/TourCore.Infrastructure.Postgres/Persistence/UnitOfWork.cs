@@ -5,6 +5,8 @@ using TourCore.Domain.Avia.Entities;
 using TourCore.Domain.Bus.Entities;
 using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Transfers.Entities;
+using TourCore.Domain.Transportation.Entities;
+using TourCore.Domain.Seating.Entities;
 using TourCore.Domain.Tours;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Geography.Entities;
@@ -71,6 +73,12 @@ public sealed class UnitOfWork : IUnitOfWork
                 throw new ConflictException("Трансфер уже изменён другим пользователем. Обновите данные и повторите попытку.", "transfer_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is TransferDirection))
                 throw new ConflictException("Направление трансфера уже изменено другим пользователем. Обновите данные и повторите попытку.", "transfer_direction_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is Transport))
+                throw new ConflictException("Транспорт уже изменён другим пользователем. Обновите данные и повторите попытку.", "transport_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is VehiclePlan))
+                throw new ConflictException("Схема транспорта уже изменена другим пользователем. Обновите данные и повторите попытку.", "vehicle_plan_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is SeatingCell))
+                throw new ConflictException("Ячейка схемы размещения уже изменена другим пользователем. Обновите данные и повторите попытку.", "seating_cell_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

@@ -10,6 +10,7 @@ namespace TourCore.Application.Seating.VehiclePlans.Mappings
             return new VehiclePlanDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 TransportId = entity.TransportId,
                 RowsCount = entity.RowsCount,
                 ColumnsCount = entity.ColumnsCount,
@@ -29,6 +30,7 @@ namespace TourCore.Application.Seating.VehiclePlans.Mappings
             return new VehiclePlanListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 TransportId = entity.TransportId,
                 RowsCount = entity.RowsCount,
                 ColumnsCount = entity.ColumnsCount,

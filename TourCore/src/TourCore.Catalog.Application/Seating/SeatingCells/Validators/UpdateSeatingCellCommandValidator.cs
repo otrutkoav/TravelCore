@@ -29,6 +29,9 @@ namespace TourCore.Application.Seating.SeatingCells.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (command.VehiclePlanId <= 0)
                 AddError(errors, "VehiclePlanId", ErrorCode.GreaterThanZero);
 

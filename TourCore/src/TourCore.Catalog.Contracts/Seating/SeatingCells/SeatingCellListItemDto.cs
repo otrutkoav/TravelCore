@@ -7,6 +7,8 @@ namespace TourCore.Contracts.Seating.SeatingCells
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int VehiclePlanId { get; set; }
 
         public string Number { get; set; }

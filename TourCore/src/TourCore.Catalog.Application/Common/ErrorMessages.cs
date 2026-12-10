@@ -164,6 +164,10 @@
         public const string BusScheduleRevisionConflict = "Расписание автобусного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
         // Тип услуги
+        public const string TransportRevisionConflict = "Транспорт уже изменён другим пользователем. Обновите данные и повторите попытку.";
+        public const string VehiclePlanRevisionConflict = "Схема транспорта уже изменена другим пользователем. Обновите данные и повторите попытку.";
+        public const string SeatingCellRevisionConflict = "Ячейка схемы размещения уже изменена другим пользователем. Обновите данные и повторите попытку.";
+
         public const string TransferRevisionConflict = "Трансфер уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string TransferDirectionRevisionConflict = "Направление трансфера уже изменено другим пользователем. Обновите данные и повторите попытку.";
 

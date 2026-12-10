@@ -10,6 +10,7 @@ namespace TourCore.Application.Transportation.Transports.Mappings
             return new TransportDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 SeatsCount = entity.SeatsCount,
@@ -22,6 +23,7 @@ namespace TourCore.Application.Transportation.Transports.Mappings
             return new TransportListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 NameEn = entity.NameEn,
                 SeatsCount = entity.SeatsCount,

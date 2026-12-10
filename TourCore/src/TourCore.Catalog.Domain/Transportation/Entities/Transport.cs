@@ -10,6 +10,7 @@ namespace TourCore.Domain.Transportation.Entities
     /// </summary>
     public class Transport : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
 
@@ -39,6 +40,7 @@ namespace TourCore.Domain.Transportation.Entities
             SetSeatsCount(seatsCount);
             SetShowOrder(showOrder);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -55,6 +57,7 @@ namespace TourCore.Domain.Transportation.Entities
             SetShowOrder(showOrder);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string name)

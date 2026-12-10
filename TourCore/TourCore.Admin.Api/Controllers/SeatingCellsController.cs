@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -111,17 +112,14 @@ namespace TourCore.Admin.Api.Controllers.Seating
         /// Создает новую ячейку схемы размещения для указанной схемы транспорта.
         /// Позволяет задать номер, тип ячейки, количество мест, индекс и визуальную границу.
         /// </remarks>
-        /// <param name="command">Данные новой ячейки схемы размещения.</param>
+        /// <param name="request">Данные новой ячейки схемы размещения.</param>
         /// <returns>Созданная ячейка схемы размещения.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateSeatingCellCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateSeatingCellRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -135,19 +133,14 @@ namespace TourCore.Admin.Api.Controllers.Seating
         /// схему транспорта, номер, тип, количество мест, индекс и визуальную границу.
         /// </remarks>
         /// <param name="id">Идентификатор ячейки схемы размещения.</param>
-        /// <param name="command">Новые данные ячейки схемы размещения.</param>
+        /// <param name="request">Новые данные ячейки схемы размещения.</param>
         /// <returns>Обновленная ячейка схемы размещения.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateSeatingCellCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateSeatingCellRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

@@ -8,6 +8,7 @@ namespace TourCore.Domain.Seating.Entities
 {
     public class VehiclePlan : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int TransportId { get; protected set; }
         public virtual Transport Transport { get; protected set; }
 
@@ -54,6 +55,7 @@ namespace TourCore.Domain.Seating.Entities
             SetDates(dates);
             SetComment(comment);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -80,6 +82,7 @@ namespace TourCore.Domain.Seating.Entities
             SetComment(comment);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetTransportId(int value)

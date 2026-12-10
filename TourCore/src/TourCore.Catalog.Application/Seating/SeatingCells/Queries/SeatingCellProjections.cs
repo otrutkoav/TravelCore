@@ -13,6 +13,7 @@ namespace TourCore.Application.Seating.SeatingCells.Queries
             x => new SeatingCellListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 VehiclePlanId = x.VehiclePlanId,
                 Number = x.Number,
                 Type = x.Type.HasValue

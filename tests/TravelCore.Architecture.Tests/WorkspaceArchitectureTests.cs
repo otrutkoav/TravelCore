@@ -350,6 +350,20 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateTransferDirectionRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Transport_and_seating_http_inputs_are_contract_types()
+    {
+        var directory = Path.Combine(WorkspaceRoot, "TourCore", "TourCore.Admin.Api", "Controllers");
+        var names = new[] { "TransportsController.cs", "VehiclePlansController.cs", "SeatingCellsController.cs" };
+        var source = string.Join('\n', names.Select(name => File.ReadAllText(Path.Combine(directory, name))));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateTransportCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateVehiclePlanCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateSeatingCellCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateTransportRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateVehiclePlanRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateSeatingCellRequest", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

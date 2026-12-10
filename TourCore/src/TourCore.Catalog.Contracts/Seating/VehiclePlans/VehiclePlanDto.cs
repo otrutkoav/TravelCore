@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Seating.VehiclePlans
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int TransportId { get; set; }
 
         public int RowsCount { get; set; }

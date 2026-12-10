@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -113,17 +114,14 @@ namespace TourCore.Admin.Api.Controllers.Transportation
         /// Создает новый вид транспорта.
         /// Может содержать название, вместимость и порядок отображения.
         /// </remarks>
-        /// <param name="command">Данные нового транспорта.</param>
+        /// <param name="request">Данные нового транспорта.</param>
         /// <returns>Созданный транспорт.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateTransportCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateTransportRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -136,19 +134,14 @@ namespace TourCore.Admin.Api.Controllers.Transportation
         /// Обновляет параметры существующего транспорта.
         /// </remarks>
         /// <param name="id">Идентификатор транспорта.</param>
-        /// <param name="command">Новые данные транспорта.</param>
+        /// <param name="request">Новые данные транспорта.</param>
         /// <returns>Обновленный транспорт.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransportCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransportRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

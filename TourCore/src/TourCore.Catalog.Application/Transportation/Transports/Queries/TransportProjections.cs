@@ -11,6 +11,7 @@ namespace TourCore.Application.Transportation.Transports.Queries
             x => new TransportListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 NameEn = x.NameEn,
                 SeatsCount = x.SeatsCount,

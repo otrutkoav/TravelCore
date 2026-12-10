@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Models;
@@ -117,17 +118,14 @@ namespace TourCore.Admin.Api.Controllers.Seating
         /// сетки размещения, номер зоны, ориентацию, признак самолета,
         /// даты действия и комментарий.
         /// </remarks>
-        /// <param name="command">Данные новой схемы транспорта.</param>
+        /// <param name="request">Данные новой схемы транспорта.</param>
         /// <returns>Созданная схема транспорта.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateVehiclePlanCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateVehiclePlanRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -142,19 +140,14 @@ namespace TourCore.Admin.Api.Controllers.Seating
         /// ориентацию, признак самолета, даты действия и комментарий.
         /// </remarks>
         /// <param name="id">Идентификатор схемы транспорта.</param>
-        /// <param name="command">Новые данные схемы транспорта.</param>
+        /// <param name="request">Новые данные схемы транспорта.</param>
         /// <returns>Обновленная схема транспорта.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateVehiclePlanCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateVehiclePlanRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

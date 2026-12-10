@@ -1338,6 +1338,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)");
 
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<short?>("SeatsCount")
                         .HasColumnType("smallint");
 
@@ -1390,6 +1396,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
                     b.Property<bool>("PlanOrientation")
                         .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<int>("RowsCount")
                         .HasColumnType("integer");
@@ -2374,6 +2386,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<string>("NameEn")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<short?>("SeatsCount")
                         .HasColumnType("smallint");

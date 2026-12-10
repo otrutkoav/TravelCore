@@ -44,6 +44,9 @@ namespace TourCore.Application.Seating.SeatingCells.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.SeatingCellNotFound, ErrorCode.SeatingCellNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.SeatingCellRevisionConflict, ErrorCode.SeatingCellRevisionConflict);
+
             var vehiclePlan = await _vehiclePlanRepository.GetByIdAsync(command.VehiclePlanId, cancellationToken);
             if (vehiclePlan == null)
                 throw new NotFoundException(ErrorMessages.VehiclePlanNotFound, ErrorCode.VehiclePlanNotFound);

@@ -44,6 +44,9 @@ namespace TourCore.Application.Seating.VehiclePlans.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.VehiclePlanNotFound, ErrorCode.VehiclePlanNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.VehiclePlanRevisionConflict, ErrorCode.VehiclePlanRevisionConflict);
+
             var transport = await _transportRepository.GetByIdAsync(command.TransportId, cancellationToken);
             if (transport == null)
                 throw new NotFoundException(ErrorMessages.TransportNotFound, ErrorCode.TransportNotFound);

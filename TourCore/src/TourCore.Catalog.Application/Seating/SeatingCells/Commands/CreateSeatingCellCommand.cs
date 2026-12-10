@@ -8,7 +8,7 @@ namespace TourCore.Application.Seating.SeatingCells.Commands
 
         public string Number { get; set; }
 
-        public SeatType? Type { get; set; }
+        public TourCore.Contracts.Seating.Enum.SeatType? Type { get; set; }
 
         public short? SeatsCount { get; set; }
 

@@ -40,6 +40,9 @@ namespace TourCore.Application.Transportation.Transports.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.TransportNotFound, ErrorCode.TransportNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.TransportRevisionConflict, ErrorCode.TransportRevisionConflict);
+
             entity.Update(
                 command.Name,
                 _dateTimeProvider.UtcNow,

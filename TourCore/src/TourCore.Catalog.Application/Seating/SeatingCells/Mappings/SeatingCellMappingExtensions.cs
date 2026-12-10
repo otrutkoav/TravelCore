@@ -11,6 +11,7 @@ namespace TourCore.Application.Seating.SeatingCells.Mappings
             return new SeatingCellDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 VehiclePlanId = entity.VehiclePlanId,
                 Number = entity.Number,
                 Type = entity.Type.HasValue
@@ -29,6 +30,7 @@ namespace TourCore.Application.Seating.SeatingCells.Mappings
             return new SeatingCellListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 VehiclePlanId = entity.VehiclePlanId,
                 Number = entity.Number,
                 Type = entity.Type.HasValue
