@@ -189,6 +189,7 @@
         public const string TrainScheduleRevisionConflict = "train_schedule_revision_conflict";
 
         public const string ServiceTypeNotFound = "service_type_not_found";
+        public const string ServiceTypeRevisionConflict = "service_type_revision_conflict";
         public const string ServiceTypeCodeExists = "service_type_code_exists";
 
     }

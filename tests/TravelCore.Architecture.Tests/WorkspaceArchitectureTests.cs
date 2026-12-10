@@ -376,6 +376,16 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateRealCourseRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Service_type_http_inputs_are_contract_types()
+    {
+        var path = Path.Combine(
+            WorkspaceRoot, "TourCore", "TourCore.Admin.Api", "Controllers", "ServiceTypesController.cs");
+        var source = File.ReadAllText(path);
+        Assert.IsFalse(source.Contains("[FromBody] UpdateServiceTypeCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateServiceTypeRequest", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

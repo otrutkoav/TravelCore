@@ -144,6 +144,8 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
   раннюю Application-проверку и EF Core concurrency token.
 - `Transport`, `VehiclePlan` и `SeatingCell` используют тот же concurrency-контракт.
 - Финансовые справочники `Rate` и `RealCourse` защищены тем же concurrency-контрактом.
+- `ServiceType` использует публичную `Revision`, раннюю Application-проверку и
+  EF Core concurrency token.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов
@@ -257,7 +259,13 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
 5. Optimistic concurrency реализован для тура, отеля, географических, гостиничных,
    авиационных, автобусных, железнодорожных справочников, трансферов, транспорта и
-   схем мест и финансовых справочников, но пока не унифицирован для остальных агрегатов.
+   схем мест, финансовых справочников и типов услуг.
+6. Аудит Catalog не выявил других подключённых корневых CRUD-сущностей без concurrency.
+   `HotelRoomCombination` содержит незавершённый Application-контур без DbSet,
+   Infrastructure-реализации и HTTP API; concurrency добавляется при его подключении.
+   `GeoPoint`, `GeoPointClass`, `AccommodationPlacementRuleAgeRange` и
+   `ServiceRouteDefinition` являются вложенными/неподключёнными моделями, а не
+   самостоятельными публичными CRUD-агрегатами.
 
 ## Definition of Done для архитектурно значимого изменения
 

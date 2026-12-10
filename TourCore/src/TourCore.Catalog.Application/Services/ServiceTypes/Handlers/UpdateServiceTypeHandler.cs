@@ -39,6 +39,8 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
             var entity = await _serviceTypeRepository.GetByIdAsync(command.Id, cancellationToken);
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound);
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.ServiceTypeRevisionConflict, ErrorCode.ServiceTypeRevisionConflict);
 
             if (!string.IsNullOrWhiteSpace(command.Code))
             {

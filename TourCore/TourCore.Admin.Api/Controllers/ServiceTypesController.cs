@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceTypes.Commands;
@@ -94,13 +95,12 @@ namespace TourCore.Admin.Api.Controllers.Services
         /// - isDuration — имеет ли услуга продолжительность;
         /// - isRoute — является ли услуга маршрутной.
         /// </remarks>
-        /// <param name="command">Данные нового типа услуги.</param>
+        /// <param name="request">Данные нового типа услуги.</param>
         /// <returns>Созданный тип услуги.</returns>
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateServiceTypeCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateServiceTypeRequest request)
         {
-            if (command == null) throw new ValidationException(new[] { "Тело запроса не передано." });
-            return Ok(await _createHandler.Handle(command, CancellationToken.None));
+            return Ok(await _createHandler.Handle(request.ToCommand(), CancellationToken.None));
         }
 
         /// <summary>Обновить тип услуги.</summary>
@@ -110,14 +110,12 @@ namespace TourCore.Admin.Api.Controllers.Services
         /// Ограничения полей совпадают с методом создания, а code должен оставаться уникальным.
         /// </remarks>
         /// <param name="id">Идентификатор изменяемого типа услуги.</param>
-        /// <param name="command">Новые данные типа услуги.</param>
+        /// <param name="request">Новые данные типа услуги.</param>
         /// <returns>Обновленный тип услуги.</returns>
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateServiceTypeCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateServiceTypeRequest request)
         {
-            if (command == null) throw new ValidationException(new[] { "Тело запроса не передано." });
-            command.Id = id;
-            return Ok(await _updateHandler.Handle(command, CancellationToken.None));
+            return Ok(await _updateHandler.Handle(request.ToCommand(id), CancellationToken.None));
         }
 
         /// <summary>Удалить тип услуги.</summary>

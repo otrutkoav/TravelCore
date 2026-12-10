@@ -25,6 +25,8 @@ namespace TourCore.Application.Services.ServiceTypes.Validators
 
             if (command.Id <= 0)
                 errors.Add("Id must be greater than 0.");
+            if (command.ExpectedRevision <= 0)
+                errors.Add("Revision must be greater than 0.");
 
             if (string.IsNullOrWhiteSpace(command.Name))
                 errors.Add("Name is required.");

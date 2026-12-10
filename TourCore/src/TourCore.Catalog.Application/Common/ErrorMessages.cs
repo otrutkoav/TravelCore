@@ -178,6 +178,7 @@
         public const string TrainScheduleRevisionConflict = "Расписание железнодорожного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
         public const string ServiceTypeNotFound = "Тип услуги не найден.";
+        public const string ServiceTypeRevisionConflict = "Тип услуги уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string ServiceTypeCodeExists = "Тип услуги с таким кодом уже существует.";
 
     }

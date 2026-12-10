@@ -8,6 +8,7 @@ using TourCore.Domain.Transfers.Entities;
 using TourCore.Domain.Transportation.Entities;
 using TourCore.Domain.Seating.Entities;
 using TourCore.Domain.Finance.Entities;
+using TourCore.Domain.Services.Entities;
 using TourCore.Domain.Tours;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Geography.Entities;
@@ -84,6 +85,8 @@ public sealed class UnitOfWork : IUnitOfWork
                 throw new ConflictException("Валюта уже изменена другим пользователем. Обновите данные и повторите попытку.", "rate_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is RealCourse))
                 throw new ConflictException("Курс валют уже изменён другим пользователем. Обновите данные и повторите попытку.", "real_course_revision_conflict");
+            if (exception.Entries.Any(entry => entry.Entity is ServiceType))
+                throw new ConflictException("Тип услуги уже изменён другим пользователем. Обновите данные и повторите попытку.", "service_type_revision_conflict");
             if (exception.Entries.Any(entry => entry.Entity is Country))
                 throw new ConflictException(
                     "Страна уже изменена другим пользователем. Обновите данные и повторите попытку.",

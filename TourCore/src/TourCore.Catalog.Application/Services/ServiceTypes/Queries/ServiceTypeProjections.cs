@@ -11,6 +11,7 @@ namespace TourCore.Application.Services.ServiceTypes.Queries
             x => new ServiceTypeListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 NameEn = x.NameEn,
                 Code = x.Code,

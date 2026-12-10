@@ -10,6 +10,7 @@ namespace TourCore.Domain.Services.Entities
     /// </summary>
     public class ServiceType : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
         public string Code { get; protected set; }
@@ -34,6 +35,7 @@ namespace TourCore.Domain.Services.Entities
             SetIsDuration(isDuration);
             SetIsRoute(isRoute);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -52,6 +54,7 @@ namespace TourCore.Domain.Services.Entities
             SetIsRoute(isRoute);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string value)
