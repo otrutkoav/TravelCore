@@ -282,6 +282,32 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateCharterSeasonRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Bus_http_inputs_are_contract_types()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var controllerNames = new[]
+        {
+            "BusTransfersController.cs",
+            "BusTransferPointsController.cs",
+            "BusSchedulesController.cs"
+        };
+        var source = string.Join(
+            '\n',
+            controllerNames.Select(name => File.ReadAllText(Path.Combine(controllerDirectory, name))));
+
+        Assert.IsFalse(source.Contains("[FromBody] CreateBusTransferCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateBusTransferPointCommand", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("[FromBody] UpdateBusScheduleCommand", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateBusTransferRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateBusTransferPointRequest", StringComparison.Ordinal));
+        Assert.IsTrue(source.Contains("[FromBody] UpdateBusScheduleRequest", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

@@ -10,6 +10,7 @@ namespace TourCore.Domain.Bus.Entities
     /// </summary>
     public class BusTransferPoint : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public int BusTransferId { get; protected set; }
         public virtual BusTransfer BusTransfer { get; protected set; }
 
@@ -57,6 +58,7 @@ namespace TourCore.Domain.Bus.Entities
             SetDayFrom(dayFrom);
             SetDayTo(dayTo);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -83,6 +85,7 @@ namespace TourCore.Domain.Bus.Entities
             SetDayTo(dayTo);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetBusTransferId(int value)

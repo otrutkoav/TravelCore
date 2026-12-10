@@ -62,6 +62,7 @@ namespace TourCore.Application.Bus.BusSchedules.Handlers
                 .Select(x => new BusScheduleListItemDto
                 {
                     Id = x.Id,
+                    Revision = x.Revision,
                     BusTransferId = x.BusTransferId,
                     DateFrom = x.DateFrom,
                     DateTo = x.DateTo,

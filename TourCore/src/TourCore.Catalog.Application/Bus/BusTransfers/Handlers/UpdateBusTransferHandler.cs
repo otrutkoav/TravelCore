@@ -48,6 +48,9 @@ namespace TourCore.Application.Bus.BusTransfers.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.BusTransferNotFound, ErrorCode.BusTransferNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.BusTransferRevisionConflict, ErrorCode.BusTransferRevisionConflict);
+
             var countryFrom = await _countryRepository.GetByIdAsync(command.CountryFromId, cancellationToken);
             if (countryFrom == null)
                 throw new NotFoundException(ErrorMessages.DepartureCountryNotFound, ErrorCode.DepartureCountryNotFound);

@@ -158,6 +158,11 @@
         public const string AccommodationPlacementRuleAgeRangeNotFound = "Возрастной диапазон правила размещения не найден.";
         public const string AccommodationPlacementRuleRevisionConflict = "Правило размещения уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
+        // Автобусный транспорт
+        public const string BusTransferRevisionConflict = "Автобусный переезд уже изменён другим пользователем. Обновите данные и повторите попытку.";
+        public const string BusTransferPointRevisionConflict = "Точка автобусного переезда уже изменена другим пользователем. Обновите данные и повторите попытку.";
+        public const string BusScheduleRevisionConflict = "Расписание автобусного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.";
+
         // Тип услуги
         public const string ServiceTypeNotFound = "Тип услуги не найден.";
         public const string ServiceTypeCodeExists = "Тип услуги с таким кодом уже существует.";

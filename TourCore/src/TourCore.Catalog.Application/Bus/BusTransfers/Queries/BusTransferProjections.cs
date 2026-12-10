@@ -11,6 +11,7 @@ namespace TourCore.Application.Bus.BusTransfers.Queries
             x => new BusTransferListItemDto
             {
                 Id = x.Id,
+                Revision = x.Revision,
                 Name = x.Name,
                 CountryFromId = x.CountryFromId,
                 CityFromId = x.CityFromId,

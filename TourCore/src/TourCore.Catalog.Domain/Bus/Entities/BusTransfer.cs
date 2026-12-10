@@ -11,6 +11,7 @@ namespace TourCore.Domain.Bus.Entities
     /// </summary>
     public class BusTransfer : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
 
         public int CountryFromId { get; protected set; }
@@ -43,6 +44,7 @@ namespace TourCore.Domain.Bus.Entities
             SetCountryToId(countryToId);
             SetCityToId(cityToId);
 
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -61,6 +63,7 @@ namespace TourCore.Domain.Bus.Entities
             SetCityToId(cityToId);
 
             SetUpdated(updatedAt);
+            Revision = checked(Revision + 1);
         }
 
         private void SetName(string value)

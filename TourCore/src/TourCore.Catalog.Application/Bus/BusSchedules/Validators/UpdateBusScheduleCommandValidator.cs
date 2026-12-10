@@ -29,6 +29,9 @@ namespace TourCore.Application.Bus.BusSchedules.Validators
             if (command.Id <= 0)
                 AddError(errors, "Id", ErrorCode.GreaterThanZero);
 
+            if (command.ExpectedRevision <= 0)
+                AddError(errors, "Revision", ErrorCode.GreaterThanZero);
+
             if (command.BusTransferId <= 0)
                 AddError(errors, "BusTransferId", ErrorCode.GreaterThanZero);
 

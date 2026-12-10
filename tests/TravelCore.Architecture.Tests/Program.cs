@@ -26,7 +26,9 @@ var checks = new (string Name, Action Run)[]
     (nameof(tests.Geography_http_inputs_are_contract_types),
         tests.Geography_http_inputs_are_contract_types),
     (nameof(tests.Aviation_http_inputs_are_contract_types),
-        tests.Aviation_http_inputs_are_contract_types)
+        tests.Aviation_http_inputs_are_contract_types),
+    (nameof(tests.Bus_http_inputs_are_contract_types),
+        tests.Bus_http_inputs_are_contract_types)
 };
 
 var failed = false;

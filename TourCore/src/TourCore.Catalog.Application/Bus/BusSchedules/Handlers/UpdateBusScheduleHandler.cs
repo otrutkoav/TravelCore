@@ -44,6 +44,9 @@ namespace TourCore.Application.Bus.BusSchedules.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.BusScheduleNotFound, ErrorCode.BusScheduleNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.BusScheduleRevisionConflict, ErrorCode.BusScheduleRevisionConflict);
+
             var busTransfer = await _busTransferRepository.GetByIdAsync(command.BusTransferId, cancellationToken);
             if (busTransfer == null)
                 throw new NotFoundException(ErrorMessages.BusTransferNotFound, ErrorCode.BusTransferNotFound);

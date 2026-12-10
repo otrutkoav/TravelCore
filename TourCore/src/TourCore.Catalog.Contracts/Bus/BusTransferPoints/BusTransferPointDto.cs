@@ -6,6 +6,8 @@ namespace TourCore.Contracts.Bus.BusTransferPoints
     {
         public int Id { get; set; }
 
+        public long Revision { get; set; }
+
         public int BusTransferId { get; set; }
 
         public int CountryFromId { get; set; }

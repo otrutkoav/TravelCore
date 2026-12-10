@@ -169,6 +169,11 @@
         public const string AccommodationPlacementRuleAgeRangeNotFound = "accommodation_placement_rule_age_range_not_found";
         public const string AccommodationPlacementRuleRevisionConflict = "accommodation_placement_rule_revision_conflict";
 
+        // Bus
+        public const string BusTransferRevisionConflict = "bus_transfer_revision_conflict";
+        public const string BusTransferPointRevisionConflict = "bus_transfer_point_revision_conflict";
+        public const string BusScheduleRevisionConflict = "bus_schedule_revision_conflict";
+
         // ServiceType
         public const string ServiceTypeNotFound = "service_type_not_found";
         public const string ServiceTypeCodeExists = "service_type_code_exists";

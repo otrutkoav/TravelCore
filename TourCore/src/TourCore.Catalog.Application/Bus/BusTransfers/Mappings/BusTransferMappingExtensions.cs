@@ -10,6 +10,7 @@ namespace TourCore.Application.Bus.BusTransfers.Mappings
             return new BusTransferDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 CountryFromId = entity.CountryFromId,
                 CityFromId = entity.CityFromId,
@@ -23,6 +24,7 @@ namespace TourCore.Application.Bus.BusTransfers.Mappings
             return new BusTransferListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 Name = entity.Name,
                 CountryFromId = entity.CountryFromId,
                 CityFromId = entity.CityFromId,

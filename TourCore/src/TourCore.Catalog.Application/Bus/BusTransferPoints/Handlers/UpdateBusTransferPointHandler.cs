@@ -51,6 +51,9 @@ namespace TourCore.Application.Bus.BusTransferPoints.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.BusTransferPointNotFound, ErrorCode.BusTransferPointNotFound);
 
+            if (entity.Revision != command.ExpectedRevision)
+                throw new ConflictException(ErrorMessages.BusTransferPointRevisionConflict, ErrorCode.BusTransferPointRevisionConflict);
+
             var busTransfer = await _busTransferRepository.GetByIdAsync(command.BusTransferId, cancellationToken);
             if (busTransfer == null)
                 throw new NotFoundException(ErrorMessages.BusTransferNotFound, ErrorCode.BusTransferNotFound);

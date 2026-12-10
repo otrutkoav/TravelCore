@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TourCore.Admin.Api.Controllers;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Bus.BusTransferPoints.Commands;
 using TourCore.Application.Bus.BusTransferPoints.Queries;
@@ -123,17 +124,14 @@ namespace TourCore.Admin.Api.Controllers.Bus
         ///
         /// Не создает отдельное расписание или конкретную дату поездки.
         /// </remarks>
-        /// <param name="command">Данные новой точки автобусного переезда.</param>
+        /// <param name="request">Данные новой точки автобусного переезда.</param>
         /// <returns>Созданная точка автобусного переезда.</returns>
         [HttpPost]
         [Route("")]
-        public async Task<IActionResult> Create([FromBody] CreateBusTransferPointCommand command)
+        public async Task<IActionResult> Create([FromBody] CreateBusTransferPointRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
             var result = await _createHandler.Handle(
-                command,
+                request.ToCommand(),
                 CancellationToken.None);
 
             return Ok(result);
@@ -149,19 +147,14 @@ namespace TourCore.Admin.Api.Controllers.Bus
         /// время отправления/прибытия и относительные дни.
         /// </remarks>
         /// <param name="id">Идентификатор точки автобусного переезда.</param>
-        /// <param name="command">Новые данные точки автобусного переезда.</param>
+        /// <param name="request">Новые данные точки автобусного переезда.</param>
         /// <returns>Обновленная точка автобусного переезда.</returns>
         [HttpPut]
         [Route("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateBusTransferPointCommand command)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateBusTransferPointRequest request)
         {
-            if (command == null)
-                throw new ValidationException(new[] { "Тело запроса не передано." });
-
-            command.Id = id;
-
             var result = await _updateHandler.Handle(
-                command,
+                request.ToCommand(id),
                 CancellationToken.None);
 
             return Ok(result);

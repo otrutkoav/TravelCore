@@ -352,6 +352,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<short?>("DaysOnRoad")
                         .HasColumnType("smallint");
 
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<DateTime?>("TimeFrom")
                         .HasColumnType("timestamp with time zone");
 
@@ -395,6 +401,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -443,6 +455,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
                     b.Property<short?>("DayTo")
                         .HasColumnType("smallint");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<DateTime?>("TimeFrom")
                         .HasColumnType("timestamp with time zone");

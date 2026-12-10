@@ -10,6 +10,7 @@ namespace TourCore.Application.Bus.BusSchedules.Mappings
             return new BusScheduleDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 BusTransferId = entity.BusTransferId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,
@@ -25,6 +26,7 @@ namespace TourCore.Application.Bus.BusSchedules.Mappings
             return new BusScheduleListItemDto
             {
                 Id = entity.Id,
+                Revision = entity.Revision,
                 BusTransferId = entity.BusTransferId,
                 DateFrom = entity.DateFrom,
                 DateTo = entity.DateTo,
