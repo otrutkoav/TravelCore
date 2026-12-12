@@ -45,7 +45,7 @@ public class TourHotelsController : ControllerBase
     public async Task<IActionResult> Get(int tourId, int serviceId)
     {
         return Ok(
-            await _get.Handle(new GetTourHotelsQuery(tourId, serviceId), CancellationToken.None)
+            await _get.Handle(new GetTourHotelsQuery(tourId, serviceId), HttpContext.RequestAborted)
         );
     }
 
@@ -71,7 +71,7 @@ public class TourHotelsController : ControllerBase
     {
         var command = request.ToCommand(tourId, serviceId);
 
-        var result = await _replace.Handle(command, CancellationToken.None);
+        var result = await _replace.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }

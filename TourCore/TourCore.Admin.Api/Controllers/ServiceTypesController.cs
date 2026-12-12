@@ -68,7 +68,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         [HttpGet]
         public async Task<IActionResult> Get([FromQuery] GetServiceTypesQuery query)
         {
-            return Ok(await _listHandler.Handle(query ?? new GetServiceTypesQuery(), CancellationToken.None));
+            return Ok(await _listHandler.Handle(query ?? new GetServiceTypesQuery(), HttpContext.RequestAborted));
         }
 
         /// <summary>Получить тип услуги по идентификатору.</summary>
@@ -81,7 +81,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
-            return Ok(await _getByIdHandler.Handle(new GetServiceTypeByIdQuery(id), CancellationToken.None));
+            return Ok(await _getByIdHandler.Handle(new GetServiceTypeByIdQuery(id), HttpContext.RequestAborted));
         }
 
         /// <summary>Создать тип услуги.</summary>
@@ -100,7 +100,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateServiceTypeRequest request)
         {
-            return Ok(await _createHandler.Handle(request.ToCommand(), CancellationToken.None));
+            return Ok(await _createHandler.Handle(request.ToCommand(), HttpContext.RequestAborted));
         }
 
         /// <summary>Обновить тип услуги.</summary>
@@ -115,7 +115,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateServiceTypeRequest request)
         {
-            return Ok(await _updateHandler.Handle(request.ToCommand(id), CancellationToken.None));
+            return Ok(await _updateHandler.Handle(request.ToCommand(id), HttpContext.RequestAborted));
         }
 
         /// <summary>Удалить тип услуги.</summary>
@@ -129,7 +129,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _deleteHandler.Handle(new DeleteServiceTypeCommand(id), CancellationToken.None);
+            await _deleteHandler.Handle(new DeleteServiceTypeCommand(id), HttpContext.RequestAborted);
             return NoContent();
         }
     }

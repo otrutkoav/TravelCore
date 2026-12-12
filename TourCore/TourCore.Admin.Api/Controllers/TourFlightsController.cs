@@ -42,7 +42,7 @@ public class TourFlightsController : ControllerBase
     public async Task<IActionResult> Get(int tourId, int serviceId)
     {
         var query = new GetTourFlightsQuery(tourId, serviceId);
-        return Ok(await _get.Handle(query, CancellationToken.None));
+        return Ok(await _get.Handle(query, HttpContext.RequestAborted));
     }
 
     /// <summary>Полностью заменить авиационные настройки услуги.</summary>
@@ -61,7 +61,7 @@ public class TourFlightsController : ControllerBase
     {
         var command = request.ToCommand(tourId, serviceId);
 
-        var result = await _replace.Handle(command, CancellationToken.None);
+        var result = await _replace.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }

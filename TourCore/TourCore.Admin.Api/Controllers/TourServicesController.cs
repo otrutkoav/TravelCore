@@ -51,7 +51,7 @@ public class TourServicesController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyCollection<TourServiceDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(int tourId)
     {
-        return Ok(await _list.Handle(new GetTourServicesQuery(tourId), CancellationToken.None));
+        return Ok(await _list.Handle(new GetTourServicesQuery(tourId), HttpContext.RequestAborted));
     }
 
     /// <summary>Получить услугу тура по идентификатору.</summary>
@@ -62,7 +62,7 @@ public class TourServicesController : ControllerBase
     public async Task<IActionResult> GetById(int tourId, int id)
     {
         return Ok(
-            await _get.Handle(new GetTourServiceByIdQuery(tourId, id), CancellationToken.None)
+            await _get.Handle(new GetTourServiceByIdQuery(tourId, id), HttpContext.RequestAborted)
         );
     }
 
@@ -82,7 +82,7 @@ public class TourServicesController : ControllerBase
     public async Task<IActionResult> Create(int tourId, [FromBody] CreateTourServiceRequest request)
     {
         var command = request.ToCommand(tourId);
-        var result = await _create.Handle(command, CancellationToken.None);
+        var result = await _create.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }
@@ -99,7 +99,7 @@ public class TourServicesController : ControllerBase
     )
     {
         var command = request.ToCommand(tourId, id);
-        var result = await _update.Handle(command, CancellationToken.None);
+        var result = await _update.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }
@@ -125,7 +125,7 @@ public class TourServicesController : ControllerBase
     {
         await _delete.Handle(
             new DeleteTourServiceCommand(tourId, id, expectedTourRevision),
-            CancellationToken.None
+            HttpContext.RequestAborted
         );
         this.SetNextTourRevision(expectedTourRevision);
         return NoContent();
@@ -142,7 +142,7 @@ public class TourServicesController : ControllerBase
     )
     {
         var command = request.ToCommand(tourId);
-        var result = await _reorder.Handle(command, CancellationToken.None);
+        var result = await _reorder.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }

@@ -46,7 +46,7 @@ public class TourBusTransfersController : ControllerBase
         return Ok(
             await _get.Handle(
                 new GetTourBusTransferQuery(tourId, serviceId),
-                CancellationToken.None
+                HttpContext.RequestAborted
             )
         );
     }
@@ -71,7 +71,7 @@ public class TourBusTransfersController : ControllerBase
     )
     {
         var command = request.ToCommand(tourId, serviceId);
-        var result = await _replace.Handle(command, CancellationToken.None);
+        var result = await _replace.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }

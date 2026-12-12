@@ -47,7 +47,7 @@ public class TourRailwayTransfersController : ControllerBase
         Ok(
             await _get.Handle(
                 new GetTourRailwayTransferQuery(tourId, serviceId),
-                CancellationToken.None
+                HttpContext.RequestAborted
             )
         );
 
@@ -70,7 +70,7 @@ public class TourRailwayTransfersController : ControllerBase
     )
     {
         var command = request.ToCommand(tourId, serviceId);
-        var result = await _replace.Handle(command, CancellationToken.None);
+        var result = await _replace.Handle(command, HttpContext.RequestAborted);
         this.SetNextTourRevision(command.ExpectedTourRevision);
         return Ok(result);
     }

@@ -92,6 +92,24 @@ public sealed class WorkspaceArchitectureTests
     }
 
     [TestMethod]
+    public void Admin_controllers_propagate_request_cancellation()
+    {
+        var controllerDirectory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Admin.Api",
+            "Controllers");
+        var violations = SourceFiles(controllerDirectory)
+            .Where(path => File.ReadAllText(path).Contains(
+                "CancellationToken.None",
+                StringComparison.Ordinal))
+            .Select(Relative)
+            .ToArray();
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations);
+    }
+
+    [TestMethod]
     public void Dangerous_certificate_validator_remains_development_guarded()
     {
         var path = Path.Combine(

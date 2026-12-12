@@ -94,7 +94,7 @@ namespace TourCore.Admin.Api.Controllers.Railway
         {
             var result = await _getListHandler.Handle(
                 query ?? new GetTrainSchedulesQuery(),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -114,7 +114,7 @@ namespace TourCore.Admin.Api.Controllers.Railway
         {
             var result = await _getByIdHandler.Handle(
                 new GetTrainScheduleByIdQuery(id),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -141,7 +141,7 @@ namespace TourCore.Admin.Api.Controllers.Railway
         {
             var result = await _createHandler.Handle(
                 request.ToCommand(),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -164,7 +164,7 @@ namespace TourCore.Admin.Api.Controllers.Railway
         {
             var result = await _updateHandler.Handle(
                 request.ToCommand(id),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }

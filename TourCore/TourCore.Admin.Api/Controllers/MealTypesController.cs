@@ -78,7 +78,7 @@ namespace TourCore.Admin.Api.Controllers
         {
             var result = await _getListHandler.Handle(
                 query ?? new GetMealTypesQuery(),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -98,7 +98,7 @@ namespace TourCore.Admin.Api.Controllers
         {
             var result = await _getByIdHandler.Handle(
                 new GetMealTypeByIdQuery(id),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -119,7 +119,7 @@ namespace TourCore.Admin.Api.Controllers
         {
             var result = await _createHandler.Handle(
                 request.ToCommand(),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }
@@ -142,7 +142,7 @@ namespace TourCore.Admin.Api.Controllers
         {
             var result = await _updateHandler.Handle(
                 request.ToCommand(id),
-                CancellationToken.None);
+                HttpContext.RequestAborted);
 
             return Ok(result);
         }

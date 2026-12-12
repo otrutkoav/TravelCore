@@ -13,6 +13,8 @@ var checks = new (string Name, Action Run)[]
         tests.Production_configuration_does_not_contain_secrets_or_tls_bypass),
     (nameof(tests.Controllers_do_not_import_domain_entities),
         tests.Controllers_do_not_import_domain_entities),
+    (nameof(tests.Admin_controllers_propagate_request_cancellation),
+        tests.Admin_controllers_propagate_request_cancellation),
     (nameof(tests.Dangerous_certificate_validator_remains_development_guarded),
         tests.Dangerous_certificate_validator_remains_development_guarded),
     (nameof(tests.Public_search_endpoints_are_rate_limited),
