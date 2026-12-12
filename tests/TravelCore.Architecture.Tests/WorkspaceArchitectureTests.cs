@@ -420,6 +420,27 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsTrue(source.Contains("[FromBody] UpdateServiceTypeRequest", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void Service_type_validators_use_typed_field_errors()
+    {
+        var directory = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "src",
+            "TourCore.Catalog.Application",
+            "Services",
+            "ServiceTypes",
+            "Validators");
+        var source = string.Join('\n', SourceFiles(directory).Select(File.ReadAllText));
+
+        Assert.IsTrue(source.Contains(
+            "IReadOnlyDictionary<string, string[]>",
+            StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("IReadOnlyCollection<string>", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("is required.", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("characters or less.", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)

@@ -1,34 +1,65 @@
-﻿using System.Collections.Generic;
+using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceTypes.Commands;
 
-namespace TourCore.Application.Services.ServiceTypes.Validators
+namespace TourCore.Application.Services.ServiceTypes.Validators;
+
+public sealed class CreateServiceTypeCommandValidator
 {
-    public class CreateServiceTypeCommandValidator
+    public void ValidateAndThrow(CreateServiceTypeCommand command)
     {
-        public void ValidateAndThrow(CreateServiceTypeCommand command)
-        {
-            var errors = Validate(command);
-            if (errors.Count > 0)
-                throw new ValidationException(errors);
-        }
-
-        public IReadOnlyCollection<string> Validate(CreateServiceTypeCommand command)
-        {
-            var errors = new List<string>();
-
-            if (string.IsNullOrWhiteSpace(command.Name))
-                errors.Add("Name is required.");
-            else if (command.Name.Trim().Length > 50)
-                errors.Add("Name must be 50 characters or less.");
-
-            if (!string.IsNullOrWhiteSpace(command.NameEn) && command.NameEn.Trim().Length > 50)
-                errors.Add("NameEn must be 50 characters or less.");
-
-            if (!string.IsNullOrWhiteSpace(command.Code) && command.Code.Trim().Length > 10)
-                errors.Add("Code must be 10 characters or less.");
-
-            return errors;
-        }
+        var errors = Validate(command);
+        if (errors.Count > 0)
+            throw new ValidationException(errors);
     }
+
+    public IReadOnlyDictionary<string, string[]> Validate(CreateServiceTypeCommand command)
+    {
+        var errors = new Dictionary<string, List<string>>();
+
+        if (command is null)
+        {
+            AddError(errors, "General", ErrorCode.Required);
+            return ToResult(errors);
+        }
+
+        ValidateFields(command.Name, command.NameEn, command.Code, errors);
+        return ToResult(errors);
+    }
+
+    internal static void ValidateFields(
+        string name,
+        string nameEn,
+        string code,
+        IDictionary<string, List<string>> errors)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            AddError(errors, "Name", ErrorCode.Required);
+        else if (name.Trim().Length > 50)
+            AddError(errors, "Name", ErrorCode.MaxLength);
+
+        if (!string.IsNullOrWhiteSpace(nameEn) && nameEn.Trim().Length > 50)
+            AddError(errors, "NameEn", ErrorCode.MaxLength);
+
+        if (!string.IsNullOrWhiteSpace(code) && code.Trim().Length > 10)
+            AddError(errors, "Code", ErrorCode.MaxLength);
+    }
+
+    internal static void AddError(
+        IDictionary<string, List<string>> errors,
+        string field,
+        string code)
+    {
+        if (!errors.TryGetValue(field, out var fieldErrors))
+        {
+            fieldErrors = [];
+            errors[field] = fieldErrors;
+        }
+
+        fieldErrors.Add(code);
+    }
+
+    internal static IReadOnlyDictionary<string, string[]> ToResult(
+        IDictionary<string, List<string>> errors) =>
+        errors.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
 }

@@ -1,45 +1,44 @@
-﻿using System.Collections.Generic;
+using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceTypes.Commands;
 
-namespace TourCore.Application.Services.ServiceTypes.Validators
+namespace TourCore.Application.Services.ServiceTypes.Validators;
+
+public sealed class UpdateServiceTypeCommandValidator
 {
-    public class UpdateServiceTypeCommandValidator
+    public void ValidateAndThrow(UpdateServiceTypeCommand command)
     {
-        public void ValidateAndThrow(UpdateServiceTypeCommand command)
+        var errors = Validate(command);
+        if (errors.Count > 0)
+            throw new ValidationException(errors);
+    }
+
+    public IReadOnlyDictionary<string, string[]> Validate(UpdateServiceTypeCommand command)
+    {
+        var errors = new Dictionary<string, List<string>>();
+
+        if (command is null)
         {
-            var errors = Validate(command);
-            if (errors.Count > 0)
-                throw new ValidationException(errors);
+            CreateServiceTypeCommandValidator.AddError(errors, "General", ErrorCode.Required);
+            return CreateServiceTypeCommandValidator.ToResult(errors);
         }
 
-        public IReadOnlyCollection<string> Validate(UpdateServiceTypeCommand command)
+        if (command.Id <= 0)
+            CreateServiceTypeCommandValidator.AddError(errors, "Id", ErrorCode.GreaterThanZero);
+
+        if (command.ExpectedRevision <= 0)
         {
-            var errors = new List<string>();
-
-            if (command == null)
-            {
-                errors.Add("Command is required.");
-                return errors;
-            }
-
-            if (command.Id <= 0)
-                errors.Add("Id must be greater than 0.");
-            if (command.ExpectedRevision <= 0)
-                errors.Add("Revision must be greater than 0.");
-
-            if (string.IsNullOrWhiteSpace(command.Name))
-                errors.Add("Name is required.");
-            else if (command.Name.Trim().Length > 50)
-                errors.Add("Name must be 50 characters or less.");
-
-            if (!string.IsNullOrWhiteSpace(command.NameEn) && command.NameEn.Trim().Length > 50)
-                errors.Add("NameEn must be 50 characters or less.");
-
-            if (!string.IsNullOrWhiteSpace(command.Code) && command.Code.Trim().Length > 10)
-                errors.Add("Code must be 10 characters or less.");
-
-            return errors;
+            CreateServiceTypeCommandValidator.AddError(
+                errors,
+                "Revision",
+                ErrorCode.GreaterThanZero);
         }
+
+        CreateServiceTypeCommandValidator.ValidateFields(
+            command.Name,
+            command.NameEn,
+            command.Code,
+            errors);
+        return CreateServiceTypeCommandValidator.ToResult(errors);
     }
 }

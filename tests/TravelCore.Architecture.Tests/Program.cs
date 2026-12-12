@@ -42,7 +42,9 @@ var checks = new (string Name, Action Run)[]
     (nameof(tests.Finance_http_inputs_are_contract_types),
         tests.Finance_http_inputs_are_contract_types),
     (nameof(tests.Service_type_http_inputs_are_contract_types),
-        tests.Service_type_http_inputs_are_contract_types)
+        tests.Service_type_http_inputs_are_contract_types),
+    (nameof(tests.Service_type_validators_use_typed_field_errors),
+        tests.Service_type_validators_use_typed_field_errors)
 };
 
 var failed = false;
