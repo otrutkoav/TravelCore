@@ -36,7 +36,7 @@ public sealed class CountryTests
     [TestMethod]
     public void Constructor_rejects_invalid_iso2_code()
     {
-        var exception = Assert.ThrowsException<DomainException>(() =>
+        var exception = Assert.ThrowsExactly<DomainException>(() =>
             new Country("Россия", "Russia", "RU", "RUS", "RUS", 0, CreatedAt));
 
         StringAssert.Contains(exception.Message, "ISO2");

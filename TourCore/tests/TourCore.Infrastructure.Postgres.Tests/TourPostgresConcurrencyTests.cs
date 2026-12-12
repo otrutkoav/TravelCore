@@ -58,7 +58,7 @@ public sealed class TourPostgresConcurrencyTests
                 .SaveChangesAsync(CancellationToken.None);
 
             staleTour.IncrementRevision();
-            var exception = await Assert.ThrowsExceptionAsync<ConflictException>(() =>
+            var exception = await Assert.ThrowsExactlyAsync<ConflictException>(() =>
                 new UnitOfWork(second, new ConcurrencyConflictRegistry())
                     .SaveChangesAsync(CancellationToken.None));
 

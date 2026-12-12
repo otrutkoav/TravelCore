@@ -41,7 +41,7 @@ public sealed class ContractCompatibilityTests
     public void V1_core_response_shapes_remain_compatible()
     {
         AssertShape<CountryDto>(
-            "CitizenshipName:String,CitizenshipNameEn:String,Code:String,DigitalCode:String,Id:Int32,IsoCode2:String,IsoCode3:String,Name:String,NameEn:String,SortOrder:Int32");
+            "CitizenshipName:String,CitizenshipNameEn:String,Code:String,DigitalCode:String,Id:Int32,IsoCode2:String,IsoCode3:String,Name:String,NameEn:String,Revision:Int64,SortOrder:Int32");
         AssertShape<TourDto>(
             "AvailableDateFrom:Nullable`1,AvailableDateTo:Nullable`1,AvailableDates:IReadOnlyCollection`1,BookingConditionsHtml:String,CreatedAt:DateTime,CurrencyId:Int32,DateMode:Int32,DescriptionHtml:String,DescriptionUrl:String,Id:Int32,Name:String,Revision:Int64,Status:Int32,TourTypes:IReadOnlyCollection`1,UpdatedAt:Nullable`1");
     }

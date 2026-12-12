@@ -74,7 +74,7 @@ public sealed class CreateCountryHandlerTests
             new CreateCountryCommandValidator(),
             cacheUpdater.Object);
 
-        var exception = await Assert.ThrowsExceptionAsync<ConflictException>(() =>
+        var exception = await Assert.ThrowsExactlyAsync<ConflictException>(() =>
             handler.Handle(ValidCommand(), CancellationToken.None));
 
         Assert.AreEqual(ErrorCode.CountryCodeExists, exception.Code);

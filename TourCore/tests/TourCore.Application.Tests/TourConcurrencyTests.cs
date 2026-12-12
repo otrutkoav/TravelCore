@@ -13,7 +13,7 @@ public sealed class TourConcurrencyTests
         var command = ValidUpdateCommand();
         command.ExpectedRevision = 0;
 
-        var exception = Assert.ThrowsException<ValidationException>(() =>
+        var exception = Assert.ThrowsExactly<ValidationException>(() =>
             new TourCommandValidator().ValidateAndThrow(command, true));
 
         Assert.IsTrue(

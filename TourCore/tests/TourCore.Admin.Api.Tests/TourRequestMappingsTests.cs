@@ -29,7 +29,7 @@ public sealed class TourRequestMappingsTests
         var command = request.ToCommand(100000001);
 
         Assert.AreEqual(100000001, command.Id);
-        Assert.AreEqual(request.Revision, command.ExpectedRevision);
+        Assert.AreEqual(17L, command.ExpectedRevision);
         Assert.AreEqual(request.Name, command.Name);
         Assert.AreEqual(request.Status, command.Status);
         Assert.AreEqual(request.CurrencyId, command.CurrencyId);

@@ -219,10 +219,14 @@ Workspace-ограничения проверяются при каждой сб
 `Directory.Build.targets`. Полный аудит host/configuration выполняется командой:
 
 ```powershell
-dotnet run --project tests\TravelCore.Architecture.Tests -m:1
+Set-Location TourCore
+dotnet test --project ..\tests\TravelCore.Architecture.Tests\TravelCore.Architecture.Tests.csproj
 ```
 
-Проект также остаётся обычным MSTest-проектом для CI с рабочим `testhost`.
+Тестовые проекты TourCore используют единый `MSTest.Sdk`, версия которого закреплена
+в `TourCore/global.json`, и запускаются через Microsoft Testing Platform. Обычный
+unit/API прогон не требует PostgreSQL; интеграционные тесты помечены категорией
+`PostgreSQL` и требуют `TOURCORE_TEST_POSTGRES` с именем отдельной test-базы.
 
 Минимальный набор зависит от изменения:
 

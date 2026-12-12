@@ -24,7 +24,7 @@ public sealed class CatalogEntityGroupTests
 
         Assert.AreEqual("Y", airClass.Code);
         Assert.AreEqual("Economy", airClass.Name);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new AirClass("Y", "Economy", UtcNow, sortOrder: -1));
     }
 
@@ -35,7 +35,7 @@ public sealed class CatalogEntityGroupTests
 
         Assert.AreEqual("Five stars", category.Name);
         Assert.AreEqual("5S", category.GlobalCode);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new HotelCategory("Invalid", UtcNow, printOrder: -1));
     }
 
@@ -47,7 +47,7 @@ public sealed class CatalogEntityGroupTests
         Assert.AreEqual("Ruble", rate.Name);
         Assert.AreEqual("RUB", rate.IsoCode);
         Assert.IsTrue(rate.IsMain);
-        Assert.ThrowsException<DomainException>(() => new Rate("RUB", " ", UtcNow));
+        Assert.ThrowsExactly<DomainException>(() => new Rate("RUB", " ", UtcNow));
     }
 
     [TestMethod]
@@ -56,7 +56,7 @@ public sealed class CatalogEntityGroupTests
         var transfer = new BusTransfer(" Route ", 1, 2, 3, 4, UtcNow);
 
         Assert.AreEqual("Route", transfer.Name);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new BusTransfer("Route", 1, 0, 3, 4, UtcNow));
     }
 
@@ -66,7 +66,7 @@ public sealed class CatalogEntityGroupTests
         var transfer = new RailwayTransfer(" Train route ", 1, 2, 3, 4, UtcNow);
 
         Assert.AreEqual("Train route", transfer.Name);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new RailwayTransfer("Route", 1, 2, 3, 0, UtcNow));
     }
 
@@ -77,7 +77,7 @@ public sealed class CatalogEntityGroupTests
 
         Assert.AreEqual("Coach", transport.Name);
         Assert.AreEqual((short)50, transport.SeatsCount);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new Transport("Coach", UtcNow, seatsCount: -1));
     }
 
@@ -88,7 +88,7 @@ public sealed class CatalogEntityGroupTests
 
         Assert.AreEqual("Main", plan.Name);
         Assert.AreEqual(40, plan.RowsCount * plan.ColumnsCount);
-        Assert.ThrowsException<DomainException>(() =>
+        Assert.ThrowsExactly<DomainException>(() =>
             new VehiclePlan(1, 0, 4, 1, UtcNow));
     }
 
@@ -110,6 +110,6 @@ public sealed class CatalogEntityGroupTests
         var direction = new TransferDirection(" Airport to hotel ", UtcNow);
 
         Assert.AreEqual("Airport to hotel", direction.Name);
-        Assert.ThrowsException<DomainException>(() => new TransferDirection(" ", UtcNow));
+        Assert.ThrowsExactly<DomainException>(() => new TransferDirection(" ", UtcNow));
     }
 }

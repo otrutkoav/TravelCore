@@ -66,7 +66,7 @@ public sealed class CountryRepositoryTests : PostgresIntegrationTestBase
 
         DbContext.Regions.Add(region);
 
-        await Assert.ThrowsExceptionAsync<DbUpdateException>(() =>
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(() =>
             DbContext.SaveChangesAsync(CancellationToken.None));
     }
 }

@@ -441,6 +441,39 @@ public sealed class WorkspaceArchitectureTests
         Assert.IsFalse(source.Contains("characters or less.", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void TourCore_tests_use_central_mstest_sdk_and_mtp()
+    {
+        var tourCoreRoot = Path.Combine(WorkspaceRoot, "TourCore");
+        var testProjects = Directory.EnumerateFiles(
+                Path.Combine(tourCoreRoot, "tests"),
+                "*.csproj",
+                SearchOption.AllDirectories)
+            .ToArray();
+        var violations = testProjects
+            .Where(path =>
+            {
+                var source = File.ReadAllText(path);
+                return !source.Contains("<Project Sdk=\"MSTest.Sdk\">", StringComparison.Ordinal) ||
+                       source.Contains("Microsoft.NET.Test.Sdk", StringComparison.Ordinal) ||
+                       source.Contains("MSTest.TestAdapter", StringComparison.Ordinal) ||
+                       source.Contains("MSTest.TestFramework", StringComparison.Ordinal);
+            })
+            .Select(Relative)
+            .ToArray();
+        using var globalJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(
+            tourCoreRoot,
+            "global.json")));
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), violations);
+        Assert.AreEqual(
+            "Microsoft.Testing.Platform",
+            globalJson.RootElement.GetProperty("test").GetProperty("runner").GetString());
+        Assert.AreEqual(
+            "4.5.3",
+            globalJson.RootElement.GetProperty("msbuild-sdks").GetProperty("MSTest.Sdk").GetString());
+    }
+
     private static IEnumerable<string> ProductionProjects() =>
         Directory.EnumerateFiles(WorkspaceRoot, "*.csproj", SearchOption.AllDirectories)
             .Where(IsInScope)
