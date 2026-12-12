@@ -25,6 +25,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddDbContext<TourCoreDbContext>((provider, options) => options.UseNpgsql(
             provider.GetRequiredService<IOptions<PostgresOptions>>().Value.TourCoreDb));
+        services.AddSingleton<IConcurrencyConflictRegistry, ConcurrencyConflictRegistry>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IQuerySpecificationExecutor, EfCoreQuerySpecificationExecutor>();
         services.AddScoped<IProductCatalogReferences, ProductCatalogReferences>();

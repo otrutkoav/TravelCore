@@ -110,6 +110,22 @@ public sealed class WorkspaceArchitectureTests
     }
 
     [TestMethod]
+    public void Unit_of_work_delegates_concurrency_conflict_mapping()
+    {
+        var path = Path.Combine(
+            WorkspaceRoot,
+            "TourCore",
+            "TourCore.Infrastructure.Postgres",
+            "Persistence",
+            "UnitOfWork.cs");
+        var source = File.ReadAllText(path);
+
+        Assert.IsTrue(source.Contains("IConcurrencyConflictRegistry", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("entry.Entity is", StringComparison.Ordinal));
+        Assert.IsFalse(source.Contains("typeof(", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void Dangerous_certificate_validator_remains_development_guarded()
     {
         var path = Path.Combine(

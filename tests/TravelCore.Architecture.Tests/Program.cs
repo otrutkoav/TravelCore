@@ -15,6 +15,8 @@ var checks = new (string Name, Action Run)[]
         tests.Controllers_do_not_import_domain_entities),
     (nameof(tests.Admin_controllers_propagate_request_cancellation),
         tests.Admin_controllers_propagate_request_cancellation),
+    (nameof(tests.Unit_of_work_delegates_concurrency_conflict_mapping),
+        tests.Unit_of_work_delegates_concurrency_conflict_mapping),
     (nameof(tests.Dangerous_certificate_validator_remains_development_guarded),
         tests.Dangerous_certificate_validator_remains_development_guarded),
     (nameof(tests.Public_search_endpoints_are_rate_limited),

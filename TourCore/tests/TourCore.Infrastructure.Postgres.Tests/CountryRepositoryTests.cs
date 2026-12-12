@@ -42,7 +42,7 @@ public sealed class CountryRepositoryTests : PostgresIntegrationTestBase
             999,
             DateTime.UtcNow);
         var repository = new CountryRepository(DbContext);
-        var unitOfWork = new UnitOfWork(DbContext);
+        var unitOfWork = new UnitOfWork(DbContext, new ConcurrencyConflictRegistry());
 
         await repository.AddAsync(country, CancellationToken.None);
         await unitOfWork.SaveChangesAsync(CancellationToken.None);

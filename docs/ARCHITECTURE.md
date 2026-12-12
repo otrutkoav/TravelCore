@@ -146,6 +146,11 @@ Authorize -> Bind/validate -> Filter -> Count -> Order -> Stable ThenBy(Id)
 - Финансовые справочники `Rate` и `RealCourse` защищены тем же concurrency-контрактом.
 - `ServiceType` использует публичную `Revision`, раннюю Application-проверку и
   EF Core concurrency token.
+- Поздние EF Core concurrency-конфликты преобразуются в стабильные API-коды через
+  единый типизированный `ConcurrencyConflictRegistry` в PostgreSQL Infrastructure.
+  `UnitOfWork` не содержит проверок конкретных Domain-типов; новая конкурентно
+  редактируемая сущность добавляет одну регистрацию с существующими Application
+  error code/message. Для неизвестного типа сохраняется общий `concurrency_conflict`.
 - State transition оформляется отдельным use case, если имеет аудит или правила.
 
 ## Данные и границы контекстов

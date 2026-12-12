@@ -54,11 +54,13 @@ public sealed class TourPostgresConcurrencyTests
             var staleTour = await second.Tours.SingleAsync(tour => tour.Id == tourId);
 
             firstTour.IncrementRevision();
-            await new UnitOfWork(first).SaveChangesAsync(CancellationToken.None);
+            await new UnitOfWork(first, new ConcurrencyConflictRegistry())
+                .SaveChangesAsync(CancellationToken.None);
 
             staleTour.IncrementRevision();
             var exception = await Assert.ThrowsExceptionAsync<ConflictException>(() =>
-                new UnitOfWork(second).SaveChangesAsync(CancellationToken.None));
+                new UnitOfWork(second, new ConcurrencyConflictRegistry())
+                    .SaveChangesAsync(CancellationToken.None));
 
             Assert.AreEqual("tour_revision_conflict", exception.Code);
         }
