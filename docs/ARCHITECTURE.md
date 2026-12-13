@@ -20,7 +20,7 @@
 |---|---|---|
 | `TourCore.Admin.Api` | Управление Catalog и Product | `TourCoreDbContext`, таблицы Catalog/Product |
 | `TourCorePricing` | Ценовые пакеты, блоки и цены услуг | `PricingDbContext`, таблицы Pricing |
-| `TourCoreIdentity` | Локальная аутентификация и выпуск JWT | Конфигурация; собственной БД пока нет |
+| `TourCoreIdentity` | Пользователи, роли и OAuth 2.0/OIDC | Отдельная `TourCoreIdentityDb` на общем PostgreSQL-инстансе |
 | `TourCoreSearch` | Оркестрация публичного поиска и расчёта предложений | Авторитетных данных не хранит |
 | `TourCore.Admin.UI` | Администрирование Catalog/Product | Не владеет данными |
 | `TourCorePricingUI` | Управление ценами | Не владеет данными |
@@ -29,6 +29,10 @@
 `TourCore` и Pricing физически используют общую PostgreSQL-базу, но логически владеют
 разными таблицами и миграциями. Общая БД не разрешает произвольный доступ к таблицам
 другого контекста.
+
+Identity использует отдельную логическую `TourCoreIdentityDb` и собственную учётную
+запись PostgreSQL. Решение и переход с development issuer зафиксированы в
+[`ADR-002`](architecture/decisions/ADR-002-identity-persistence-and-oidc.md).
 
 ## Направление зависимостей
 
@@ -192,9 +196,11 @@ read model и production cache **не входят в текущий этап а
 ## Identity и безопасность
 
 - Admin и Pricing являются JWT resource servers и авторизуют через policies.
-- Identity в текущем виде — локальный issuer, не production IAM.
-- Production требует внешнего IAM либо отдельного решения для JWKS/rotation,
-  client credentials, revocation и блокировки перебора.
+- Identity использует ASP.NET Core Identity и OpenIddict. EF-модель и миграции
+  находятся в TourCore.Identity.Infrastructure. Регистрация клиентов выполняется явно.
+- Для Admin доступны Authorization Code + PKCE, Client Credentials и отзыв refresh-токенов.
+  До production нужны миграция клиентов, управление учётными записями и ротация ключей.
+  Совместимый JWT issuer работает только в Development.
 - Секреты не находятся в tracked configuration. Development secrets также выносятся
   в user-secrets/environment, если дают реальный доступ к сервису.
 - Login, token и публичные ресурсоёмкие endpoints имеют rate limiting.
@@ -263,8 +269,8 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 1. Pricing напрямую проверяет часть Catalog IDs через SQL общей БД — не расширять.
 2. Search является временной development-реализацией до завершения моделей всех услуг;
    performance/cache/read-model работы отложены и не входят в текущий stabilization scope.
-3. Identity является development issuer — не добавлять production-функции фрагментами
-   без отдельного security design.
+3. Identity мигрирует с development issuer на ASP.NET Core Identity + OpenIddict по
+   ADR-002; до завершения перехода compatibility password flow запрещено расширять.
 4. Не все Pricing lists пагинированы — новые растущие списки создаются только paged.
 5. Optimistic concurrency реализован для тура, отеля, географических, гостиничных,
    авиационных, автобусных, железнодорожных справочников, трансферов, транспорта и

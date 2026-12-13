@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Вход в TourCore</title>
+</head>
+<body>
+    <main>
+        <h1>Вход в TourCore</h1>
+        <form method="post" action="/account/login">
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+            @Html.AntiForgeryToken()
+            <p role="alert">@ViewData["Error"]</p>
+            <p><label>Имя пользователя <input name="username" autocomplete="username" required /></label></p>
+            <p><label>Пароль <input type="password" name="password" autocomplete="current-password" required /></label></p>
+            <button type="submit">Войти</button>
+        </form>
+    </main>
+</body>
+</html>

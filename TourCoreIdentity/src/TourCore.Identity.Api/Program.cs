@@ -1,3 +1,6 @@
+using TourCore.Identity.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Account = TourCore.Identity.Infrastructure.Persistence.IdentityUser;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -5,13 +8,33 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.OpenApi.Models;
 using TourCore.Identity.Api;
 using TourCore.Identity.Api.Controllers;
+using TourCore.Identity.Infrastructure.Persistence;
 using TourCore.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.AddTravelCoreStructuredLogging();
 
-builder.Services.AddIdentityTokenIssuer(builder.Configuration);
+builder.Services.AddIdentityPersistence(builder.Configuration);
+builder.Services.AddTourCoreOpenIddict(
+    builder.Configuration,
+    builder.Environment);
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("IdentityServer:EnablePasswordCompatibilityFlow"))
+{
+    builder.Services.AddIdentityTokenIssuer(builder.Configuration);
+    builder.Services.AddScoped<IPasswordHasher<Account>, DevelopmentPasswordHasher>();
+}
+
+builder.Services.AddScoped<IdentityLogin>();
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+});
+builder.Services.AddAuthorization();
 builder.Services.AddOptions<LoginRateLimitOptions>()
     .Bind(builder.Configuration.GetSection(LoginRateLimitOptions.SectionName))
     .ValidateDataAnnotations()
@@ -53,7 +76,7 @@ builder.Services.AddRateLimiter(options =>
         });
     });
 });
-builder.Services.AddControllers();
+builder.Services.AddControllersWithViews();
 builder.Services.AddTravelCoreModelValidation((context, errors) =>
 {
     if (context.Request.Path.Equals("/connect/token"))
@@ -72,7 +95,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "TourCore Identity API",
         Version = "v1",
-        Description = "Local identity provider for TourCore development and the first vertical slice."
+        Description = "TourCore Identity"
     });
 });
 builder.Services.AddHealthChecks()
@@ -86,10 +109,19 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .AllowAnyMethod()));
 
 var app = builder.Build();
+if (args.Contains("--bootstrap", StringComparer.Ordinal))
+{
+    await IdentityBootstrap.RunAsync(app);
+    return;
+}
+
 app.UseTravelCoreRequestLogging();
 app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

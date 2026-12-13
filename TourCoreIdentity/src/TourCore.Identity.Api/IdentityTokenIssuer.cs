@@ -16,10 +16,6 @@ public static class IdentityRegistration
             .Bind(configuration.GetSection(JwtIssuerOptions.SectionName))
             .Validate(IdentityOptionsValidation.ValidateJwt, IdentityOptionsValidation.JwtError)
             .ValidateOnStart();
-        services.AddOptions<LocalIdentityOptions>()
-            .Bind(configuration.GetSection(LocalIdentityOptions.SectionName))
-            .Validate(IdentityOptionsValidation.ValidateUser, IdentityOptionsValidation.UserError)
-            .ValidateOnStart();
         services.AddSingleton<IPasswordVerifier, Pbkdf2PasswordVerifier>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         return services;
@@ -30,7 +26,6 @@ public static class IdentityRegistration
 internal static class IdentityOptionsValidation
 {
     public const string JwtError = "Authentication:Jwt requires issuer, audience, a signing key of at least 32 characters, and an access token lifetime from 1 to 1440 minutes.";
-    public const string UserError = "Identity:LocalUser requires username, password or password hash, and at least one non-empty role.";
 
     public static bool ValidateJwt(JwtIssuerOptions options) =>
         !string.IsNullOrWhiteSpace(options.Issuer) &&
@@ -42,32 +37,45 @@ internal static class IdentityOptionsValidation
 
     public static bool ValidateUser(LocalIdentityOptions options) =>
         !string.IsNullOrWhiteSpace(options.Username) &&
-        (!string.IsNullOrWhiteSpace(options.PasswordHash) ||
-         !string.IsNullOrWhiteSpace(options.Password)) &&
+        !string.IsNullOrWhiteSpace(options.PasswordHash) &&
         options.Roles is { Length: > 0 } &&
         options.Roles.All(role => !string.IsNullOrWhiteSpace(role));
 }
 
-public interface IPasswordVerifier { bool Verify(string password, string encodedHash); }
+public interface IPasswordVerifier
+{
+    bool Verify(string password, string encodedHash);
+}
 
 public sealed class Pbkdf2PasswordVerifier : IPasswordVerifier
 {
     public bool Verify(string password, string encodedHash)
     {
         var parts = encodedHash.Split('$');
-        if (parts.Length != 4 || parts[0] != "pbkdf2-sha256" || !int.TryParse(parts[1], out var iterations) || iterations < 100_000) return false;
+        if (parts.Length != 4 || parts[0] != "pbkdf2-sha256" ||
+            !int.TryParse(parts[1], out var iterations) || iterations is < 100_000 or > 5_000_000)
+            return false;
         try
         {
             var salt = Convert.FromBase64String(parts[2]);
             var expected = Convert.FromBase64String(parts[3]);
+            if (salt.Length < 16 || expected.Length < 32)
+                return false;
+
             var actual = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, expected.Length);
             return CryptographicOperations.FixedTimeEquals(actual, expected);
         }
-        catch (FormatException) { return false; }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }
 
-public interface IAccessTokenIssuer { TokenResponse Issue(string username, IReadOnlyCollection<string> roles); }
+public interface IAccessTokenIssuer
+{
+    TokenResponse Issue(string username, IReadOnlyCollection<string> roles);
+}
 
 public sealed class JwtAccessTokenIssuer(IOptions<JwtIssuerOptions> options) : IAccessTokenIssuer
 {

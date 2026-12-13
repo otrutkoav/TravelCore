@@ -1,72 +1,148 @@
-using System.Security.Cryptography;
-using System.Text;
+using TourCore.Identity.Infrastructure;
+using Microsoft.AspNetCore;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
+using IdentityUser = TourCore.Identity.Infrastructure.Persistence.IdentityUser;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace TourCore.Identity.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
 [EnableRateLimiting("identity-login")]
-public sealed class AuthController(IOptions<LocalIdentityOptions> userOptions, IPasswordVerifier passwordVerifier, IAccessTokenIssuer tokenIssuer, ILogger<AuthController> logger) : ControllerBase
+public sealed class AuthController(
+    IdentityLogin login,
+    UserManager<IdentityUser> users,
+    SignInManager<IdentityUser> signIn) : Controller
 {
-    private readonly LocalIdentityOptions _user = userOptions.Value;
+    private const string Scheme = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme;
+    private const string Stamp = "account_stamp";
 
     [HttpPost("api/v1/auth/login")]
-    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public ActionResult<TokenResponse> Login([FromBody] LoginRequest request) => Authenticate(request.Username, request.Password);
+    public Task<IActionResult> Login([FromBody] LoginRequest request)
+    {
+        return CompatibilityAsync(request.Username, request.Password, false);
+    }
+
+    [HttpGet("connect/authorize")]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> AuthorizeClient()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest()!;
+        if (request.ClientId != "admin-ui" || !request.HasScope("tourcore.admin"))
+            return Forbid(Scheme);
+
+        var user = await signIn.ValidateSecurityStampAsync(User);
+        if (user is not { IsActive: true } || await users.IsLockedOutAsync(user) || request.HasPromptValue(PromptValues.Login))
+        {
+            if (request.HasPromptValue(PromptValues.None))
+                return Forbid(Scheme);
+
+            var query = Request.Query.Where(pair => !pair.Key.Equals("prompt", StringComparison.OrdinalIgnoreCase));
+            ViewData["ReturnUrl"] = "/connect/authorize" + QueryString.Create(query);
+            return View("Login");
+        }
+
+        return SignIn(await CreatePrincipalAsync(user, request.GetScopes()), Scheme);
+    }
+
+    [HttpPost("account/login")]
+    [ValidateAntiForgeryToken]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> Submit([FromForm] string username, [FromForm] string password)
+    {
+        var returnUrl = Request.Form["returnUrl"].ToString();
+        if (!Url.IsLocalUrl(returnUrl) || !returnUrl.StartsWith("/connect/authorize?", StringComparison.Ordinal))
+            return BadRequest(new OAuthError("invalid_request"));
+
+        ViewData["ReturnUrl"] = returnUrl;
+        var user = await login.CheckAsync(username, password);
+        if (user is null)
+        {
+            ViewData["Error"] = "Неверное имя пользователя или пароль.";
+            return View("Login");
+        }
+
+        await signIn.SignInAsync(user, isPersistent: false);
+        return LocalRedirect(returnUrl);
+    }
 
     [HttpPost("connect/token")]
     [Consumes("application/x-www-form-urlencoded")]
-    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public ActionResult<TokenResponse> Token([FromForm] OAuthTokenRequest request)
+    public async Task<IActionResult> Token()
     {
-        if (!string.Equals(request.GrantType, "password", StringComparison.Ordinal)) return BadRequest(new OAuthError("unsupported_grant_type"));
-        return Authenticate(request.Username, request.Password, oauthError: true);
+        var request = HttpContext.GetOpenIddictServerRequest()!;
+        if (request.IsPasswordGrantType())
+            return await CompatibilityAsync(request.Username!, request.Password!, true);
+
+        if (request.IsClientCredentialsGrantType())
+        {
+            if (request.ClientId != "catalog-reader" || !request.HasScope("tourcore.admin"))
+                return Forbid(Scheme);
+
+            return SignIn(Principal(request.ClientId, ["CatalogReader"], request.GetScopes()), Scheme);
+        }
+
+        var ticket = await HttpContext.AuthenticateAsync(Scheme);
+        var subject = ticket.Principal?.GetClaim(Claims.Subject);
+        var user = subject is null ? null : await users.FindByIdAsync(subject);
+        if (ticket.Principal is null || user is not { IsActive: true, SecurityStamp: not null } ||
+            await users.IsLockedOutAsync(user) || user.SecurityStamp != ticket.Principal.GetClaim(Stamp))
+            return Forbid(Scheme);
+
+        var principal = await CreatePrincipalAsync(user, ticket.Principal.GetScopes());
+        principal.SetAuthorizationId(ticket.Principal.GetAuthorizationId());
+        return SignIn(principal, Scheme);
     }
 
-    private ActionResult<TokenResponse> Authenticate(string username, string password, bool oauthError = false)
+    private async Task<ClaimsPrincipal> CreatePrincipalAsync(IdentityUser user, IEnumerable<string> scopes)
     {
-        var supplied = Encoding.UTF8.GetBytes(username ?? string.Empty);
-        var configured = Encoding.UTF8.GetBytes(_user.Username);
-        var usernameMatches = supplied.Length == configured.Length && CryptographicOperations.FixedTimeEquals(supplied, configured);
-        var passwordMatches = string.IsNullOrEmpty(_user.PasswordHash)
-            ? FixedTimeEquals(password ?? string.Empty, _user.Password)
-            : passwordVerifier.Verify(password ?? string.Empty, _user.PasswordHash);
-        if (!usernameMatches || !passwordMatches)
+        var roles = await users.GetRolesAsync(user);
+        return Principal(user.Id, roles.Where(role => role.StartsWith("Catalog", StringComparison.Ordinal)), scopes)
+            .SetClaim(Stamp, user.SecurityStamp);
+    }
+
+    private static ClaimsPrincipal Principal(string subject, IEnumerable<string> roles, IEnumerable<string> scopes)
+    {
+        var identity = new ClaimsIdentity(Scheme, Claims.Name, Claims.Role);
+        identity.AddClaim(new Claim(Claims.Subject, subject));
+        foreach (var role in roles)
+            identity.AddClaim(new Claim(Claims.Role, role).SetDestinations(Destinations.AccessToken));
+
+        return new ClaimsPrincipal(identity).SetScopes(scopes).SetResources("TourCore.Admin.Api");
+    }
+
+    private async Task<IActionResult> CompatibilityAsync(string name, string password, bool oauth)
+    {
+        var issuer = HttpContext.RequestServices.GetService<IAccessTokenIssuer>();
+        if (issuer is null)
+            return NotFound();
+
+        var user = await login.CheckAsync(name, password);
+        if (user is null)
         {
-            logger.LogWarning("Failed login attempt.");
-            if (oauthError)
+            if (oauth)
                 return BadRequest(new OAuthError("invalid_grant"));
 
             return Unauthorized(new IdentityApiErrorResponse(
                 "invalid_credentials",
                 "Неверное имя пользователя или пароль.",
                 null,
-                System.Diagnostics.Activity.Current?.TraceId.ToString()
-                    ?? HttpContext.TraceIdentifier));
+                System.Diagnostics.Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier));
         }
-        logger.LogInformation("Access token issued for {Username} with roles {Roles}", _user.Username, _user.Roles);
-        return Ok(tokenIssuer.Issue(_user.Username, _user.Roles));
-    }
 
-    private static bool FixedTimeEquals(string suppliedValue, string configuredValue)
-    {
-        var supplied = Encoding.UTF8.GetBytes(suppliedValue);
-        var configured = Encoding.UTF8.GetBytes(configuredValue);
-        return supplied.Length == configured.Length && CryptographicOperations.FixedTimeEquals(supplied, configured);
+        Response.Headers.CacheControl = "no-store";
+        var token = issuer.Issue(user.UserName!, (await users.GetRolesAsync(user)).ToArray());
+        await login.AuditAsync("compatibility_token", user.Id, null, true);
+        return Ok(token);
     }
 }
 
 public sealed record LoginRequest(string Username, string Password);
-public sealed class OAuthTokenRequest
-{
-    [FromForm(Name = "grant_type")] public string GrantType { get; init; } = string.Empty;
-    [FromForm(Name = "username")] public string Username { get; init; } = string.Empty;
-    [FromForm(Name = "password")] public string Password { get; init; } = string.Empty;
-}
 public sealed record OAuthError(string Error);

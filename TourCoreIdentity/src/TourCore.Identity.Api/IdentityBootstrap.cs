@@ -1,0 +1,118 @@
+using Microsoft.AspNetCore.Identity;
+using OpenIddict.Abstractions;
+using TourCore.Identity.Infrastructure.Persistence;
+using IdentityUser = TourCore.Identity.Infrastructure.Persistence.IdentityUser;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+namespace TourCore.Identity.Api;
+
+internal static class IdentityBootstrap
+{
+    public static async Task RunAsync(WebApplication app)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<IdentityDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var config = app.Configuration;
+        if (app.Environment.IsDevelopment() && config.GetValue<bool>("IdentityServer:EnablePasswordCompatibilityFlow"))
+        {
+            var local = config.GetSection(LocalIdentityOptions.SectionName).Get<LocalIdentityOptions>()!;
+            var users = services.GetRequiredService<UserManager<IdentityUser>>();
+            if (await users.FindByNameAsync(local.Username) is null)
+            {
+                if (!IdentityOptionsValidation.ValidateUser(local) ||
+                    !local.PasswordHash.StartsWith("pbkdf2-sha256$", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Set Identity:LocalUser:PasswordHash before importing the development account.");
+
+                var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+                foreach (var role in local.Roles)
+                {
+                    if (!await roles.RoleExistsAsync(role))
+                        EnsureSuccess(await roles.CreateAsync(new IdentityRole(role)));
+                }
+
+                var user = new IdentityUser
+                {
+                    UserName = local.Username,
+                    Email = "admin@localhost.invalid",
+                    CreatedAtUtc = DateTime.UtcNow,
+                    PasswordHash = local.PasswordHash
+                };
+                EnsureSuccess(await users.CreateAsync(user));
+                EnsureSuccess(await users.AddToRolesAsync(user, local.Roles));
+            }
+        }
+
+        var applications = services.GetRequiredService<IOpenIddictApplicationManager>();
+        var redirect = config["IdentityServer:AdminRedirectUri"];
+        if (!string.IsNullOrWhiteSpace(redirect) && await applications.FindByClientIdAsync("admin-ui") is null)
+        {
+            if (!Uri.TryCreate(redirect, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidOperationException("AdminRedirectUri must use HTTPS.");
+
+            await applications.CreateAsync(new OpenIddictApplicationDescriptor
+            {
+                ClientId = "admin-ui",
+                ClientType = ClientTypes.Public,
+                ConsentType = ConsentTypes.Implicit,
+                RedirectUris = { uri },
+                Permissions =
+                {
+                    Permissions.Endpoints.Authorization,
+                    Permissions.Endpoints.Token,
+                    Permissions.Endpoints.Revocation,
+                    Permissions.GrantTypes.AuthorizationCode,
+                    Permissions.GrantTypes.RefreshToken,
+                    Permissions.ResponseTypes.Code,
+                    Permissions.Prefixes.Scope + "tourcore.admin"
+                }
+            });
+        }
+
+        var secret = config["IdentityServer:ServiceClientSecret"];
+        if (!string.IsNullOrEmpty(secret) && await applications.FindByClientIdAsync("catalog-reader") is null)
+        {
+            if (secret.Length < 32)
+                throw new InvalidOperationException("ServiceClientSecret must contain at least 32 characters.");
+
+            await applications.CreateAsync(new OpenIddictApplicationDescriptor
+            {
+                ClientId = "catalog-reader",
+                ClientSecret = secret,
+                ClientType = ClientTypes.Confidential,
+                Permissions =
+                {
+                    Permissions.Endpoints.Token,
+                    Permissions.Endpoints.Revocation,
+                    Permissions.GrantTypes.ClientCredentials,
+                    Permissions.Prefixes.Scope + "tourcore.admin"
+                }
+            });
+        }
+
+        await transaction.CommitAsync();
+    }
+
+    private static void EnsureSuccess(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join(", ", result.Errors.Select(error => error.Code)));
+    }
+}
+
+internal sealed class DevelopmentPasswordHasher(IPasswordVerifier verifier) : PasswordHasher<IdentityUser>
+{
+    public override PasswordVerificationResult VerifyHashedPassword(
+        IdentityUser user,
+        string hashedPassword,
+        string providedPassword)
+    {
+        if (!hashedPassword.StartsWith("pbkdf2-sha256$", StringComparison.Ordinal))
+            return base.VerifyHashedPassword(user, hashedPassword, providedPassword);
+
+        return verifier.Verify(providedPassword, hashedPassword)
+            ? PasswordVerificationResult.SuccessRehashNeeded
+            : PasswordVerificationResult.Failed;
+    }
+}

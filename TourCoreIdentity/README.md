@@ -1,71 +1,72 @@
 # TourCore Identity
 
-Самостоятельный сервис локальной аутентификации и выпуска JWT для сервисов TravelCore.
-Он не входит в Core и не зависит от его проектов или базы данных.
+ASP.NET Core Identity хранит пользователей, роли и блокировки. OpenIddict хранит
+клиентов, разрешения и токены. Обе схемы и журнал событий принадлежат Identity.
+См. [ADR-002](../docs/architecture/decisions/ADR-002-identity-persistence-and-oidc.md).
 
-## Потребители
+## Первый запуск на Windows
 
-- `TourCore.Admin.Api`, audience `TourCore.Admin.Api`, роли `CatalogReader`,
-  `CatalogEditor`, `CatalogAdmin`;
-- `TourCore.Pricing.Api`, audience `TourCore.Pricing.Api`, роли `PricingReader`,
-  `PricingEditor`, `PricingAdmin`.
-
-Один токен может содержать обе audience и оба набора ролей. Каждый resource server
-проверяет свою audience и применяет собственные authorization policies.
-
-## Локальный запуск
+Нужны .NET 10 SDK и работающий локальный PostgreSQL. Из корня TravelCore в PowerShell
+выполните
 
 ```powershell
-dotnet run --project src/TourCore.Identity.Api
+.\TourCoreIdentity\Initialize-Identity.ps1
+dotnet run --project TourCoreIdentity/src/TourCore.Identity.Api --launch-profile https
 ```
 
-- HTTPS: `https://localhost:7180`;
-- Swagger: `https://localhost:7180/swagger`;
-- OAuth2 token endpoint: `POST https://localhost:7180/connect/token`;
-- JSON login endpoint: `POST https://localhost:7180/api/v1/auth/login`;
-- liveness: `GET https://localhost:7180/health/live`;
-- readiness: `GET https://localhost:7180/health/ready`.
+Скрипт использует PostgreSQL 18 на localhost:5432. Путь к bin, порт и имя локального
+администратора меняются через `-PostgresBin`, `-Port` и `-Administrator`.
+При первом запуске введите пароль администратора PostgreSQL в скрытом приглашении.
+Скрипт создаёт роль `tourcore_identity`, генерирует её пароль, создаёт
+`TourCoreIdentityDb`, закрывает доступ PUBLIC и сохраняет `ConnectionStrings:IdentityDb`
+в .NET User Secrets проекта API. Если база или роль уже есть, сначала укажите
+строку подключения в User Secrets с Host=localhost и явным Port.
 
-Оба endpoint входа защищены фиксированным rate limit по IP. По умолчанию разрешено
-5 попыток за 60 секунд; значения задаются через `RateLimiting:Login` и проверяются
-при старте. При превышении возвращается `429 too_many_requests`.
+Повторный запуск с сохранённой строкой применяет миграции и запускает
+`--bootstrap`. Для первого импорта Development-пользователя нужен существующий
+`Identity:LocalUser:PasswordHash` в User Secrets в формате pbkdf2-sha256.
+После успешного входа Identity обновляет формат хеша. Повторный импорт пропускает
+существующую учётную запись и сохраняет её пароль и роли. При обычном запуске API
+миграции и импорт не выполняются.
 
-Development-пользователь: `admin`. Локальный PBKDF2-хеш хранится в .NET User Secrets;
-tracked-конфигурация пароля не содержит. Production/Compose получает секреты только
-из переменных окружения или secret storage.
+Проверки доступны по `https://localhost:7180/health/live` и `/health/ready`.
+Readiness проверяет подключение к PostgreSQL. Пять неудачных попыток входа блокируют
+учётную запись на 15 минут. Дополнительно действует лимит запросов по IP.
 
-Чтобы локально посмотреть сгенерированный пароль для входа в UI, выполните в своём
-терминале команду для Search-проекта (не публикуйте её вывод):
+## Клиенты и токены
+
+В Development при `IdentityServer:EnablePasswordCompatibilityFlow=true` сохранены
+JSON `POST /api/v1/auth/login` и `grant_type=password` на `POST /connect/token`.
+Они выдают прежний локальный JWT для существующих клиентов. Вне Development
+этот механизм отключён.
+
+Для регистрации клиентов задайте нужные параметры перед явным `--bootstrap`.
+
+- `IdentityServer:AdminRedirectUri` задаёт точный HTTPS callback для публичного
+  `admin-ui`. Используйте `/connect/authorize`, Authorization Code с PKCE S256,
+  scope `openid tourcore.admin`, для обновления добавьте `offline_access`.
+- `IdentityServer:ServiceClientSecret` задаёт секрет `catalog-reader` из хранилища
+  секретов (минимум 32 символа). Client Credentials выдаёт роль `CatalogReader`.
+- Оба клиента используют `/connect/token` и `/connect/revoke`. Audience —
+  `TourCore.Admin.Api`. При локальной проверке подписи ранее выданный JWT
+  действует до истечения срока. Отзыв refresh-токена запрещает его дальнейший обмен.
+
+Bootstrap создаёт только отсутствующих клиентов. Изменение URI и ротация секрета
+у зарегистрированного клиента требуют отдельного административного действия.
+
+## Эксплуатация
+
+Для окружений вне Development требуются HTTPS, доверенные `Cors:AllowedOrigins`,
+строка подключения и два разных PFX с закрытыми ключами. Задайте через защищённую
+конфигурацию `IdentityServer:CertificatePath`, `CertificatePassword`,
+`EncryptionCertificatePath` и `EncryptionCertificatePassword` в секции IdentityServer.
+Для явного обновления схемы из каталога TourCore выполните
 
 ```powershell
-dotnet user-secrets list --project ..\TourCoreSearch\src\TourCore.Search.Api\TourCore.Search.Api.csproj
+dotnet tool restore
+dotnet build ../TourCoreIdentity/TourCoreIdentity.sln -m:1
+dotnet ef database update --project ../TourCoreIdentity/src/TourCore.Identity.Infrastructure --startup-project ../TourCoreIdentity/src/TourCore.Identity.Api --no-build
 ```
 
-Нужное значение находится в ключе `Services:Password`.
-
-## Docker Compose
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build
-```
-
-## Соответствие Service Template v1
-
-| № | Область | Статус | Вывод |
-|---:|---|---|---|
-| 1 | Host и наблюдаемость | Частично | JSON logs и liveness есть; OpenTelemetry и request correlation отсутствуют |
-| 2 | Аутентификация | Частично | Локальный multi-audience JWT issuer; не production OIDC/IAM |
-| 3 | Кеширование | Не применяется | Авторитетных данных и cache-сценария нет |
-| 4 | Несколько хранилищ | Не применяется | Сервис не использует БД |
-| 5 | Инфраструктура контекста | Не применяется | Persistence adapter отсутствует осознанно |
-| 6 | Бизнес-модуль | Частично | Малый сервис оправданно в одной assembly; при росте потребуется разделение |
-| 7 | DI | Соответствует | Microsoft DI и отдельная регистрация issuer/verifier |
-| 8 | gRPC | Не применяется | RPC-сценария нет |
-| 9 | Брокер | Не применяется | Асинхронного процесса нет |
-| 10 | Тесты | Частично | Unit-тесты JWT/PBKDF2 есть; HTTP/security component tests отсутствуют |
-| 11 | Контейнеризация | Соответствует | Собственные Dockerfile, Compose, health check, non-root user |
-| 12 | Контракты | Частично | HTTP OAuth/JSON контракт есть, отдельной contracts assembly и compatibility tests нет |
-
-Полная сравнительная оценка всех сервисов находится в
-[`../docs/architecture/SERVICE-AUDIT-2026-11-24.md`](../docs/architecture/SERVICE-AUDIT-2026-11-24.md).
+До production остаются управление пользователями и восстановление доступа, ротация
+ключей, переход клиентских приложений и проверка конфигурации развёртывания.
