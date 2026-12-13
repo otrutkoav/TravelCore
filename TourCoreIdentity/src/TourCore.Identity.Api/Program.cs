@@ -26,6 +26,7 @@ if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>(
 }
 
 builder.Services.AddScoped<IdentityLogin>();
+builder.Services.AddScoped<TourCore.Identity.Application.IPasswordService, PasswordService>();
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
 builder.Services.ConfigureApplicationCookie(options =>
@@ -69,7 +70,8 @@ builder.Services.AddRateLimiter(options =>
     {
         var settings = httpContext.RequestServices
             .GetRequiredService<IOptions<LoginRateLimitOptions>>().Value;
-        var partitionKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var address = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var partitionKey = (address, httpContext.GetEndpoint()?.DisplayName);
         return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = settings.PermitLimit,
@@ -132,6 +134,12 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .AllowAnyMethod()));
 
 var app = builder.Build();
+if (args.Contains("--recover-local-admin", StringComparer.Ordinal))
+{
+    await IdentityBootstrap.RecoverLocalAdminAsync(app);
+    return;
+}
+
 if (args.Contains("--bootstrap", StringComparer.Ordinal))
 {
     await IdentityBootstrap.RunAsync(app, args.Contains("--initialize-management", StringComparer.Ordinal));

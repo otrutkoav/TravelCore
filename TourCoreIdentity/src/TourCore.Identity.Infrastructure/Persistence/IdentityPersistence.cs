@@ -11,6 +11,12 @@ public sealed class IdentityDatabaseOptions
     public const string SectionName = "ConnectionStrings";
     public string IdentityDb { get; set; } = string.Empty;
 
+    public static bool IsLocal(string? connection)
+    {
+        return IsDedicatedDatabase(connection) &&
+            new NpgsqlConnectionStringBuilder(connection).Host is "localhost" or "127.0.0.1" or "::1";
+    }
+
     public static bool IsDedicatedDatabase(string? connection)
     {
         if (string.IsNullOrWhiteSpace(connection))
@@ -59,11 +65,13 @@ public static class IdentityPersistence
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 options.User.RequireUniqueEmail = true;
+                options.Tokens.PasswordResetTokenProvider = RecoveryTokenProvider.ProviderName;
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<IdentityDbContext>()
             .AddSignInManager()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<RecoveryTokenProvider>(RecoveryTokenProvider.ProviderName);
 
         services.AddHealthChecks().AddDbContextCheck<IdentityDbContext>(
             "identity-postgres",

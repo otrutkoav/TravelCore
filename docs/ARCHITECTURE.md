@@ -205,6 +205,11 @@ read model и production cache **не входят в текущий этап а
   Доступ требует аудиторию TourCore.Identity.Api, scope identity.manage и роль
   IdentityAdmin с повторной проверкой в БД. Изменения доступа проверяют версию,
   обновляют security stamp и фиксируют исполнителя в журнале в одной транзакции.
+- Для управления доступом Admin UI входит через отдельный клиент identity-admin-ui
+  с PKCE. Токен живёт в памяти раздела. Пользователь меняет собственный пароль
+  с подтверждением текущего. IdentityAdmin после повторного подтверждения пароля
+  выдаёт код другому пользователю. Срок кода ASP.NET Core Identity — 15 минут.
+  Восстановление локального admin через терминал ограничено Development и loopback.
 - Секреты не находятся в tracked configuration. Development secrets также выносятся
   в user-secrets/environment, если дают реальный доступ к сервису.
 - Login, token и публичные ресурсоёмкие endpoints имеют rate limiting.

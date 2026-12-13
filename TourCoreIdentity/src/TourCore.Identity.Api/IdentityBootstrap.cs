@@ -9,6 +9,34 @@ namespace TourCore.Identity.Api;
 
 internal static class IdentityBootstrap
 {
+    public static async Task RecoverLocalAdminAsync(WebApplication app)
+    {
+        if (!app.Environment.IsDevelopment() || Console.IsOutputRedirected || Console.IsInputRedirected)
+            throw new InvalidOperationException("Run interactively in Development only.");
+
+        if (!IdentityDatabaseOptions.IsLocal(app.Configuration.GetConnectionString("IdentityDb")))
+            throw new InvalidOperationException("Local PostgreSQL is required.");
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var admin = await users.FindByNameAsync("admin");
+        if (admin is not { IsActive: true } || !await users.IsInRoleAsync(admin, AccountAdministration.Administrator))
+            throw new InvalidOperationException("Active local administrator not found.");
+
+        var code = await users.GeneratePasswordResetTokenAsync(admin);
+        var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        db.SecurityEvents.Add(new IdentitySecurityEvent
+        {
+            EventType = "local_admin_recovery",
+            SubjectId = admin.Id,
+            OccurredAtUtc = DateTime.UtcNow,
+            Succeeded = true
+        });
+        await db.SaveChangesAsync();
+        Console.WriteLine("Одноразовый код для admin на 15 минут. Не публикуйте его и не отправляйте в чат.");
+        Console.WriteLine(code);
+    }
+
     public static async Task RunAsync(WebApplication app, bool initializeManagement)
     {
         await using var scope = app.Services.CreateAsyncScope();
@@ -124,11 +152,26 @@ internal static class IdentityBootstrap
             EnsureSuccess(await users.UpdateSecurityStampAsync(admin));
         }
 
-        if (await applications.FindByClientIdAsync(ManagementAuthorization.Client) is null)
+        await RegisterManagementClientAsync(applications, ManagementAuthorization.Client, uri);
+        var webRedirect = app.Configuration["IdentityServer:ManagementWebRedirectUri"];
+        if (!string.IsNullOrWhiteSpace(webRedirect))
+        {
+            if (!Uri.TryCreate(webRedirect, UriKind.Absolute, out var webUri) ||
+                (webUri.Scheme != Uri.UriSchemeHttps && !(app.Environment.IsDevelopment() && webUri.Scheme == "http" && webUri.IsLoopback)))
+                throw new InvalidOperationException("Set an HTTPS ManagementWebRedirectUri.");
+
+            await RegisterManagementClientAsync(applications, ManagementAuthorization.WebClient, webUri);
+        }
+    }
+
+    private static async Task RegisterManagementClientAsync(
+        IOpenIddictApplicationManager applications, string client, Uri uri)
+    {
+        if (await applications.FindByClientIdAsync(client) is null)
         {
             await applications.CreateAsync(new OpenIddictApplicationDescriptor
             {
-                ClientId = ManagementAuthorization.Client,
+                ClientId = client,
                 ClientType = ClientTypes.Public,
                 ConsentType = ConsentTypes.Implicit,
                 RedirectUris = { uri },

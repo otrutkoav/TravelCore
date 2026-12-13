@@ -1,6 +1,7 @@
 export interface NavigationItem { label:string; to?:string; children?:NavigationItem[] }
 export const navigation:NavigationItem[]=[
  {label:'Главная',to:'/'},
+ {label:'Пользователи и доступ',to:'/accounts'},
  {label:'Туры',children:[{label:'Список туров',to:'/tours'},{label:'Типы туров',to:'/catalog/tour-types'}]},
  {label:'География',children:[{label:'Страны',to:'/catalog/countries'},{label:'Регионы',to:'/catalog/regions'},{label:'Города',to:'/catalog/cities'},{label:'Курорты',to:'/catalog/resorts'}]},
  {label:'Отели',children:[{label:'Отели',to:'/catalog/hotels'},{label:'Категории',to:'/catalog/hotel-categories'},{label:'Типы комнат',to:'/catalog/room-types'},{label:'Категории комнат',to:'/catalog/room-categories'},{label:'Типы питания',to:'/catalog/meal-types'},{label:'Типы размещения',to:'/catalog/accommodation-types'},{label:'Правила размещения',to:'/catalog/accommodation-rules'}]},

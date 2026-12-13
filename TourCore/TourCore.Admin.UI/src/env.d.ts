@@ -3,6 +3,7 @@
 interface TourCoreRuntimeConfig {
   apiBaseUrl: string
   identityBaseUrl?: string
+  identityAuthority?: string
   pricingBaseUrl?: string
   environmentName?: string
 }

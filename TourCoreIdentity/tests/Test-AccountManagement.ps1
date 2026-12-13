@@ -18,7 +18,7 @@ function Get-ManagementToken($username, $password) {
     $verifier = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
     $digest = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes($verifier))
     $challenge = [Convert]::ToBase64String($digest).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $url = "$base/connect/authorize?client_id=identity-admin&response_type=code&scope=identity.manage&redirect_uri=$redirect&code_challenge=$challenge&code_challenge_method=S256"
+    $url = "$base/connect/authorize?client_id=identity-admin-ui&response_type=code&scope=openid%20identity.manage&redirect_uri=$redirect&code_challenge=$challenge&code_challenge_method=S256&prompt=login"
     $page = Invoke-WebRequest $url -SessionVariable session -SkipCertificateCheck
     $form = @{username=$username; password=$password}
     foreach ($field in @('returnUrl','__RequestVerificationToken')) {
@@ -29,12 +29,15 @@ function Get-ManagementToken($username, $password) {
     $options = @{WebSession=$session; SkipCertificateCheck=$true; MaximumRedirection=0; ErrorAction='SilentlyContinue'; SkipHttpErrorCheck=$true}
     $submit = Invoke-WebRequest "$base/account/login" -Method Post -Body $form @options
     if ($submit.StatusCode -ne 302) { throw "Login failed $($submit.StatusCode)" }
-    $response = Invoke-WebRequest $url @options
+    $response = Invoke-WebRequest "$base$($submit.Headers.Location[0])" @options
     $code = [Web.HttpUtility]::ParseQueryString(([uri]$response.Headers.Location[0]).Query)['code']
     if (!$code) { throw 'No code' }
-    $exchange = @{grant_type='authorization_code';client_id='identity-admin';code=$code;redirect_uri=$redirect;code_verifier=$verifier}
+    $exchange = @{grant_type='authorization_code';client_id='identity-admin-ui';code=$code;redirect_uri=$redirect;code_verifier=$verifier}
     $tokens = Invoke-RestMethod "$base/connect/token" -Method Post -Body $exchange -SkipCertificateCheck
     if (!$tokens.access_token) { throw 'Missing access token' }
+    $payload = $tokens.id_token.Split('.')[1].Replace('-','+').Replace('_','/')
+    $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload.PadRight([Math]::Ceiling($payload.Length / 4) * 4, '='))) | ConvertFrom-Json
+    if ($claims.name -cne $username) { throw 'Identity mismatch' }
     return $tokens.access_token
 }
 
@@ -72,6 +75,7 @@ try {
     Set-TestVariable ASPNETCORE_ENVIRONMENT Development
     Set-TestVariable DOTNET_ENVIRONMENT Development
     Set-TestVariable IdentityServer__ManagementRedirectUri $redirect
+    Set-TestVariable IdentityServer__ManagementWebRedirectUri $redirect
     Set-TestVariable RateLimiting__Login__PermitLimit 50
     $pass = [guid]::NewGuid().ToString('N') + 'A1!'
     $salt = [guid]::NewGuid().ToByteArray()
@@ -98,13 +102,35 @@ try {
     if ($list.totalCount -ne 1 -or $list.items[0].id -ne $account.id) { throw 'Filter failed' }
     $user = Get-ManagementToken test $pass
     Invoke-AccountCheck GET users $user 403 | Out-Null
+    $changed = [guid]::NewGuid().ToString('N') + 'B2!'
+    $change = @{currentPassword='wrong';newPassword=$changed}
+    Invoke-AccountCheck POST auth/password/change $null 401 $change | Out-Null
+    Invoke-AccountCheck POST auth/password/change $user 400 $change | Out-Null
+    $change.currentPassword = $pass
+    Invoke-AccountCheck POST auth/password/change $user 204 $change | Out-Null
+    Invoke-AccountCheck GET users $user 401 | Out-Null
+    $user = Get-ManagementToken test $changed
+    $issue = "users/$($account.id)/password-reset"
+    Invoke-AccountCheck POST $issue $user 403 @{currentPassword=$changed} | Out-Null
+    Invoke-AccountCheck POST $issue $admin 400 @{currentPassword='wrong'} | Out-Null
+    $recovery = Invoke-AccountCheck POST $issue $admin 200 @{currentPassword=$pass}
+    if (!$recovery.code -or $recovery.expiresInSeconds -ne 900) { throw 'Incorrect recovery response' }
+    $changed = [guid]::NewGuid().ToString('N') + 'C3!'
+    $reset = @{username='admin';code=$recovery.code;newPassword=$changed}
+    Invoke-AccountCheck POST auth/password/reset $null 400 $reset | Out-Null
+    $reset.username = 'test'
+    Invoke-AccountCheck POST auth/password/reset $null 204 $reset | Out-Null
+    Invoke-AccountCheck POST auth/password/reset $null 400 $reset | Out-Null
+    Invoke-AccountCheck GET users $user 401 | Out-Null
+    $user = Get-ManagementToken test $changed
+    $account = Invoke-AccountCheck GET "users/$($account.id)" $admin 200
     $path = "users/$($account.id)/access"
     $update = @{version=$account.version;isActive=$true;roles=@('Invalid')}
     Invoke-AccountCheck PUT $path $admin 400 $update | Out-Null
     $update.roles = @('IdentityAdmin')
     $promoted = Invoke-AccountCheck PUT $path $admin 200 $update
     Invoke-AccountCheck PUT $path $admin 409 $update | Out-Null
-    $user = Get-ManagementToken test $pass
+    $user = Get-ManagementToken test $changed
     Invoke-AccountCheck GET users $user 200 | Out-Null
     $update.version = $promoted.version
     $update.roles = @()

@@ -35,7 +35,8 @@ public sealed class AuthController(
     public async Task<IActionResult> AuthorizeClient()
     {
         var request = HttpContext.GetOpenIddictServerRequest()!;
-        var management = request.ClientId == ManagementAuthorization.Client && request.HasScope(ManagementAuthorization.Scope);
+        var management = request.ClientId is ManagementAuthorization.Client or ManagementAuthorization.WebClient
+            && request.HasScope(ManagementAuthorization.Scope);
         if (!management && (request.ClientId != "admin-ui" || !request.HasScope("tourcore.admin")))
             return Forbid(Scheme);
 
@@ -108,9 +109,12 @@ public sealed class AuthController(
         if (scopes.Contains(ManagementAuthorization.Scope))
         {
             var adminRoles = roles.Where(role => role == TourCore.Identity.Application.AccountAdministration.Administrator);
-            return Principal(user.Id, adminRoles, scopes)
+            var principal = Principal(user.Id, adminRoles, scopes)
                 .SetResources(ManagementAuthorization.Audience)
                 .SetClaim(Stamp, user.SecurityStamp);
+            ((ClaimsIdentity)principal.Identity!).AddClaim(
+                new Claim(Claims.Name, user.UserName!).SetDestinations(Destinations.IdentityToken));
+            return principal;
         }
 
         return Principal(user.Id, roles.Where(role => role.StartsWith("Catalog", StringComparison.Ordinal)), scopes)

@@ -10,6 +10,8 @@ export const router=createRouter({
  history:createWebHashHistory(),
  routes:[
   {path:'/login',name:'login',component:LoginView,meta:{title:'Вход',public:true}},
+  {path:'/recover',component:()=>import('@/modules/auth/RecoveryView.vue'),meta:{title:'Восстановление пароля',public:true}},
+  {path:'/accounts',component:()=>import('@/modules/auth/AccountsView.vue'),meta:{title:'Пользователи и доступ'}},
   {path:'/',component:DashboardView,meta:{title:'Главная'}},
   {path:'/tours',component:ToursListView,meta:{title:'Туры'}},
   {path:'/tours/new',component:TourEditorView,meta:{title:'Новый тур'}},

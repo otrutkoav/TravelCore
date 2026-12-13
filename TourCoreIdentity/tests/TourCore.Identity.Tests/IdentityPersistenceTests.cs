@@ -22,6 +22,17 @@ public sealed class IdentityPersistenceTests
     }
 
     [TestMethod]
+    public void Local_recovery_is_limited_to_the_dedicated_loopback_database()
+    {
+        const string settings = "Database=TourCoreIdentityDb;Username=tourcore_identity";
+        Assert.IsTrue(IdentityDatabaseOptions.IsLocal($"Host=localhost;{settings}"));
+        Assert.IsTrue(IdentityDatabaseOptions.IsLocal($"Host=127.0.0.1;{settings}"));
+        Assert.IsFalse(IdentityDatabaseOptions.IsLocal($"Host=remote.example.org;{settings}"));
+        Assert.IsFalse(IdentityDatabaseOptions.IsLocal("Host=localhost;Database=TourCoreDb;Username=tourcore_identity"));
+        Assert.IsFalse(IdentityDatabaseOptions.IsLocal(null));
+    }
+
+    [TestMethod]
     public void Identity_schema_has_a_current_migration()
     {
         using var db = new IdentityDesignTimeFactory().CreateDbContext([]);
@@ -42,6 +53,8 @@ public sealed class IdentityPersistenceTests
         Assert.IsTrue(identity.Lockout.AllowedForNewUsers);
         Assert.AreEqual(5, identity.Lockout.MaxFailedAccessAttempts);
         Assert.AreEqual(TimeSpan.FromMinutes(15), identity.Lockout.DefaultLockoutTimeSpan);
+        Assert.AreEqual("TourCore.PasswordRecovery", identity.Tokens.PasswordResetTokenProvider);
+        Assert.AreEqual(TimeSpan.FromMinutes(15), TourCore.Identity.Infrastructure.PasswordService.Lifetime);
     }
 
     [TestMethod]

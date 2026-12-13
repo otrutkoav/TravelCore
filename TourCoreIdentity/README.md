@@ -92,6 +92,42 @@ ActorId администратора и SubjectId пользователя. Ро
 восстановленных пакетов, dotnet-ef, локального HTTPS-сертификата и свободных
 портов 56439 и 17439. Запустите `./TourCoreIdentity/tests/Test-AccountManagement.ps1`.
 
+## Пароли и Admin UI
+
+После обновления запустите `Initialize-Identity.ps1 -InitializeManagement` для
+регистрации дополнительного клиента `identity-admin-ui`. Локально используйте
+HTTPS-профиль Identity и Vite на http://localhost:5173/. Вход в раздел
+«Пользователи и доступ» использует Authorization Code + PKCE, повторную
+аутентификацию и отдельный токен в памяти страницы. Для сборки вне Vite dev
+задайте HTTPS-адрес Identity в `window.__TOURCORE_CONFIG__.identityAuthority`,
+разрешите origin UI в CORS и задайте точный URL возврата с завершающим слешем
+без фрагмента в `IdentityServer:ManagementWebRedirectUri` до регистрации клиента.
+
+| Метод | Путь | Условия |
+|---|---|---|
+| POST | /api/v1/auth/password/change | Токен пользователя Identity, currentPassword и newPassword |
+| POST | /api/v1/users/{id}/password-reset | IdentityAdmin подтверждает свой currentPassword и получает код другого пользователя |
+| POST | /api/v1/auth/password/reset | Логин username, одноразовый code и newPassword |
+
+Администратор проверяет личность получателя и передаёт код через защищённый
+канал. Автоматической рассылки нет. Получатель выбирает «Забыли пароль?» на
+экране входа. Код ASP.NET Core Identity действует 15 минут. Успешная смена
+или восстановление обновляет security stamp, аннулирует оставшиеся коды
+и отзывает токены OpenIddict. Восстановление снимает временную блокировку.
+Для нескольких экземпляров Identity необходим общий защищённый key ring Data Protection.
+
+Если единственный локальный администратор потерял пароль, из корня TravelCore
+в интерактивном терминале выполните
+
+```powershell
+dotnet run --project TourCoreIdentity/src/TourCore.Identity.Api --launch-profile https -- --recover-local-admin
+```
+
+Команда доступна в Development для локальной БД и активного admin с ролью
+IdentityAdmin. Код выводится в терминал. Не пересылайте его и не сохраняйте
+вывод в файле. Если другие локальные приложения используют прежний пароль
+admin, обновите их секреты после смены пароля.
+
 ## Эксплуатация
 
 Для окружений вне Development требуются HTTPS, доверенные `Cors:AllowedOrigins`,
@@ -106,5 +142,5 @@ dotnet build ../TourCoreIdentity/TourCoreIdentity.sln -m:1
 dotnet ef database update --project ../TourCoreIdentity/src/TourCore.Identity.Infrastructure --startup-project ../TourCoreIdentity/src/TourCore.Identity.Api --no-build
 ```
 
-До production остаются восстановление доступа, ротация
+До production остаются ротация
 ключей, переход клиентских приложений и проверка конфигурации развёртывания.
