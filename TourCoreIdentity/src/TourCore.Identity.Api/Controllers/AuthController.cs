@@ -35,7 +35,8 @@ public sealed class AuthController(
     public async Task<IActionResult> AuthorizeClient()
     {
         var request = HttpContext.GetOpenIddictServerRequest()!;
-        if (request.ClientId != "admin-ui" || !request.HasScope("tourcore.admin"))
+        var management = request.ClientId == ManagementAuthorization.Client && request.HasScope(ManagementAuthorization.Scope);
+        if (!management && (request.ClientId != "admin-ui" || !request.HasScope("tourcore.admin")))
             return Forbid(Scheme);
 
         var user = await signIn.ValidateSecurityStampAsync(User);
@@ -104,6 +105,14 @@ public sealed class AuthController(
     private async Task<ClaimsPrincipal> CreatePrincipalAsync(IdentityUser user, IEnumerable<string> scopes)
     {
         var roles = await users.GetRolesAsync(user);
+        if (scopes.Contains(ManagementAuthorization.Scope))
+        {
+            var adminRoles = roles.Where(role => role == TourCore.Identity.Application.AccountAdministration.Administrator);
+            return Principal(user.Id, adminRoles, scopes)
+                .SetResources(ManagementAuthorization.Audience)
+                .SetClaim(Stamp, user.SecurityStamp);
+        }
+
         return Principal(user.Id, roles.Where(role => role.StartsWith("Catalog", StringComparison.Ordinal)), scopes)
             .SetClaim(Stamp, user.SecurityStamp);
     }
@@ -138,7 +147,9 @@ public sealed class AuthController(
         }
 
         Response.Headers.CacheControl = "no-store";
-        var token = issuer.Issue(user.UserName!, (await users.GetRolesAsync(user)).ToArray());
+        var roles = await users.GetRolesAsync(user);
+        var token = issuer.Issue(user.UserName!, roles.Where(role =>
+            role != TourCore.Identity.Application.AccountAdministration.Administrator).ToArray());
         await login.AuditAsync("compatibility_token", user.Id, null, true);
         return Ok(token);
     }

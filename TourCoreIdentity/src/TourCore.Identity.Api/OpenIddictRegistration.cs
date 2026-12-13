@@ -60,6 +60,7 @@ public static class OpenIddictRegistration
                     .RegisterScopes(
                         OpenIddictConstants.Scopes.OpenId,
                         OpenIddictConstants.Scopes.OfflineAccess,
+                        ManagementAuthorization.Scope,
                         "tourcore.admin")
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(settings.AccessTokenMinutes))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(settings.RefreshTokenDays));
@@ -92,6 +93,13 @@ public static class OpenIddictRegistration
                     .EnableTokenEndpointPassthrough();
                 if (environment.IsDevelopment())
                     host.DisableTransportSecurityRequirement();
+            })
+            .AddValidation(options =>
+            {
+                options.UseLocalServer();
+                options.AddAudiences(ManagementAuthorization.Audience);
+                options.EnableTokenEntryValidation();
+                options.UseAspNetCore();
             });
         return services;
     }

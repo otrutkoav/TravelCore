@@ -199,8 +199,12 @@ read model и production cache **не входят в текущий этап а
 - Identity использует ASP.NET Core Identity и OpenIddict. EF-модель и миграции
   находятся в TourCore.Identity.Infrastructure. Регистрация клиентов выполняется явно.
 - Для Admin доступны Authorization Code + PKCE, Client Credentials и отзыв refresh-токенов.
-  До production нужны миграция клиентов, управление учётными записями и ротация ключей.
+  До production нужны миграция клиентов, восстановление доступа и ротация ключей.
   Совместимый JWT issuer работает только в Development.
+- Управление пользователями выделено в Identity.Contracts и Identity.Application.
+  Доступ требует аудиторию TourCore.Identity.Api, scope identity.manage и роль
+  IdentityAdmin с повторной проверкой в БД. Изменения доступа проверяют версию,
+  обновляют security stamp и фиксируют исполнителя в журнале в одной транзакции.
 - Секреты не находятся в tracked configuration. Development secrets также выносятся
   в user-secrets/environment, если дают реальный доступ к сервису.
 - Login, token и публичные ресурсоёмкие endpoints имеют rate limiting.

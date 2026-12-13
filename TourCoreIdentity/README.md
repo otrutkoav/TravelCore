@@ -54,6 +54,44 @@ JSON `POST /api/v1/auth/login` и `grant_type=password` на `POST /connect/toke
 Bootstrap создаёт только отсутствующих клиентов. Изменение URI и ротация секрета
 у зарегистрированного клиента требуют отдельного административного действия.
 
+## Управление пользователями
+
+Для первого локального запуска администрирования из корня TravelCore выполните
+
+```powershell
+.\TourCoreIdentity\Initialize-Identity.ps1 -InitializeManagement
+dotnet run --project TourCoreIdentity/src/TourCore.Identity.Api --launch-profile https
+```
+
+Флаг явно разрешает создать роль `IdentityAdmin` и при её создании назначить
+её локальному `admin`. Повторный запуск сохраняет последующие изменения прав.
+Вне Development команда `--bootstrap --initialize-management` требует ID уже
+существующего активного пользователя в `IdentityServer:FirstAdministratorId`
+и точного HTTPS callback в `IdentityServer:ManagementRedirectUri`.
+
+Откройте https://localhost:7180/swagger, нажмите **Authorize**, выберите
+`identity.manage` и войдите через PKCE. Клиент `identity-admin` получает отдельную
+аудиторию `TourCore.Identity.Api`. Для доступа нужны роль в токене и действующие
+права в БД. Локальный JWT совместимости и токен сервиса не подходят.
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET | /api/v1/roles | Доступные для назначения роли |
+| GET | /api/v1/users | Фильтры search, role, isActive и пагинация pageNumber, pageSize (1–500) |
+| GET | /api/v1/users/{id} | Данные пользователя, роли и version |
+| POST | /api/v1/users | Создание по username, email, password и массиву roles |
+| PUT | /api/v1/users/{id}/access | Полная замена roles и isActive с текущей version. Для разблокировки передайте unlock=true |
+
+Учетные записи можно деактивировать. Изменять свои права и статус запрещено.
+При конфликте версии загрузите карточку повторно. Изменение доступа обновляет
+security stamp и отзывает токены OpenIddict. JWT в сервисах с автономной проверкой
+подписи действуют до истечения срока. События создания и изменения фиксируют
+ActorId администратора и SubjectId пользователя. Роли берутся из AspNetRoles.
+
+Проверка с временным кластером PostgreSQL 18 на Windows требует PowerShell 7.4+,
+восстановленных пакетов, dotnet-ef, локального HTTPS-сертификата и свободных
+портов 56439 и 17439. Запустите `./TourCoreIdentity/tests/Test-AccountManagement.ps1`.
+
 ## Эксплуатация
 
 Для окружений вне Development требуются HTTPS, доверенные `Cors:AllowedOrigins`,
@@ -68,5 +106,5 @@ dotnet build ../TourCoreIdentity/TourCoreIdentity.sln -m:1
 dotnet ef database update --project ../TourCoreIdentity/src/TourCore.Identity.Infrastructure --startup-project ../TourCoreIdentity/src/TourCore.Identity.Api --no-build
 ```
 
-До production остаются управление пользователями и восстановление доступа, ротация
+До production остаются восстановление доступа, ротация
 ключей, переход клиентских приложений и проверка конфигурации развёртывания.

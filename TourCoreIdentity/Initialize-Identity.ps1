@@ -2,7 +2,8 @@
 param(
     [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin',
     [int]$Port = 5432,
-    [string]$Administrator = 'postgres'
+    [string]$Administrator = 'postgres',
+    [switch]$InitializeManagement
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,7 +55,11 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot build Identity.' }
     dotnet ef database update --project $infra --startup-project $api --no-build
     if ($LASTEXITCODE) { throw 'Identity migration failed.' }
-    dotnet run --project $api --no-build --no-launch-profile -- --bootstrap
+    $bootstrap = @('--bootstrap')
+    if ($InitializeManagement) {
+        $bootstrap += '--initialize-management'
+    }
+    dotnet run --project $api --no-build --no-launch-profile -- @bootstrap
     if ($LASTEXITCODE) { throw 'Identity bootstrap failed.' }
 } finally {
     $env:PGPASSWORD = $previousPassword

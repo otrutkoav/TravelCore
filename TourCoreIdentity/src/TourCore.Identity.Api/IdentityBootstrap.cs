@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
 using TourCore.Identity.Infrastructure.Persistence;
+using TourCore.Identity.Application;
 using IdentityUser = TourCore.Identity.Infrastructure.Persistence.IdentityUser;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -8,7 +9,7 @@ namespace TourCore.Identity.Api;
 
 internal static class IdentityBootstrap
 {
-    public static async Task RunAsync(WebApplication app)
+    public static async Task RunAsync(WebApplication app, bool initializeManagement)
     {
         await using var scope = app.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -45,6 +46,9 @@ internal static class IdentityBootstrap
         }
 
         var applications = services.GetRequiredService<IOpenIddictApplicationManager>();
+        if (initializeManagement)
+            await InitializeManagementAsync(app, services, applications);
+
         var redirect = config["IdentityServer:AdminRedirectUri"];
         if (!string.IsNullOrWhiteSpace(redirect) && await applications.FindByClientIdAsync("admin-ui") is null)
         {
@@ -92,6 +96,52 @@ internal static class IdentityBootstrap
         }
 
         await transaction.CommitAsync();
+    }
+
+    private static async Task InitializeManagementAsync(
+        WebApplication app,
+        IServiceProvider services,
+        IOpenIddictApplicationManager applications)
+    {
+        var redirect = app.Configuration["IdentityServer:ManagementRedirectUri"];
+        if (!Uri.TryCreate(redirect, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("Set an HTTPS ManagementRedirectUri.");
+
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var users = services.GetRequiredService<UserManager<IdentityUser>>();
+        const string role = AccountAdministration.Administrator;
+        if (!await roles.RoleExistsAsync(role))
+        {
+            var admin = app.Environment.IsDevelopment()
+                ? await users.FindByNameAsync("admin")
+                : await users.FindByIdAsync(app.Configuration["IdentityServer:FirstAdministratorId"]
+                    ?? throw new InvalidOperationException("Set FirstAdministratorId."));
+            if (admin is not { IsActive: true })
+                throw new InvalidOperationException("An active account is required for management setup.");
+
+            EnsureSuccess(await roles.CreateAsync(new IdentityRole(role)));
+            EnsureSuccess(await users.AddToRoleAsync(admin, role));
+            EnsureSuccess(await users.UpdateSecurityStampAsync(admin));
+        }
+
+        if (await applications.FindByClientIdAsync(ManagementAuthorization.Client) is null)
+        {
+            await applications.CreateAsync(new OpenIddictApplicationDescriptor
+            {
+                ClientId = ManagementAuthorization.Client,
+                ClientType = ClientTypes.Public,
+                ConsentType = ConsentTypes.Implicit,
+                RedirectUris = { uri },
+                Permissions =
+                {
+                    Permissions.Endpoints.Authorization,
+                    Permissions.Endpoints.Token,
+                    Permissions.GrantTypes.AuthorizationCode,
+                    Permissions.ResponseTypes.Code,
+                    Permissions.Prefixes.Scope + ManagementAuthorization.Scope
+                }
+            });
+        }
     }
 
     private static void EnsureSuccess(IdentityResult result)

@@ -17,6 +17,7 @@ public sealed class IdentitySecurityEvent
     public DateTime OccurredAtUtc { get; set; }
     public string EventType { get; set; } = string.Empty;
     public string? SubjectId { get; set; }
+    public string? ActorId { get; set; }
     public string? ClientId { get; set; }
     public string? IpAddress { get; set; }
     public string? TraceId { get; set; }
@@ -44,6 +45,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             entity.HasKey(item => item.Id);
             entity.Property(item => item.EventType).HasMaxLength(64).IsRequired();
             entity.Property(item => item.SubjectId).HasMaxLength(450);
+            entity.Property(item => item.ActorId).HasMaxLength(450);
             entity.Property(item => item.ClientId).HasMaxLength(100);
             entity.Property(item => item.IpAddress).HasMaxLength(64);
             entity.Property(item => item.TraceId).HasMaxLength(64);

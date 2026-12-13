@@ -34,7 +34,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
 });
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<TourCore.Identity.Application.IAccountStore, AccountStore>();
+builder.Services.AddScoped<TourCore.Identity.Application.AccountAdministration>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ManagementAuthorization>();
+builder.Services.AddAuthorization(ManagementAuthorization.Configure);
 builder.Services.AddOptions<LoginRateLimitOptions>()
     .Bind(builder.Configuration.GetSection(LoginRateLimitOptions.SectionName))
     .ValidateDataAnnotations()
@@ -91,6 +94,26 @@ builder.Services.AddTravelCoreModelValidation((context, errors) =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    options.AddSecurityDefinition("Identity", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.OAuth2,
+        Flows = new OpenApiOAuthFlows
+        {
+            AuthorizationCode = new OpenApiOAuthFlow
+            {
+                AuthorizationUrl = new Uri("/connect/authorize", UriKind.Relative),
+                TokenUrl = new Uri("/connect/token", UriKind.Relative),
+                Scopes = new Dictionary<string, string> { [ManagementAuthorization.Scope] = "Управление пользователями" }
+            }
+        }
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme
+        {
+            Reference = new OpenApiReference { Id = "Identity", Type = ReferenceType.SecurityScheme }
+        }] = [ManagementAuthorization.Scope]
+    });
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "TourCore Identity API",
@@ -111,7 +134,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 var app = builder.Build();
 if (args.Contains("--bootstrap", StringComparer.Ordinal))
 {
-    await IdentityBootstrap.RunAsync(app);
+    await IdentityBootstrap.RunAsync(app, args.Contains("--initialize-management", StringComparer.Ordinal));
     return;
 }
 
@@ -125,7 +148,12 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.OAuthClientId(ManagementAuthorization.Client);
+        options.OAuthUsePkce();
+        options.OAuthScopes(ManagementAuthorization.Scope);
+    });
 }
 
 app.MapHealthChecks("/health/live", new()

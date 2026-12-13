@@ -24,13 +24,14 @@ public sealed class IdentityLogin(
         return result.Succeeded ? user : null;
     }
 
-    public async Task AuditAsync(string type, string? subject, string? client, bool success)
+    public async Task AuditAsync(string type, string? subject, string? client, bool success, string? actor = null)
     {
         var context = accessor.HttpContext!;
         database.SecurityEvents.Add(new IdentitySecurityEvent
         {
             EventType = type,
             SubjectId = subject,
+            ActorId = actor,
             ClientId = client,
             OccurredAtUtc = DateTime.UtcNow,
             IpAddress = context.Connection.RemoteIpAddress?.ToString(),

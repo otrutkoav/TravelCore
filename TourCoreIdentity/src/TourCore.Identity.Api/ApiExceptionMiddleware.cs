@@ -1,3 +1,6 @@
+using TourCore.Identity.Application;
+using TourCore.ServiceDefaults;
+
 namespace TourCore.Identity.Api;
 
 internal sealed class ApiExceptionMiddleware
@@ -25,6 +28,18 @@ internal sealed class ApiExceptionMiddleware
                 "Request {Method} {Path} was cancelled by the client.",
                 context.Request.Method,
                 context.Request.Path);
+        }
+        catch (AccountException exception) when (!context.Response.HasStarted)
+        {
+            context.Response.StatusCode = exception.Failure switch
+            {
+                AccountFailure.Missing => StatusCodes.Status404NotFound,
+                AccountFailure.Conflict => StatusCodes.Status409Conflict,
+                AccountFailure.Forbidden => StatusCodes.Status403Forbidden,
+                _ => StatusCodes.Status400BadRequest
+            };
+            await context.Response.WriteAsJsonAsync(new IdentityApiErrorResponse(
+                exception.Code, exception.Message, exception.Details, context.GetTraceId()), context.RequestAborted);
         }
         catch (Exception exception)
         {
