@@ -3,7 +3,8 @@
 param(
     [ValidateSet('All', 'TourCore', 'Identity', 'Pricing', 'Search', 'BackOffice', 'SearchUI')]
     [string] $Target = 'All',
-    [switch] $WithPostgres
+    [switch] $WithPostgres,
+    [switch] $TemporaryPostgres
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,6 +74,16 @@ $targets = if ($Target -eq 'All') {
 }
 else {
     @($Target)
+}
+
+if ($TemporaryPostgres) {
+    if ($WithPostgres -or $Target -ne 'TourCore') {
+        throw 'Use -TemporaryPostgres only with -Target TourCore and without -WithPostgres.'
+    }
+    & "$PSScriptRoot/temporary-postgres.ps1" -Run {
+        Test-BackendSolution TourCore
+    }
+    return
 }
 
 $originalSettings = @{}

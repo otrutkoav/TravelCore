@@ -30,5 +30,10 @@ jobs:
         with:
           node-version: '24'
       - name: Run repository checks
+        if: matrix.target != 'TourCore'
         shell: pwsh
         run: ./scripts/ci/verify.ps1 -Target ${{ matrix.target }}
+      - name: Run TourCore checks with isolated PostgreSQL
+        if: matrix.target == 'TourCore'
+        shell: pwsh
+        run: ./scripts/ci/verify.ps1 -Target TourCore -TemporaryPostgres

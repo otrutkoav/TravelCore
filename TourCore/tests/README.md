@@ -14,6 +14,21 @@ application handler's persistence, conflict and cache-notification behavior.
 
 ## PostgreSQL integration tests
 
+Run the complete TourCore suite from the repository root with an isolated local
+PostgreSQL instance, as in CI:
+
+```powershell
+pwsh -NoProfile -File ./scripts/ci/verify.ps1 -Target TourCore -TemporaryPostgres
+```
+
+See [CI prerequisites](../../scripts/ci/README.md) for server binary discovery.
+The Catalog tests use separate EF change trackers within a rolled-back transaction
+to exercise stale region and hotel updates and stale hotel category deletion.
+Region list tests check the results and generated SQL for combined filters, both
+sort directions, stable ID ordering, and paging across ties.
+
+### Using an existing dedicated database
+
 Integration tests run migrations against a dedicated database and wrap each test
 in a rolled-back transaction. For safety, the database name must contain `test`.
 Tests also validate the complete active Catalog EF model without connecting to a

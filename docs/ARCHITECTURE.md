@@ -270,6 +270,12 @@ dotnet test --project ..\tests\TravelCore.Architecture.Tests\TravelCore.Architec
 в `TourCore/global.json`, и запускаются через Microsoft Testing Platform. Обычный
 unit/API прогон не требует PostgreSQL; интеграционные тесты помечены категорией
 `PostgreSQL` и требуют `TOURCORE_TEST_POSTGRES` с именем отдельной test-базы.
+В CI цель TourCore запускается с `-TemporaryPostgres`. Этот режим сам задаёт
+переменную на время прогона, применяет миграции через тестовые фикстуры и
+останавливает временный кластер. Локально доступна та же команда без Docker.
+Для постраничных выборок сущностей Catalog `EfCoreQuerySpecificationExecutor`
+завершает сортировку по `Entity.Id` перед `Skip/Take`. Тесты списка регионов
+проверяют получившийся SQL и результаты на соседних страницах.
 
 Минимальный набор зависит от изменения:
 
