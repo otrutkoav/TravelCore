@@ -52,6 +52,7 @@ public static class OpenIddictRegistration
                 options.SetAuthorizationEndpointUris("connect/authorize")
                     .SetTokenEndpointUris("connect/token")
                     .SetRevocationEndpointUris("connect/revoke")
+                    .SetEndSessionEndpointUris("connect/logout")
                     .DisableAccessTokenEncryption()
                     .AllowAuthorizationCodeFlow()
                     .RequireProofKeyForCodeExchange()
@@ -90,6 +91,7 @@ public static class OpenIddictRegistration
 
                 var host = options.UseAspNetCore()
                     .EnableAuthorizationEndpointPassthrough()
+                    .EnableEndSessionEndpointPassthrough()
                     .EnableTokenEndpointPassthrough();
                 if (environment.IsDevelopment())
                     host.DisableTransportSecurityRequirement();

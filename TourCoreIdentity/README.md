@@ -44,14 +44,14 @@ JSON `POST /api/v1/auth/login` и `grant_type=password` на `POST /connect/toke
 
 - `IdentityServer:AdminRedirectUri` задаёт точный HTTPS callback для публичного
   `admin-ui`. Используйте `/connect/authorize`, Authorization Code с PKCE S256,
-  scope `openid tourcore.admin`, для обновления добавьте `offline_access`.
+  scope `openid offline_access tourcore.admin identity.manage`. В Development также доступен loopback HTTP.
 - `IdentityServer:ServiceClientSecret` задаёт секрет `catalog-reader` из хранилища
   секретов (минимум 32 символа). Client Credentials выдаёт роль `CatalogReader`.
 - Оба клиента используют `/connect/token` и `/connect/revoke`. Audience —
   `TourCore.Admin.Api`. При локальной проверке подписи ранее выданный JWT
   действует до истечения срока. Отзыв refresh-токена запрещает его дальнейший обмен.
 
-Bootstrap создаёт только отсутствующих клиентов. Изменение URI и ротация секрета
+Bootstrap обновляет права существующего публичного `admin-ui` при совпадении URI. Остальных клиентов создаёт только при отсутствии. Изменение URI и ротация секрета
 у зарегистрированного клиента требуют отдельного административного действия.
 
 ## Управление пользователями
@@ -94,14 +94,30 @@ ActorId администратора и SubjectId пользователя. Ро
 
 ## Пароли и Admin UI
 
-После обновления запустите `Initialize-Identity.ps1 -InitializeManagement` для
-регистрации дополнительного клиента `identity-admin-ui`. Локально используйте
-HTTPS-профиль Identity и Vite на http://localhost:5173/. Вход в раздел
-«Пользователи и доступ» использует Authorization Code + PKCE, повторную
-аутентификацию и отдельный токен в памяти страницы. Для сборки вне Vite dev
-задайте HTTPS-адрес Identity в `window.__TOURCORE_CONFIG__.identityAuthority`,
-разрешите origin UI в CORS и задайте точный URL возврата с завершающим слешем
-без фрагмента в `IdentityServer:ManagementWebRedirectUri` до регистрации клиента.
+Обновите регистрацию через `Initialize-Identity.ps1 -InitializeManagement`.
+Запустите HTTPS-профили Identity и Admin API, затем Vite на http://localhost:5173/.
+Вход в Admin UI и управление пользователями используют один клиент `admin-ui`.
+Код с PKCE S256 обменивается на токены через oidc-client-ts. Приложение хранит
+сессию в sessionStorage. Обновление запускается за 30 секунд до истечения
+токена или перед запросом из неактивной вкладки. Одновременные запросы ожидают
+одно обновление. Выход отзывает refresh и access токены, завершает cookie-сеанс
+через `/connect/logout` и сообщает другим открытым вкладкам о выходе.
+При недоступности Identity завершается только локальная сессия.
+
+Для сборки вне Vite dev задайте HTTPS-адрес Identity в
+`window.__TOURCORE_CONFIG__.identityAuthority` и тот же адрес в
+`Authentication:Jwt:Authority` Admin API. Настройте CORS и точный URL возврата
+в `IdentityServer:AdminRedirectUri` с завершающим слешем без фрагмента.
+Admin API проверяет подпись по JWKS, issuer, audience и тип at+jwt.
+Swagger в Development использует `admin-swagger` на HTTPS-порту 7079.
+
+Пока Pricing и Search используют локальный issuer, в Development действуют
+два адаптера. При `AllowDevelopmentSearch=true` Admin API принимает локальный
+HS256 JWT только на GET с аудиториями Admin и Search и ролью CatalogReader.
+Проверка ограничивает роли чтением. Этот токен не доказывает личность сервиса.
+Для редактора туров `POST /api/v1/auth/development/pricing` проверяет OIDC-сеанс
+и выдаёт отдельный JWT только для Pricing на пять минут. Вне Development
+этот путь недоступен. Для production нужна миграция этих клиентов.
 
 | Метод | Путь | Условия |
 |---|---|---|

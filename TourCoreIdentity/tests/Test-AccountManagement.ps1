@@ -18,7 +18,7 @@ function Get-ManagementToken($username, $password) {
     $verifier = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
     $digest = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes($verifier))
     $challenge = [Convert]::ToBase64String($digest).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $url = "$base/connect/authorize?client_id=identity-admin-ui&response_type=code&scope=openid%20identity.manage&redirect_uri=$redirect&code_challenge=$challenge&code_challenge_method=S256&prompt=login"
+    $url = "$base/connect/authorize?client_id=admin-ui&response_type=code&scope=openid%20offline_access%20tourcore.admin%20identity.manage&redirect_uri=$redirect&code_challenge=$challenge&code_challenge_method=S256&prompt=login"
     $page = Invoke-WebRequest $url -SessionVariable session -SkipCertificateCheck
     $form = @{username=$username; password=$password}
     foreach ($field in @('returnUrl','__RequestVerificationToken')) {
@@ -32,13 +32,20 @@ function Get-ManagementToken($username, $password) {
     $response = Invoke-WebRequest "$base$($submit.Headers.Location[0])" @options
     $code = [Web.HttpUtility]::ParseQueryString(([uri]$response.Headers.Location[0]).Query)['code']
     if (!$code) { throw 'No code' }
-    $exchange = @{grant_type='authorization_code';client_id='identity-admin-ui';code=$code;redirect_uri=$redirect;code_verifier=$verifier}
+    $exchange = @{grant_type='authorization_code';client_id='admin-ui';code=$code;redirect_uri=$redirect;code_verifier=$verifier}
     $tokens = Invoke-RestMethod "$base/connect/token" -Method Post -Body $exchange -SkipCertificateCheck
     if (!$tokens.access_token) { throw 'Missing access token' }
     $payload = $tokens.id_token.Split('.')[1].Replace('-','+').Replace('_','/')
     $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload.PadRight([Math]::Ceiling($payload.Length / 4) * 4, '='))) | ConvertFrom-Json
     if ($claims.name -cne $username) { throw 'Identity mismatch' }
-    return $tokens.access_token
+    if (!$tokens.refresh_token) { throw 'Missing refresh token' }
+    $refresh = @{client_id='admin-ui';grant_type='refresh_token';refresh_token=$tokens.refresh_token}
+    $renewed = Invoke-RestMethod "$base/connect/token" -Method Post -Body $refresh -SkipCertificateCheck
+    if (!$renewed.refresh_token -or $renewed.refresh_token -eq $tokens.refresh_token) { throw 'Expected refresh rotation' }
+    $script:lastRefresh = $renewed.refresh_token
+    $script:lastIdentity = $tokens.id_token
+    $script:lastSession = $session
+    return $renewed.access_token
 }
 
 function Invoke-AccountCheck($method, $path, $token, $expected, $body) {
@@ -75,7 +82,7 @@ try {
     Set-TestVariable ASPNETCORE_ENVIRONMENT Development
     Set-TestVariable DOTNET_ENVIRONMENT Development
     Set-TestVariable IdentityServer__ManagementRedirectUri $redirect
-    Set-TestVariable IdentityServer__ManagementWebRedirectUri $redirect
+    Set-TestVariable IdentityServer__AdminRedirectUri $redirect
     Set-TestVariable RateLimiting__Login__PermitLimit 50
     $pass = [guid]::NewGuid().ToString('N') + 'A1!'
     $salt = [guid]::NewGuid().ToByteArray()
@@ -92,6 +99,20 @@ try {
     Start-Sleep -Seconds 3
     if ($app.HasExited) { throw 'API did not start' }
     Invoke-AccountCheck GET users $null 401 | Out-Null
+    $admin = Get-ManagementToken admin $pass
+    $pricing = Invoke-AccountCheck POST auth/development/pricing $admin 200
+    if (!$pricing.access_token -or ($pricing.roles | Where-Object { $_ -notlike 'Pricing*' })) { throw 'Pricing role leak' }
+    Invoke-AccountCheck GET users $pricing.access_token 401 | Out-Null
+    $revoke = @{client_id='admin-ui';token=$script:lastRefresh}
+    Invoke-RestMethod "$base/connect/revoke" -Method Post -Body $revoke -SkipCertificateCheck | Out-Null
+    $reuse = @{client_id='admin-ui';grant_type='refresh_token';refresh_token=$script:lastRefresh}
+    $invalid = Invoke-WebRequest "$base/connect/token" -Method Post -Body $reuse -SkipCertificateCheck -SkipHttpErrorCheck
+    if ($invalid.StatusCode -ne 400) { throw 'Revoked refresh token accepted' }
+    $logout = "$base/connect/logout?id_token_hint=$script:lastIdentity&post_logout_redirect_uri=$redirect"
+    $end = Invoke-WebRequest $logout -WebSession $script:lastSession -SkipCertificateCheck -SkipHttpErrorCheck -MaximumRedirection 0 -ErrorAction SilentlyContinue
+    if ($end.StatusCode -ne 302 -or $script:lastSession.Cookies.GetCookies([uri]$base)['.AspNetCore.Identity.Application']) {
+        throw 'Identity cookie not cleared'
+    }
     $admin = Get-ManagementToken admin $pass
     $roles = Invoke-AccountCheck GET roles $admin 200
     if ($roles -notcontains 'IdentityAdmin') { throw 'Missing role' }

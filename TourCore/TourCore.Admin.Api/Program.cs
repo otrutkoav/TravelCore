@@ -33,7 +33,7 @@ namespace TourCore.Admin.Api
                         }).ToArray()),
                     TraceId = context.GetTraceId()
                 });
-            builder.Services.AddTourCoreAuthorization(builder.Configuration);
+            builder.Services.AddTourCoreAuthorization(builder.Configuration, builder.Environment);
             builder.Services.AddCatalogAndProductApplication();
             builder.Services.AddPostgresInfrastructure(builder.Configuration);
             builder.Services.AddEndpointsApiExplorer();
@@ -73,7 +73,12 @@ namespace TourCore.Admin.Api
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(options =>
+                {
+                    options.OAuthClientId("admin-swagger");
+                    options.OAuthUsePkce();
+                    options.OAuthScopes("tourcore.admin");
+                });
             }
 
             app.UseHttpsRedirection();

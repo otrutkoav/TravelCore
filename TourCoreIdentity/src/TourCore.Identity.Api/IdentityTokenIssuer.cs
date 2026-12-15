@@ -75,6 +75,7 @@ public sealed class Pbkdf2PasswordVerifier : IPasswordVerifier
 public interface IAccessTokenIssuer
 {
     TokenResponse Issue(string username, IReadOnlyCollection<string> roles);
+    TokenResponse IssuePricing(string username, IReadOnlyCollection<string> roles);
 }
 
 public sealed class JwtAccessTokenIssuer(IOptions<JwtIssuerOptions> options) : IAccessTokenIssuer
@@ -83,12 +84,22 @@ public sealed class JwtAccessTokenIssuer(IOptions<JwtIssuerOptions> options) : I
 
     public TokenResponse Issue(string username, IReadOnlyCollection<string> roles)
     {
+        return IssueFor(username, roles, _options.Audiences.Append(_options.Audience), _options.AccessTokenMinutes);
+    }
+
+    public TokenResponse IssuePricing(string username, IReadOnlyCollection<string> roles)
+    {
+        return IssueFor(username, roles.Where(role => role.StartsWith("Pricing", StringComparison.Ordinal)).ToArray(),
+            ["TourCore.Pricing.Api"], 5);
+    }
+
+    private TokenResponse IssueFor(string username, IReadOnlyCollection<string> roles, IEnumerable<string> targets, int minutes)
+    {
         var now = DateTime.UtcNow;
-        var expires = now.AddMinutes(_options.AccessTokenMinutes);
+        var expires = now.AddMinutes(minutes);
         var claims = new List<Claim> { new(JwtRegisteredClaimNames.Sub, username), new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")) };
         claims.AddRange(roles.Select(role => new Claim("role", role)));
-        var audiences = _options.Audiences
-            .Append(_options.Audience)
+        var audiences = targets
             .Where(audience => !string.IsNullOrWhiteSpace(audience))
             .Distinct(StringComparer.Ordinal)
             .ToArray();

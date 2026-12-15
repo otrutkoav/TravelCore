@@ -3,17 +3,36 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>Вход в TourCore</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font: 16px/1.5 "Segoe UI", sans-serif; color: #173d32; background: #f3f6f4 }
+        main { width: min(420px, 100%); background: white; border-radius: 18px; padding: clamp(24px, 6vw, 42px); box-shadow: 0 16px 70px #173d3212 }
+        header { display: flex; align-items: center; gap: 12px; font-weight: 600 }
+        b { background: #173d32; color: white; padding: 9px; border-radius: 12px }
+        h1 { margin: 28px 0 16px; font-size: 26px }
+        label { display: block; font-size: 14px; margin-bottom: 16px }
+        input, button { display: block; width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #cdd5e0; font: inherit; margin-top: 6px }
+        input:focus { outline: 2px solid #1d8061 }
+        button { background: #1d8061; font-weight: 600; color: white; border: 0; cursor: pointer; margin-top: 24px }
+        button:hover { background: #176d53 }
+        [role=alert] { color: #b42318 }
+    </style>
 </head>
 <body>
     <main>
+        <header><b>TC</b> TourCore Identity</header>
         <h1>Вход в TourCore</h1>
         <form method="post" action="/account/login">
             <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
             @Html.AntiForgeryToken()
-            <p role="alert">@ViewData["Error"]</p>
-            <p><label>Имя пользователя <input name="username" autocomplete="username" required /></label></p>
-            <p><label>Пароль <input type="password" name="password" autocomplete="current-password" required /></label></p>
+            @if (ViewData["Error"] is string error)
+            {
+                <p role="alert">@error</p>
+            }
+            <label>Имя пользователя<input name="username" autocomplete="username" required autofocus /></label>
+            <label>Пароль<input type="password" name="password" autocomplete="current-password" required /></label>
             <button type="submit">Войти</button>
         </form>
     </main>

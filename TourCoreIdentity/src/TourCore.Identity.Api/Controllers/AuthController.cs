@@ -35,9 +35,9 @@ public sealed class AuthController(
     public async Task<IActionResult> AuthorizeClient()
     {
         var request = HttpContext.GetOpenIddictServerRequest()!;
-        var management = request.ClientId is ManagementAuthorization.Client or ManagementAuthorization.WebClient
+        var management = request.ClientId == ManagementAuthorization.Client
             && request.HasScope(ManagementAuthorization.Scope);
-        if (!management && (request.ClientId != "admin-ui" || !request.HasScope("tourcore.admin")))
+        if (!management && (request.ClientId is not ("admin-ui" or "admin-swagger") || !request.HasScope("tourcore.admin")))
             return Forbid(Scheme);
 
         var user = await signIn.ValidateSecurityStampAsync(User);
@@ -75,6 +75,24 @@ public sealed class AuthController(
         return LocalRedirect(returnUrl);
     }
 
+    [HttpGet("connect/logout")]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> Logout()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest()!;
+        if (string.IsNullOrEmpty(request.IdTokenHint))
+            return BadRequest(new OAuthError("invalid_request"));
+
+        var ticket = await HttpContext.AuthenticateAsync(Scheme);
+        if (ticket.Principal is null || !ticket.Principal.HasAudience("admin-ui"))
+            return BadRequest(new OAuthError("invalid_request"));
+
+        if (ticket.Principal.GetClaim(Claims.Subject) == users.GetUserId(User))
+            await signIn.SignOutAsync();
+
+        return SignOut(new AuthenticationProperties(), Scheme);
+    }
+
     [HttpPost("connect/token")]
     [Consumes("application/x-www-form-urlencoded")]
     public async Task<IActionResult> Token()
@@ -106,19 +124,23 @@ public sealed class AuthController(
     private async Task<ClaimsPrincipal> CreatePrincipalAsync(IdentityUser user, IEnumerable<string> scopes)
     {
         var roles = await users.GetRolesAsync(user);
+        var resources = new List<string>();
+        var granted = new List<string>();
+        if (scopes.Contains("tourcore.admin"))
+        {
+            resources.Add("TourCore.Admin.Api");
+            granted.AddRange(roles.Where(role => role.StartsWith("Catalog", StringComparison.Ordinal)));
+        }
         if (scopes.Contains(ManagementAuthorization.Scope))
         {
-            var adminRoles = roles.Where(role => role == TourCore.Identity.Application.AccountAdministration.Administrator);
-            var principal = Principal(user.Id, adminRoles, scopes)
-                .SetResources(ManagementAuthorization.Audience)
-                .SetClaim(Stamp, user.SecurityStamp);
-            ((ClaimsIdentity)principal.Identity!).AddClaim(
-                new Claim(Claims.Name, user.UserName!).SetDestinations(Destinations.IdentityToken));
-            return principal;
+            resources.Add(ManagementAuthorization.Audience);
+            granted.AddRange(roles.Where(role => role == TourCore.Identity.Application.AccountAdministration.Administrator));
         }
 
-        return Principal(user.Id, roles.Where(role => role.StartsWith("Catalog", StringComparison.Ordinal)), scopes)
-            .SetClaim(Stamp, user.SecurityStamp);
+        var principal = Principal(user.Id, granted, scopes).SetResources(resources).SetClaim(Stamp, user.SecurityStamp);
+        ((ClaimsIdentity)principal.Identity!).AddClaim(
+            new Claim(Claims.Name, user.UserName!).SetDestinations(Destinations.IdentityToken));
+        return principal;
     }
 
     private static ClaimsPrincipal Principal(string subject, IEnumerable<string> roles, IEnumerable<string> scopes)

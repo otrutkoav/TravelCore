@@ -22,9 +22,8 @@
 | `TourCorePricing` | Ценовые пакеты, блоки и цены услуг | `PricingDbContext`, таблицы Pricing |
 | `TourCoreIdentity` | Пользователи, роли и OAuth 2.0/OIDC | Отдельная `TourCoreIdentityDb` на общем PostgreSQL-инстансе |
 | `TourCoreSearch` | Оркестрация публичного поиска и расчёта предложений | Авторитетных данных не хранит |
-| `TourCore.Admin.UI` | Администрирование Catalog/Product | Не владеет данными |
-| `TourCorePricingUI` | Управление ценами | Не владеет данными |
-| `TourCoreSearchUI` | Пользовательский поиск | Не владеет данными |
+| `Frontend/apps/backoffice` | Back Office для справочников, туров, цен и управления пользователями | Не владеет данными |
+| `Frontend/apps/search` | Пользовательский поиск | Не владеет данными |
 
 `TourCore` и Pricing физически используют общую PostgreSQL-базу, но логически владеют
 разными таблицами и миграциями. Общая БД не разрешает произвольный доступ к таблицам
@@ -33,6 +32,19 @@
 Identity использует отдельную логическую `TourCoreIdentityDb` и собственную учётную
 запись PostgreSQL. Решение и переход с development issuer зафиксированы в
 [`ADR-002`](architecture/decisions/ADR-002-identity-persistence-and-oidc.md).
+
+## Рабочие места
+
+Back Office объединяет работу сотрудников в одном Vue-приложении. Каталоги,
+туры, ценообразование и управление учётными записями используют общий вход,
+меню и маршрутизатор. Будущие разделы квот, стоп-продаж, путёвок и интеграций
+подключаются как модули. Search UI отвечает за поиск и бронирование. Личный
+кабинет покупателя и агента запланирован как отдельное приложение.
+
+Цены находятся в `Frontend/apps/backoffice/src/modules/pricing`. Экраны загружаются
+по маршрутам `#/pricing/...`. Вызовы Catalog и Pricing используют соответствующие
+клиенты из `src/api/http.ts`. Объединение интерфейсов сохраняет границы API,
+права и владение данными. Отдельный сервер интерфейса цен больше не нужен.
 
 ## Направление зависимостей
 
@@ -199,14 +211,18 @@ read model и production cache **не входят в текущий этап а
 - Identity использует ASP.NET Core Identity и OpenIddict. EF-модель и миграции
   находятся в TourCore.Identity.Infrastructure. Регистрация клиентов выполняется явно.
 - Для Admin доступны Authorization Code + PKCE, Client Credentials и отзыв refresh-токенов.
-  До production нужны миграция клиентов, восстановление доступа и ротация ключей.
+  До production нужны миграция Pricing и Search и ротация ключей.
   Совместимый JWT issuer работает только в Development.
 - Управление пользователями выделено в Identity.Contracts и Identity.Application.
   Доступ требует аудиторию TourCore.Identity.Api, scope identity.manage и роль
   IdentityAdmin с повторной проверкой в БД. Изменения доступа проверяют версию,
   обновляют security stamp и фиксируют исполнителя в журнале в одной транзакции.
-- Для управления доступом Admin UI входит через отдельный клиент identity-admin-ui
-  с PKCE. Токен живёт в памяти раздела. Пользователь меняет собственный пароль
+- Admin UI использует один клиент admin-ui с PKCE и ротацией refresh-токенов.
+  Токен для двух доверенных API имеет аудитории TourCore.Admin.Api и TourCore.Identity.Api.
+  Admin API проверяет at+jwt через HTTPS Authority. Выход отзывает токены в Identity
+  и завершает cookie-сеанс. Автономная проверка в Admin API допускает уже выданный
+  JWT до истечения срока. Ограничения Development для Pricing и Search описаны в ADR-002.
+- Пользователь меняет собственный пароль
   с подтверждением текущего. IdentityAdmin после повторного подтверждения пароля
   выдаёт код другому пользователю. Срок кода ASP.NET Core Identity — 15 минут.
   Восстановление локального admin через терминал ограничено Development и loopback.

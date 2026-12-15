@@ -12,7 +12,6 @@ internal sealed class ManagementAuthorization(IAccountStore accounts, IHttpConte
     public const string SelfService = "Identity.SelfService";
     public const string Scope = "identity.manage";
     public const string Client = "identity-admin";
-    public const string WebClient = "identity-admin-ui";
     public const string Audience = "TourCore.Identity.Api";
 
     public sealed record Requirement : IAuthorizationRequirement;

@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -15,58 +15,76 @@ public static class AuthorizationExtensions
 {
     public static IServiceCollection AddTourCoreAuthorization(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
+        const string searchScheme = "DevelopmentSearch";
+        var section = configuration.GetSection(JwtAuthenticationOptions.SectionName);
+        var allowSearch = environment.IsDevelopment() && section.GetValue<bool>("AllowDevelopmentSearch");
         services.AddOptions<JwtAuthenticationOptions>()
-            .Bind(configuration.GetSection(JwtAuthenticationOptions.SectionName))
-            .Validate(
-                settings => !string.IsNullOrWhiteSpace(settings.Audience),
+            .Bind(section)
+            .Validate(settings => !string.IsNullOrWhiteSpace(settings.Audience),
                 "Authentication:Jwt:Audience is required.")
-            .Validate(
-                settings => !string.IsNullOrWhiteSpace(settings.Authority) ||
-                            !string.IsNullOrWhiteSpace(settings.Issuer),
-                "Authentication:Jwt:Issuer is required for symmetric JWT validation.")
-            .Validate(
-                settings => !string.IsNullOrWhiteSpace(settings.Authority) ||
-                            settings.SigningKey is { Length: >= 32 },
-                "Authentication:Jwt:SigningKey must contain at least 32 characters.")
+            .Validate(settings => Uri.TryCreate(settings.Authority, UriKind.Absolute, out var uri) &&
+                                  uri.Scheme == Uri.UriSchemeHttps,
+                "Authentication:Jwt:Authority must be an HTTPS URL.")
+            .Validate(settings => !allowSearch ||
+                (settings.SigningKey.Length >= 32 && !string.IsNullOrWhiteSpace(settings.Issuer)),
+                "Development Search requires an issuer and signing key.")
             .ValidateOnStart();
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer();
+
+        var authentication = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtAuthenticationOptions>>((options, settingsAccessor) =>
             {
                 var settings = settingsAccessor.Value;
+                options.Authority = settings.Authority.TrimEnd('/');
+                options.Audience = settings.Audience;
+                options.RequireHttpsMetadata = true;
                 options.MapInboundClaims = false;
-                options.RequireHttpsMetadata = settings.RequireHttpsMetadata;
-
-                if (!string.IsNullOrWhiteSpace(settings.Authority))
-                {
-                    options.Authority = settings.Authority.TrimEnd('/');
-                    options.Audience = settings.Audience;
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        NameClaimType = JwtRegisteredClaimNames.Sub,
-                        RoleClaimType = "role"
-                    };
-                    return;
-                }
-
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(settings.SigningKey)),
-                    ValidateIssuer = true,
-                    ValidIssuer = settings.Issuer,
-                    ValidateAudience = true,
-                    ValidAudience = settings.Audience,
-                    ValidateLifetime = true,
+                    ValidTypes = ["at+jwt"],
                     ClockSkew = TimeSpan.FromMinutes(1),
                     NameClaimType = JwtRegisteredClaimNames.Sub,
                     RoleClaimType = "role"
                 };
+                if (allowSearch)
+                    options.ForwardDefaultSelector = context => IsDevelopmentSearch(context) ? searchScheme : null;
             });
+
+        if (allowSearch)
+        {
+            authentication.AddJwtBearer(searchScheme, options =>
+            {
+                var settings = section.Get<JwtAuthenticationOptions>()!;
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey)),
+                    ValidIssuer = settings.Issuer,
+                    ValidAudience = settings.Audience,
+                    ClockSkew = TimeSpan.FromMinutes(1),
+                    NameClaimType = JwtRegisteredClaimNames.Sub,
+                    RoleClaimType = "role"
+                };
+                options.Events.OnTokenValidated = context =>
+                {
+                    if (!context.Principal!.HasClaim("aud", "TourCore.Search.Api") ||
+                        !context.Principal.IsInRole(AuthorizationRoles.CatalogReader))
+                        context.Fail("Development Search read access required.");
+                    else if (context.Principal.Identity is ClaimsIdentity identity)
+                    {
+                        foreach (var role in identity.FindAll("role").Where(role => role.Value != AuthorizationRoles.CatalogReader).ToArray())
+                            identity.RemoveClaim(role);
+                    }
+
+                    return Task.CompletedTask;
+                };
+            });
+        }
 
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder()
@@ -100,36 +118,47 @@ public static class AuthorizationExtensions
         return services;
     }
 
+    private static bool IsDevelopmentSearch(HttpContext context)
+    {
+        var header = context.Request.Headers.Authorization.ToString();
+        if (!HttpMethods.IsGet(context.Request.Method) || !header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var token = header[7..];
+        var reader = new JwtSecurityTokenHandler();
+        try
+        {
+            return reader.CanReadToken(token) && reader.ReadJwtToken(token).Header.Alg == SecurityAlgorithms.HmacSha256;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
     public static void AddTourCoreJwtSecurity(
         this Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenOptions options,
         IConfiguration configuration)
     {
-        var tokenUrl = configuration["Authentication:Swagger:TokenUrl"];
-        if (Uri.TryCreate(tokenUrl, UriKind.Absolute, out var tokenEndpoint))
+        var authority = configuration["Authentication:Jwt:Authority"]?.TrimEnd('/');
+        if (Uri.TryCreate(authority, UriKind.Absolute, out var issuer))
         {
-            var oauthScheme = new OpenApiSecurityScheme
+            var schemeId = new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.OAuth2,
-                Description = "Вход через TourCore Identity по логину и паролю.",
                 Flows = new OpenApiOAuthFlows
                 {
-                    Password = new OpenApiOAuthFlow
+                    AuthorizationCode = new OpenApiOAuthFlow
                     {
-                        TokenUrl = tokenEndpoint,
-                        Scopes = new Dictionary<string, string>()
+                        AuthorizationUrl = new Uri(issuer, "/connect/authorize"),
+                        TokenUrl = new Uri(issuer, "/connect/token"),
+                        Scopes = new Dictionary<string, string> { ["tourcore.admin"] = "TourCore Admin API" }
                     }
                 },
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "TourCoreIdentity"
-                }
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "TourCoreIdentity" }
             };
-            options.AddSecurityDefinition("TourCoreIdentity", oauthScheme);
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement
-            {
-                [oauthScheme] = Array.Empty<string>()
-            });
+            options.AddSecurityDefinition("TourCoreIdentity", schemeId);
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement { [schemeId] = ["tourcore.admin"] });
             return;
         }
 

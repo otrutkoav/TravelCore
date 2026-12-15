@@ -77,25 +77,20 @@ internal static class IdentityBootstrap
         if (initializeManagement)
             await InitializeManagementAsync(app, services, applications);
 
-        var redirect = config["IdentityServer:AdminRedirectUri"];
-        if (!string.IsNullOrWhiteSpace(redirect) && await applications.FindByClientIdAsync("admin-ui") is null)
+        await RegisterAdminAsync(app, applications);
+        if (app.Environment.IsDevelopment() && await applications.FindByClientIdAsync("admin-swagger") is null)
         {
-            if (!Uri.TryCreate(redirect, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-                throw new InvalidOperationException("AdminRedirectUri must use HTTPS.");
-
             await applications.CreateAsync(new OpenIddictApplicationDescriptor
             {
-                ClientId = "admin-ui",
+                ClientId = "admin-swagger",
                 ClientType = ClientTypes.Public,
                 ConsentType = ConsentTypes.Implicit,
-                RedirectUris = { uri },
+                RedirectUris = { new Uri("https://localhost:7079/swagger/oauth2-redirect.html") },
                 Permissions =
                 {
                     Permissions.Endpoints.Authorization,
                     Permissions.Endpoints.Token,
-                    Permissions.Endpoints.Revocation,
                     Permissions.GrantTypes.AuthorizationCode,
-                    Permissions.GrantTypes.RefreshToken,
                     Permissions.ResponseTypes.Code,
                     Permissions.Prefixes.Scope + "tourcore.admin"
                 }
@@ -126,6 +121,48 @@ internal static class IdentityBootstrap
         await transaction.CommitAsync();
     }
 
+    private static async Task RegisterAdminAsync(WebApplication app, IOpenIddictApplicationManager applications)
+    {
+        var redirect = app.Configuration["IdentityServer:AdminRedirectUri"];
+        if (string.IsNullOrWhiteSpace(redirect))
+            return;
+
+        if (!Uri.TryCreate(redirect, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && !(app.Environment.IsDevelopment() && uri.IsLoopback && uri.Scheme == "http")))
+            throw new InvalidOperationException("Set an HTTPS AdminRedirectUri.");
+
+        const string id = "admin-ui";
+        var existing = await applications.FindByClientIdAsync(id);
+        var descriptor = new OpenIddictApplicationDescriptor();
+        if (existing is not null)
+        {
+            await applications.PopulateAsync(descriptor, existing);
+            if (descriptor.ClientType != ClientTypes.Public || !descriptor.RedirectUris.SetEquals([uri]))
+                throw new InvalidOperationException("Check the registered admin-ui redirect URI before updating permissions.");
+        }
+
+        descriptor.ClientId = id;
+        descriptor.ClientType = ClientTypes.Public;
+        descriptor.ConsentType = ConsentTypes.Implicit;
+        descriptor.RedirectUris.Add(uri);
+        descriptor.PostLogoutRedirectUris.Add(uri);
+        descriptor.Permissions.UnionWith([
+            Permissions.Endpoints.Authorization,
+            Permissions.Endpoints.Token,
+            Permissions.Endpoints.Revocation,
+            Permissions.Endpoints.EndSession,
+            Permissions.GrantTypes.AuthorizationCode,
+            Permissions.GrantTypes.RefreshToken,
+            Permissions.ResponseTypes.Code,
+            Permissions.Prefixes.Scope + "tourcore.admin",
+            Permissions.Prefixes.Scope + ManagementAuthorization.Scope
+        ]);
+        if (existing is null)
+            await applications.CreateAsync(descriptor);
+        else
+            await applications.UpdateAsync(existing, descriptor);
+    }
+
     private static async Task InitializeManagementAsync(
         WebApplication app,
         IServiceProvider services,
@@ -153,15 +190,6 @@ internal static class IdentityBootstrap
         }
 
         await RegisterManagementClientAsync(applications, ManagementAuthorization.Client, uri);
-        var webRedirect = app.Configuration["IdentityServer:ManagementWebRedirectUri"];
-        if (!string.IsNullOrWhiteSpace(webRedirect))
-        {
-            if (!Uri.TryCreate(webRedirect, UriKind.Absolute, out var webUri) ||
-                (webUri.Scheme != Uri.UriSchemeHttps && !(app.Environment.IsDevelopment() && webUri.Scheme == "http" && webUri.IsLoopback)))
-                throw new InvalidOperationException("Set an HTTPS ManagementWebRedirectUri.");
-
-            await RegisterManagementClientAsync(applications, ManagementAuthorization.WebClient, webUri);
-        }
     }
 
     private static async Task RegisterManagementClientAsync(

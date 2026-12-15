@@ -1,0 +1,19 @@
+.pricing-module .block-filter-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  align-items: end;
+  gap: 8px;
+}
+
+.pricing-module .refresh-blocks-button {
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--green);
+  font-size: 22px;
+}
+
+.pricing-module .refresh-blocks-button:hover {
+  background: var(--green-soft);
+}
