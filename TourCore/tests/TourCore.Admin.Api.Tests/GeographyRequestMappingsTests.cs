@@ -17,6 +17,19 @@ public sealed class GeographyRequestMappingsTests
         var region = new UpdateRegionRequest { Revision = 3 }.ToCommand(12);
         var city = new UpdateCityRequest { Revision = 4 }.ToCommand(13);
         var resort = new UpdateResortRequest { Revision = 5 }.ToCommand(14);
+        var point = new TourCore.Contracts.Geography.GeoPoints.UpdateGeoPointRequest
+        {
+            Revision = 6,
+            ClassId = 12,
+            CityId = 13
+        }.ToCommand(15);
+        var pointClass = new TourCore.Contracts.Geography.GeoPointClasses.UpdateGeoPointClassRequest
+        {
+            Revision = 7
+        }.ToCommand(16);
+
+        Assert.AreEqual((15, 6L, 12, 13), (point.Id, point.ExpectedRevision, point.ClassId, point.CityId));
+        Assert.AreEqual((16, 7L), (pointClass.Id, pointClass.ExpectedRevision));
 
         Assert.AreEqual((11, 2L), (country.Id, country.ExpectedRevision));
         Assert.AreEqual((12, 3L), (region.Id, region.ExpectedRevision));

@@ -34,6 +34,14 @@
         public const string RegionRevisionConflict =
             "Регион уже изменён другим пользователем. Обновите данные и повторите попытку.";
 
+        public const string GeoPointClassNotFound = "Класс геоточек не найден.";
+        public const string GeoPointClassNameExists = "Класс геоточек с таким названием уже существует.";
+        public const string GeoPointClassRevisionConflict = "Класс геоточек уже изменён. Загрузите актуальную запись.";
+        public const string GeoPointClassInUse = "Класс используется геоточками. Перенесите их в другой класс перед удалением.";
+        public const string GeoPointNotFound = "Геоточка не найдена.";
+        public const string GeoPointNameExists = "В этом городе уже есть геоточка с таким названием и классом.";
+        public const string GeoPointRevisionConflict = "Геоточка уже изменена. Загрузите актуальную запись.";
+
         // Resort
         public const string ResortNotFound = "Курорт не найден.";
         public const string ResortNameExists = "Курорт с таким названием уже существует.";

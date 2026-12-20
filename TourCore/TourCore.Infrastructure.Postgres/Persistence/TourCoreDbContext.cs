@@ -22,6 +22,8 @@ public sealed class TourCoreDbContext : DbContext
     public DbSet<Region> Regions => Set<Region>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<Resort> Resorts => Set<Resort>();
+    public DbSet<GeoPointClass> GeoPointClasses => Set<GeoPointClass>();
+    public DbSet<GeoPoint> GeoPoints => Set<GeoPoint>();
     public DbSet<Hotel> Hotels => Set<Hotel>();
     public DbSet<MealType> MealTypes => Set<MealType>();
     public DbSet<RoomCategory> RoomCategories => Set<RoomCategory>();

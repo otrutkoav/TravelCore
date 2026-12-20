@@ -92,6 +92,8 @@ public sealed class ConcurrencyConflictRegistry : IConcurrencyConflictRegistry
             [typeof(Country)] = new(ErrorMessages.CountryRevisionConflict, ErrorCode.CountryRevisionConflict),
             [typeof(Region)] = new(ErrorMessages.RegionRevisionConflict, ErrorCode.RegionRevisionConflict),
             [typeof(City)] = new(ErrorMessages.CityRevisionConflict, ErrorCode.CityRevisionConflict),
+            [typeof(GeoPoint)] = new(ErrorMessages.GeoPointRevisionConflict, ErrorCode.GeoPointRevisionConflict),
+            [typeof(GeoPointClass)] = new(ErrorMessages.GeoPointClassRevisionConflict, ErrorCode.GeoPointClassRevisionConflict),
             [typeof(Resort)] = new(ErrorMessages.ResortRevisionConflict, ErrorCode.ResortRevisionConflict)
         };
 

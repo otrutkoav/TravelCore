@@ -26,6 +26,8 @@ public sealed class CatalogModelTests
             [typeof(Region)] = "Regions",
             [typeof(City)] = "Cities",
             [typeof(Resort)] = "Resorts",
+            [typeof(GeoPointClass)] = "GeoPointClasses",
+            [typeof(GeoPoint)] = "GeoPoints",
             [typeof(Hotel)] = "Hotels",
             [typeof(HotelCategory)] = "HotelCategories",
             [typeof(AccommodationType)] = "AccommodationTypes",

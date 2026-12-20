@@ -1,11 +1,12 @@
 export type FieldKind='text'|'number'|'boolean'|'date'|'time'|'textarea'
 export interface CatalogField { name:string; label:string; kind?:FieldKind; nullable?:boolean }
-export interface CatalogSchema { endpoint:string; fields:CatalogField[]; filters:CatalogField[]; columns?:string[] }
+export interface CatalogSchema { endpoint:string; fields:CatalogField[]; filters:CatalogField[]; columns?:string[]; removable?:boolean; sortKeys?:Record<string,string> }
 export interface LookupSpec { endpoint:string; valueKey?:string; labelKey?:string; dependsOn?:string; filterName?:string }
 
 const byId=(endpoint:string,dependsOn?:string,filterName?:string):LookupSpec=>({endpoint,dependsOn,filterName})
 export function lookupFor(fieldName:string,availableFields:string[]):LookupSpec|undefined {
  const direct:Record<string,LookupSpec>={
+  ClassId: byId('/api/v1/geography/geo-point-classes'),
   ParentId:byId('/api/v1/tours/tour-types'),CountryId:byId('/api/v1/geography/countries'),CountryFromId:byId('/api/v1/geography/countries'),CountryToId:byId('/api/v1/geography/countries'),
   RegionId:byId('/api/v1/geography/regions',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityId:byId('/api/v1/geography/cities',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityFromId:byId('/api/v1/geography/cities',availableFields.includes('CountryFromId')?'CountryFromId':undefined,'CountryId'),CityToId:byId('/api/v1/geography/cities',availableFields.includes('CountryToId')?'CountryToId':undefined,'CountryId'),
   DepartureCityId:byId('/api/v1/geography/cities'),ArrivalCityId:byId('/api/v1/geography/cities'),ResortId:byId('/api/v1/geography/resorts',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CategoryId:byId('/api/v1/hotels/hotel-categories'),
@@ -18,6 +19,7 @@ export function lookupFor(fieldName:string,availableFields:string[]):LookupSpec|
 }
 
 const labels:Record<string,string>={Id:'ID',Name:'Название',NameEn:'Название (англ.)',Code:'Код',CountryId:'Страна',RegionId:'Регион',CityId:'Город',ResortId:'Курорт',CategoryId:'Категория',SortOrder:'Порядок',ShowOrder:'Порядок',Description:'Описание',Search:'Поиск',IsDeparturePoint:'Город вылета',IcaoCode:'ICAO',IataCode:'IATA',IsoCode:'ISO-код',IsoCode2:'ISO-2',IsoCode3:'ISO-3',GlobalCode:'Глобальный код',IsMain:'Основной',IsNational:'Национальная',ShowInSearch:'Показывать в поиске',DateFrom:'Дата с',DateTo:'Дата по',TimeFrom:'Время с',TimeTo:'Время по',CountryFromId:'Страна отправления',CityFromId:'Город отправления',CountryToId:'Страна прибытия',CityToId:'Город прибытия',DaysOfWeek:'Дни недели',Remark:'Примечание',Comment:'Комментарий'}
+Object.assign(labels, { ClassId: 'Класс геоточки', ClassName: 'Класс геоточки', CityName: 'Город' })
 export const fieldLabel=(name:string)=>labels[name]??name
 const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
 const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd'])
@@ -33,6 +35,20 @@ export const catalogSchemas:Record<string,CatalogSchema>={
  countries:schema('/api/v1/geography/countries',['Name','NameEn','Code','IsoCode2','IsoCode3','SortOrder','DigitalCode','CitizenshipName','CitizenshipNameEn']),
  regions:schema('/api/v1/geography/regions',['CountryId','Name','NameEn','Code','SortOrder'],['Search','CountryId']),
  cities:schema('/api/v1/geography/cities',['CountryId','RegionId','Name','NameEn','Code','SortOrder','IsDeparturePoint','TimeZone','IataCode','Coordinates'],['Search','CountryId','RegionId','IsDeparturePoint']),
+ 'geo-point-classes': {
+    ...schema('/api/v1/geography/geo-point-classes', ['Name', 'NameEn'], ['Search'], ['Id', 'Name', 'NameEn']),
+    removable: true,
+ },
+ 'geo-points': {
+    ...schema(
+        '/api/v1/geography/geo-points',
+        ['ClassId', 'CityId', 'Name', 'NameEn'],
+        ['Search', 'ClassId', 'CountryId', 'CityId'],
+        ['Id', 'Name', 'NameEn', 'ClassName', 'CityName'],
+    ),
+    sortKeys: { ClassName: 'ClassId', CityName: 'CityId' },
+    removable: true,
+ },
  resorts:schema('/api/v1/geography/resorts',['CountryId','Name','NameEn'],['Search','CountryId']),
  hotels:schema('/api/v1/hotels',['CountryId','CityId','ResortId','CategoryId','Name','NameEn','Stars','Code','Address','Phone','Fax','Email','Website','Latitude','Longitude','IsCruise','SortOrder','Rank'],['Search','CountryId','CityId','ResortId','CategoryId','IsCruise']),
  'hotel-categories':schema('/api/v1/hotels/hotel-categories',['Name','NameEn','PrintOrder','GlobalCode','Description']),

@@ -307,6 +307,19 @@ ADR требуется, если изменение:
 ADR хранится в `docs/architecture/decisions/` и содержит контекст, решение,
 альтернативы, последствия и план миграции.
 
+## Геоточки и направления услуг
+
+Первый этап [ADR-003](architecture/decisions/ADR-003-route-geopoints.md) реализован
+в Catalog и Back Office. Классы пользовательских геоточек и сами точки доступны
+через `/api/v1/geography/geo-point-classes` и `/api/v1/geography/geo-points`.
+Оба ресурса используют политики Catalog, серверную пагинацию, сортировку,
+поиск по Name и NameEn, Revision в PUT и параметр revision в DELETE.
+Геоточки фильтруются по ClassId, CityId и CountryId. Страна определяется по городу.
+Название класса уникально, название точки уникально в пределах класса и города.
+Удаление используемого класса возвращает 409 с кодом `geo_point_class_in_use`.
+Миграция `20261220145726_AddGeoPointCatalogs` применяется явно.
+Направленные пары трансферов и проверка маршрутов в Search остаются в плане.
+
 ## Известный долг и запреты на его расширение
 
 1. Pricing напрямую проверяет часть Catalog IDs через SQL общей БД — не расширять.
@@ -321,7 +334,7 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 6. Аудит Catalog не выявил других подключённых корневых CRUD-сущностей без concurrency.
    `HotelRoomCombination` содержит незавершённый Application-контур без DbSet,
    Infrastructure-реализации и HTTP API; concurrency добавляется при его подключении.
-   `GeoPoint`, `GeoPointClass`, `AccommodationPlacementRuleAgeRange` и
+   `AccommodationPlacementRuleAgeRange` и
    `ServiceRouteDefinition` являются вложенными/неподключёнными моделями, а не
    самостоятельными публичными CRUD-агрегатами.
 

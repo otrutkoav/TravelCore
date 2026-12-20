@@ -50,6 +50,8 @@ public sealed class ConcurrencyConflictRegistryTests
     [DataRow(typeof(Country), "country_revision_conflict")]
     [DataRow(typeof(Region), "region_revision_conflict")]
     [DataRow(typeof(City), "city_revision_conflict")]
+    [DataRow(typeof(GeoPoint), "geo_point_revision_conflict")]
+    [DataRow(typeof(GeoPointClass), "geo_point_class_revision_conflict")]
     [DataRow(typeof(Resort), "resort_revision_conflict")]
     public void Resolve_returns_stable_entity_code(Type entityType, string expectedCode)
     {

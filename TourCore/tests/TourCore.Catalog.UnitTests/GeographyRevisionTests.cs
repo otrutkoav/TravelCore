@@ -14,6 +14,15 @@ public sealed class GeographyRevisionTests
         var region = new Region(1, "Москва", "MOW", now);
         var city = new City(1, "Москва", "Moscow", "MOW", 0, true, now);
         var resort = new Resort(1, "Сочи", now, "Sochi");
+        var pointClass = new GeoPointClass("Вокзал", now);
+        var point = new GeoPoint(1, 2, "Главный", now);
+        Assert.AreEqual(1L, pointClass.Revision);
+        Assert.AreEqual(1L, point.Revision);
+        pointClass.Update("  Порт  ", now);
+        point.Update(3, 4, "  Морской  ", now, " ");
+        Assert.AreEqual(("Порт", 2L), (pointClass.Name, pointClass.Revision));
+        Assert.AreEqual(("Морской", 3, 4, 2L), (point.Name, point.ClassId, point.CityId, point.Revision));
+        Assert.IsNull(point.NameEn);
 
         country.Update("Россия", "Russia", "RU", "RU", "RUS", 0, now.AddMinutes(1));
         region.Update(1, "Москва", "MOW", now.AddMinutes(1));

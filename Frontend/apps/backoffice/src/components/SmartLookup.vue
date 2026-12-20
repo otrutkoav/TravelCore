@@ -68,7 +68,9 @@ async function hydrateMissing(items:LookupRow[]){
   const loaded=await Promise.all(missing.map(async value=>{try{return (await http.get<LookupRow>(`${props.endpoint}/${value}`)).data}catch{return undefined}}))
   return [...loaded.filter((row):row is LookupRow=>Boolean(row)),...items]
 }
+let loadVersion = 0
 async function load(){
+  const version = ++loadVersion
   loading.value=true;error.value=''
   try{
     const dependencies=Array.isArray(props.dependencyValue)?props.dependencyValue:props.dependencyValue!=null&&typeof props.dependencyValue!=='boolean'?[props.dependencyValue]:[undefined]
@@ -77,8 +79,15 @@ async function load(){
     const map=new Map<string,LookupRow>()
     for(const row of batches.flat())map.set(String(key(row)),row)
     const result=await hydrateMissing([...map.values()])
-    rows.value=result;mergeSelected(result)
-  }catch(e){error.value=e instanceof Error?e.message:'Не удалось загрузить справочник.'}finally{loading.value=false}
+    if (version !== loadVersion) return
+    rows.value = result
+    mergeSelected(result)
+  } catch (e) {
+    if (version === loadVersion)
+      error.value = e instanceof Error ? e.message : 'Не удалось загрузить справочник.'
+  } finally {
+    if (version === loadVersion) loading.value = false
+  }
 }
 function toggle(row:LookupRow){
   const value=key(row);if(value==null)return
@@ -95,7 +104,11 @@ async function show(){open.value=true;await nextTick();searchInput.value?.focus(
 function clear(){emit('update:modelValue',props.multiple?[]:null);selectedRows.value=[]}
 function outside(event:MouseEvent){if(root.value&&!root.value.contains(event.target as Node))open.value=false}
 let timer:number|undefined
-function delayedLoad(){window.clearTimeout(timer);timer=window.setTimeout(load,250)}
+function delayedLoad() {
+  loadVersion++
+  window.clearTimeout(timer)
+  timer = window.setTimeout(load, 250)
+}
 watch(values,()=>mergeSelected(rows.value),{deep:true})
 watch(()=>props.dependencyValue,(value,previous)=>{if(previous!==undefined&&JSON.stringify(value)!==JSON.stringify(previous))clear();rows.value=[];void load()},{deep:true})
 watch(()=>props.filters,(value,previous)=>{if(previous!==undefined&&JSON.stringify(value)!==JSON.stringify(previous))clear();rows.value=[];void load()},{deep:true})

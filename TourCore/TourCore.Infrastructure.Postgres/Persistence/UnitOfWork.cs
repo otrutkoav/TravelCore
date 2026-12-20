@@ -29,5 +29,10 @@ public sealed class UnitOfWork : IUnitOfWork
                 exception.Entries.Select(entry => entry.Metadata.ClrType));
             throw new ConflictException(conflict.Message, conflict.Code);
         }
+        catch (DbUpdateException exception) when (
+            ConstraintErrors.Resolve(exception) is Exception error)
+        {
+            throw error;
+        }
     }
 }

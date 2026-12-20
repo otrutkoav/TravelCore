@@ -5,14 +5,17 @@ using TourCore.Domain.Common.Exceptions;
 namespace TourCore.Domain.Geography.Entities
 {
     /// <summary>
-    /// Класс гео-точек (аэропорт, отель, вокзал и т.д.)
+    /// Класс пользовательских геоточек.
     /// </summary>
     public class GeoPointClass : AuditableEntity
     {
+        public long Revision { get; protected set; }
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }
 
-        protected GeoPointClass() { }
+        protected GeoPointClass()
+        {
+        }
 
         public GeoPointClass(
             string name,
@@ -21,6 +24,7 @@ namespace TourCore.Domain.Geography.Entities
         {
             SetName(name);
             SetNameEn(nameEn);
+            Revision = 1;
             SetCreated(createdAt);
         }
 
@@ -31,6 +35,7 @@ namespace TourCore.Domain.Geography.Entities
         {
             SetName(name);
             SetNameEn(nameEn);
+            Revision = checked(Revision + 1);
             SetUpdated(updatedAt);
         }
 

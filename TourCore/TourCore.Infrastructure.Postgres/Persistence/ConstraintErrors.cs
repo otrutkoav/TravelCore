@@ -1,0 +1,35 @@
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TourCore.Application.Common.Errors;
+using TourCore.Application.Common.Exceptions;
+
+namespace TourCore.Infrastructure.Postgres.Persistence;
+
+internal static class ConstraintErrors
+{
+    // Cover races between reference/name validation and the actual write.
+    public static Exception? Resolve(DbUpdateException exception)
+    {
+        if (exception.InnerException is not PostgresException postgres)
+            return null;
+
+        return (postgres.SqlState, postgres.ConstraintName) switch
+        {
+            (PostgresErrorCodes.UniqueViolation, "IX_GeoPointClasses_Name") =>
+                new ConflictException(ErrorMessages.GeoPointClassNameExists, ErrorCode.GeoPointClassNameExists),
+            (PostgresErrorCodes.UniqueViolation, "IX_GeoPoints_ClassId_CityId_Name") =>
+                new ConflictException(ErrorMessages.GeoPointNameExists, ErrorCode.GeoPointNameExists),
+            (PostgresErrorCodes.RestrictViolation, "FK_GeoPoints_GeoPointClasses_ClassId") =>
+                new ConflictException(ErrorMessages.GeoPointClassInUse, ErrorCode.GeoPointClassInUse),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_GeoPoints_GeoPointClasses_ClassId")
+                when exception.Entries.Any(entry => entry.State == EntityState.Deleted) =>
+                new ConflictException(ErrorMessages.GeoPointClassInUse, ErrorCode.GeoPointClassInUse),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_GeoPoints_GeoPointClasses_ClassId") =>
+                new NotFoundException(ErrorMessages.GeoPointClassNotFound, ErrorCode.GeoPointClassNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_GeoPoints_Cities_CityId") =>
+                new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            _ => null
+        };
+    }
+}

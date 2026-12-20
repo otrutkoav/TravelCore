@@ -44,6 +44,14 @@
         public const string RegionCodeExists = "region_code_exists";
         public const string RegionRevisionConflict = "region_revision_conflict";
 
+        public const string GeoPointClassNotFound = "geo_point_class_not_found";
+        public const string GeoPointClassNameExists = "geo_point_class_name_exists";
+        public const string GeoPointClassRevisionConflict = "geo_point_class_revision_conflict";
+        public const string GeoPointClassInUse = "geo_point_class_in_use";
+        public const string GeoPointNotFound = "geo_point_not_found";
+        public const string GeoPointNameExists = "geo_point_name_exists";
+        public const string GeoPointRevisionConflict = "geo_point_revision_conflict";
+
         // Resort
         public const string ResortNotFound = "resort_not_found";
         public const string ResortNameExists = "resort_name_exists";

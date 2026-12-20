@@ -28,6 +28,8 @@ export const navigation: NavigationItem[] = [
       { label: 'Регионы', to: '/catalog/regions' },
       { label: 'Города', to: '/catalog/cities' },
       { label: 'Курорты', to: '/catalog/resorts' },
+      { label: 'Классы геоточек', to: '/catalog/geo-point-classes' },
+      { label: 'Геоточки', to: '/catalog/geo-points' },
     ],
   },
   {

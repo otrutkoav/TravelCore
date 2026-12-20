@@ -28,6 +28,10 @@
 
 ## GeoCustomPointClass → GeoPointClass
 
+Исторический план для GeoPointClass, GeoPoint и ServiceRouteDefinition.
+Актуальное предложение по геоточкам и направлениям трансфера см. в
+../../docs/architecture/decisions/ADR-003-route-geopoints.md.
+
 Было:
 - GeoCustomPointClass (GCPC)
 
@@ -297,7 +301,7 @@
 
 ## ServiceRouteDefinition
 - введена как концепт
-- будет дорабатываться после появления Service
+- для первого этапа предложена привязка направлений к Transfer (ADR-003)
 
 ---
 

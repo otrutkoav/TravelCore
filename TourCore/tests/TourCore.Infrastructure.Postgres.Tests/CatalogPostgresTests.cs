@@ -5,6 +5,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Queries;
+using TourCore.Application.Geography.GeoPoints.Handlers;
+using TourCore.Application.Geography.GeoPoints.Queries;
 using TourCore.Application.Geography.Regions.Handlers;
 using TourCore.Application.Geography.Regions.Queries;
 using TourCore.Domain.Geography.Entities;
@@ -19,6 +21,66 @@ namespace TourCore.Infrastructure.Postgres.Tests;
 [TestCategory("PostgreSQL")]
 public sealed class CatalogPostgresTests : PostgresIntegrationTestBase
 {
+    [TestMethod]
+    public async Task Geo_points_use_city_country_and_filter_before_stable_paging()
+    {
+        var country = await AddCountryAsync("XAA");
+        var now = DateTime.UtcNow;
+        var city = new City(country.Id, "City", "City", "XXX", 1, false, now);
+        var station = new GeoPointClass("Station", now);
+        var port = new GeoPointClass("Port", now);
+        DbContext.AddRange(city, station, port);
+        await DbContext.SaveChangesAsync();
+        var first = new GeoPoint(station.Id, city.Id, "North", now, "Match");
+        var second = new GeoPoint(station.Id, city.Id, "Match south", now);
+        DbContext.AddRange(first, second, new GeoPoint(port.Id, city.Id, "Match south", now));
+        await DbContext.SaveChangesAsync();
+
+        var handler = new GetGeoPointsHandler(
+            new GeoPointRepository(DbContext),
+            new PagedQueryExecutor(new EfCoreQuerySpecificationExecutor(DbContext)));
+        var query = new GetGeoPointsQuery
+        {
+            Filter = { CityId = city.Id, ClassId = station.Id, CountryId = country.Id, Search = " Match " },
+            SortBy = "classId",
+            PageSize = 1,
+            Page = 2
+        };
+        var page = await handler.Handle(query, CancellationToken.None);
+        Assert.AreEqual(2, page.TotalCount);
+        var row = page.Items.Single();
+        Assert.AreEqual(Math.Max(first.Id, second.Id), row.Id);
+        Assert.AreEqual(("Station", "City", country.Id), (row.ClassName, row.CityName, row.CountryId));
+        query.Filter.CountryId = -1;
+        Assert.AreEqual(0, (await handler.Handle(query, CancellationToken.None)).TotalCount);
+
+        await using var other = await OpenSecondContextAsync();
+        var stale = await other.GeoPoints.SingleAsync(x => x.Id == first.Id);
+        first.Update(station.Id, city.Id, "New name", now);
+        await DbContext.SaveChangesAsync();
+        other.GeoPoints.Remove(stale);
+        await AssertConflictAsync(other, ErrorCode.GeoPointRevisionConflict);
+    }
+
+    [TestMethod]
+    public async Task Geo_point_class_rejects_duplicate_and_referenced_delete()
+    {
+        var country = await AddCountryAsync("XAA");
+        var now = DateTime.UtcNow;
+        var city = new City(country.Id, "City", "City", "XXX", 1, false, now);
+        var station = new GeoPointClass("Station", now);
+        DbContext.AddRange(city, station);
+        await DbContext.SaveChangesAsync();
+        DbContext.Add(new GeoPoint(station.Id, city.Id, "Central", now));
+        await DbContext.SaveChangesAsync();
+        await using var duplicate = await OpenSecondContextAsync();
+        duplicate.Add(new GeoPointClass(station.Name, now));
+        await AssertConflictAsync(duplicate, ErrorCode.GeoPointClassNameExists);
+        await using var other = await OpenSecondContextAsync();
+        other.Remove(await other.GeoPointClasses.SingleAsync(x => x.Id == station.Id));
+        await AssertConflictAsync(other, ErrorCode.GeoPointClassInUse);
+    }
+
     [TestMethod]
     [DataRow(SortDirection.Asc)]
     [DataRow(SortDirection.Desc)]

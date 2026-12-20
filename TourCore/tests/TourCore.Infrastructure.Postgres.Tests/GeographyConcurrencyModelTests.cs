@@ -21,6 +21,8 @@ public sealed class GeographyConcurrencyModelTests
         AssertRevisionIsConcurrencyToken<Region>(context);
         AssertRevisionIsConcurrencyToken<City>(context);
         AssertRevisionIsConcurrencyToken<Resort>(context);
+        AssertRevisionIsConcurrencyToken<GeoPointClass>(context);
+        AssertRevisionIsConcurrencyToken<GeoPoint>(context);
     }
 
     [TestMethod]
