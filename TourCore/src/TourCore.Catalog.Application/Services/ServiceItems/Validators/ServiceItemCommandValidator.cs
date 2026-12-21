@@ -33,6 +33,8 @@ public sealed class ServiceItemCommandValidator
             errors["Revision"] = [ErrorCode.GreaterThanZero];
         if (typeId <= 0)
             errors["ServiceTypeId"] = [ErrorCode.GreaterThanZero];
+        if (!details.IsValidForClass(typeId))
+            errors["CountryId"] = [ErrorCode.VisaCountryRequired];
         if (details.CityId is <= 0)
             errors["CityId"] = [ErrorCode.GreaterThanZero];
         if (details.CountryId is <= 0)

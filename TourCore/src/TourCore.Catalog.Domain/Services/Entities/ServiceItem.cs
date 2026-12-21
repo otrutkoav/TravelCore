@@ -1,5 +1,6 @@
 using TourCore.Domain.Common.Exceptions;
 using TourCore.Domain.Geography.Entities;
+using TourCore.Domain.Services.Enums;
 using TourCore.Shared.Primitives;
 
 namespace TourCore.Domain.Services.Entities;
@@ -8,6 +9,12 @@ public sealed record ServiceItemDetails(
     string Name, string NameEn, string Code, int? CountryId, int? CityId,
     TimeOnly? TimeFrom, TimeOnly? TimeTo, int? EndDayOffset, bool? IsDisabled)
 {
+    public bool IsValidForClass(int typeId)
+    {
+        return typeId != (int)ServiceTypeEnum.Visa || (CountryId is > 0 && CityId == null
+            && TimeFrom == null && TimeTo == null && EndDayOffset == null);
+    }
+
     public bool HasValidInterval()
     {
         return ServiceTimeInterval.IsValid(TimeFrom, TimeTo, EndDayOffset);
@@ -39,7 +46,8 @@ public sealed class ServiceItem : AuditableEntity
     {
     }
 
-    public ServiceItem(int serviceTypeId, ServiceItemDetails details, City city, DateTime createdAt)
+    public ServiceItem(int serviceTypeId, ServiceItemDetails details, City city, DateTime createdAt,
+        bool createBaseVariant = true)
     {
         if (serviceTypeId <= 0)
             throw new DomainException("Invalid service type.");
@@ -47,7 +55,37 @@ public sealed class ServiceItem : AuditableEntity
         Apply(details, city);
         Revision = 1;
         SetCreated(createdAt);
-        _variants.Add(new ServiceVariant());
+        if (createBaseVariant)
+            _variants.Add(new ServiceVariant([]));
+    }
+
+    public ServiceVariant AddVariant(ServiceType type, IReadOnlyCollection<VariantChoice> choices, DateTime updatedAt)
+    {
+        if (IsDisabled || ServiceTypeId != type.Id || !ServiceVariant.Accepts(type, choices))
+            throw new DomainException("Invalid service variant.");
+
+        var variant = new ServiceVariant(choices);
+        _variants.Add(variant);
+        VariantChanged(updatedAt);
+        return variant;
+    }
+
+    public void SetVariantDisabled(ServiceVariant variant, ServiceType type, bool disabled, DateTime updatedAt)
+    {
+        if (variant.ServiceItemId != Id || ServiceTypeId != type.Id
+            || (!disabled && (IsDisabled || !ServiceVariant.Accepts(type, variant.Choices()))))
+            throw new DomainException("Invalid variant state change.");
+        if (variant.IsDisabled == disabled)
+            return;
+
+        variant.SetDisabled(disabled);
+        VariantChanged(updatedAt);
+    }
+
+    private void VariantChanged(DateTime updatedAt)
+    {
+        Revision = checked(Revision + 1);
+        SetUpdated(updatedAt);
     }
 
     public void Update(ServiceItemDetails details, City city, DateTime updatedAt)
@@ -61,7 +99,7 @@ public sealed class ServiceItem : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(details.Name) || details.Name.Trim().Length > NameLength
             || details.NameEn?.Trim().Length > NameLength || details.Code?.Trim().Length > CodeLength
-            || !details.IsDisabled.HasValue || !details.HasValidInterval())
+            || !details.IsDisabled.HasValue || !details.HasValidInterval() || !details.IsValidForClass(ServiceTypeId))
             throw new DomainException("Invalid service item details.");
         if (details.CountryId is <= 0 || details.CityId is <= 0 || city?.Id != details.CityId
             || (city != null && details.CountryId.HasValue && details.CountryId != city.CountryId))
@@ -78,14 +116,4 @@ public sealed class ServiceItem : AuditableEntity
         EndDayOffset = details.EndDayOffset;
         IsDisabled = details.IsDisabled.Value;
     }
-}
-
-public sealed class ServiceVariant : Entity
-{
-    internal ServiceVariant()
-    {
-    }
-
-    public int ServiceItemId { get; private set; }
-    public bool IsDisabled { get; private set; }
 }

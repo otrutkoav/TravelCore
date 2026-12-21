@@ -2,6 +2,23 @@
 {
     public static class ErrorCode
     {
+        public const string VisaDocumentNotFound = "visa_document_not_found";
+        public const string VisaDeadlineNotFound = "visa_deadline_not_found";
+        public const string VisaDocumentRevisionConflict = "visa_document_revision_conflict";
+        public const string VisaDeadlineRevisionConflict = "visa_deadline_revision_conflict";
+        public const string VisaDeadlineExists = "visa_deadline_exists";
+        public const string VisaInvalidCountries = "visa_invalid_countries";
+        public const string VisaInvalidService = "visa_invalid_service";
+        public const string VisaInvalidSubmission = "visa_invalid_submission";
+        public const string VisaCountryRequired = "visa_country_required";
+
+        public const string ServiceParametersInvalid = "service_parameters_invalid";
+        public const string ServiceParametersInUse = "service_parameters_in_use";
+        public const string ServiceVariantInvalid = "service_variant_invalid";
+        public const string ServiceVariantDisabled = "service_variant_disabled";
+        public const string ServiceVariantNotFound = "service_variant_not_found";
+        public const string ServiceItemDisabled = "service_item_disabled";
+
         public const string ServiceItemNotFound = "service_item_not_found";
         public const string ServiceItemRevisionConflict = "service_item_revision_conflict";
         public const string ServiceItemCodeExists = "service_item_code_exists";

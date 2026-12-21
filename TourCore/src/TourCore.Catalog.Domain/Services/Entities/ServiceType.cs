@@ -11,6 +11,26 @@ namespace TourCore.Domain.Services.Entities
     /// </summary>
     public class ServiceType : AuditableEntity
     {
+        private readonly List<ServiceParameter> _parameters = [];
+        public IReadOnlyCollection<ServiceParameter> Parameters => _parameters.AsReadOnly();
+
+        public void SetParameters(IReadOnlyCollection<ParameterDefinition> definitions, DateTime updatedAt)
+        {
+            if (StorageKind != ServiceStorageKind.ServiceItems || !ServiceParameter.CanApply(_parameters, definitions))
+                throw new DomainException("Invalid service parameters.");
+
+            var existing = _parameters.ToDictionary(x => x.Id);
+            foreach (var definition in definitions)
+            {
+                if (definition.Id == 0)
+                    _parameters.Add(new ServiceParameter(definition));
+                else
+                    existing[definition.Id].Apply(definition);
+            }
+            Revision = checked(Revision + 1);
+            SetUpdated(updatedAt);
+        }
+
         public long Revision { get; protected set; }
         public string Name { get; protected set; }
         public string NameEn { get; protected set; }

@@ -43,7 +43,8 @@ Object.assign(labels, {
 })
 export const fieldLabel=(name:string)=>labels[name]??name
 const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','IsSystem','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
-const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd'])
+Object.assign(labels, { CountryNames: 'Страны назначения', ArrivalDate: 'Дата приезда', SubmissionDate: 'Подать до (включительно)' })
+const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd','ArrivalDate','SubmissionDate'])
 booleans.add('IsDisabled')
 booleans.add('AllowsWithoutTransport')
 const times=new Set(['TimeFrom','TimeTo'])
@@ -109,6 +110,21 @@ export const catalogSchemas:Record<string,CatalogSchema>={
         ['Search', 'CountryId', 'CityId', 'StartHotelId', 'TransportId', 'AllowsWithoutTransport', 'IsDisabled'],
         ['Id', 'Name', 'Code', 'CityName', 'TimeFrom', 'TimeTo', 'EndDayOffset',
             'MeetingPoint', 'EndPoint', 'AllowsWithoutTransport', 'IsDisabled'],
+    ),
+    sortKeys: { CityName: 'cityId' },
+ },
+ 'visa-documents': schema(
+    '/api/v1/services/visa-documents',
+    ['Name', 'Description', 'IsDisabled'],
+    ['Search', 'CountryId', 'IsDisabled'],
+    ['Id', 'Name', 'CountryNames', 'IsDisabled'],
+ ),
+ 'visa-deadlines': {
+    ...schema(
+        '/api/v1/services/visa-deadlines',
+        ['CityId', 'ArrivalDate', 'SubmissionDate', 'IsDisabled'],
+        ['CityId', 'ArrivalDate', 'SubmissionDate', 'IsDisabled'],
+        ['Id', 'CityName', 'ArrivalDate', 'SubmissionDate', 'IsDisabled'],
     ),
     sortKeys: { CityName: 'cityId' },
  },

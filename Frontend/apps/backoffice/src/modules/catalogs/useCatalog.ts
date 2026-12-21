@@ -12,7 +12,20 @@ export function useCatalog() {
     const serviceClass = computed(() => resource.value === 'service-items'
         ? catalogs.classes.find(item => item.Id === Number(route.params.serviceTypeId))
         : undefined)
-    const schema = computed(() => catalogSchemas[resource.value])
+    const isVisa = computed(() => serviceClass.value?.Id === 5)
+    const calendar = computed(() => resource.value === 'visa-deadlines')
+    const visaId = computed(() => Number(route.params.visaId))
+    const visaName = ref('')
+    const countryIds = ref<number[]>([])
+    const schema = computed(() => {
+        const base = catalogSchemas[resource.value]
+        if (!base || !isVisa.value) return base
+        return {
+            ...base,
+            filters: base.filters.filter(field => field.name !== 'CityId'),
+            columns: ['Id', 'Name', 'Code', 'CountryName', 'NameEn', 'IsDisabled'],
+        }
+    })
     const items = ref<CatalogRecord[]>([])
     const page = ref(1)
     const total = ref(0)
@@ -48,6 +61,7 @@ export function useCatalog() {
                 params['filter.' + key.charAt(0).toLowerCase() + key.slice(1)] = value
         }
         if (serviceClass.value) params['filter.serviceTypeId'] = serviceClass.value.Id
+        if (calendar.value) params['filter.serviceItemId'] = visaId.value
         return params
     }
 
@@ -65,6 +79,14 @@ export function useCatalog() {
         loading.value = true
         if (!editorOpen.value) error.value = ''
         try {
+            if (calendar.value && !visaName.value) {
+                const services = catalogSchemas['service-items']
+                if (!visaId.value || !services) throw new Error('Откройте календарь из списка виз.')
+                const visa = await catalogApi.get(services.endpoint, visaId.value)
+                if (version !== listVersion) return
+                if (visa.ServiceTypeId !== 5) throw new Error('Услуга не относится к визам.')
+                visaName.value = String(visa.Name) + ' · ' + String(visa.CountryName)
+            }
             const result = await catalogApi.list(schema.value.endpoint, query())
             if (version !== listVersion) return
             items.value = result.Items
@@ -98,6 +120,7 @@ export function useCatalog() {
         editVersion++
         resetErrors()
         editingRecord.value = undefined
+        countryIds.value = []
         roleCodes.value = []
         editingId.value = undefined
         editingRevision.value = undefined
@@ -121,6 +144,9 @@ export function useCatalog() {
             if (version !== editVersion) return
             if (resource.value === 'service-items' && data.ServiceTypeId !== serviceClass.value?.Id)
                 throw new Error('Услуга относится к другому классу. Обновите список.')
+            if (calendar.value && data.ServiceItemId !== visaId.value)
+                throw new Error('Запись относится к другой визе.')
+            countryIds.value = Array.isArray(data.CountryIds) ? [...data.CountryIds] : []
             editingRecord.value = data
             roleCodes.value = Array.isArray(data.RoleCodes) ? [...data.RoleCodes] : []
             startHotelIds.value = Array.isArray(data.StartHotelIds) ? [...data.StartHotelIds] : []
@@ -149,6 +175,8 @@ export function useCatalog() {
         if (editingRevision.value !== undefined) result.Revision = editingRevision.value
         if (resource.value === 'partners') result.RoleCodes = [...roleCodes.value]
         if (serviceClass.value) result.ServiceTypeId = serviceClass.value.Id
+        if (calendar.value) result.ServiceItemId = visaId.value
+        if (resource.value === 'visa-documents') result.CountryIds = [...countryIds.value]
         if (isExcursion.value) {
             result.StartHotelIds = [...startHotelIds.value]
             result.TransportIds = [...transportIds.value]
@@ -203,7 +231,7 @@ export function useCatalog() {
     }
 
     function toggleSort(column: string) {
-        if (column === 'RoleCodes') return
+        if (column === 'RoleCodes' || column === 'CountryNames') return
         const value = sortKey(column)
         sortDirection.value = sortBy.value === value && sortDirection.value === 0 ? 1 : 0
         sortBy.value = value
@@ -211,9 +239,10 @@ export function useCatalog() {
         void load()
     }
 
-    watch([resource, () => route.params.serviceTypeId, () => serviceClass.value?.Id,
+    watch([resource, () => route.params.serviceTypeId, () => route.params.visaId, () => serviceClass.value?.Id,
         () => resource.value === 'service-items' && !serviceClass.value && catalogs.loading], () => {
         saving.value = false
+        visaName.value = ''
         close()
         page.value = 1
         total.value = 0
@@ -239,7 +268,7 @@ export function useCatalog() {
         resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
         editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
         close, save, sortKey, toggleSort, roleCodes, serviceClass, catalogs,
-        startHotelIds, transportIds, isExcursion,
+        startHotelIds, transportIds, isExcursion, isVisa, calendar, visaName, countryIds,
     }
 }
 

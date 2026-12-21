@@ -31,7 +31,7 @@ public sealed class ServiceItemTests : PostgresIntegrationTestBase
         new ServiceItemRepository(DbContext),
         new UnitOfWork(DbContext, new ConcurrencyConflictRegistry()),
         new Clock(),
-        new ServiceTypeRepository(DbContext),
+        new ServiceOptionsRepository(DbContext),
         new CityRepository(DbContext),
         new CountryRepository(DbContext),
         new ServiceItemCommandValidator());

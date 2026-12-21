@@ -93,6 +93,8 @@ public sealed class ConcurrencyConflictRegistry : IConcurrencyConflictRegistry
             [typeof(Country)] = new(ErrorMessages.CountryRevisionConflict, ErrorCode.CountryRevisionConflict),
             [typeof(Region)] = new(ErrorMessages.RegionRevisionConflict, ErrorCode.RegionRevisionConflict),
             [typeof(City)] = new(ErrorMessages.CityRevisionConflict, ErrorCode.CityRevisionConflict),
+            [typeof(VisaDocument)] = new(ErrorMessages.VisaDocumentRevisionConflict, ErrorCode.VisaDocumentRevisionConflict),
+            [typeof(VisaDeadline)] = new(ErrorMessages.VisaDeadlineRevisionConflict, ErrorCode.VisaDeadlineRevisionConflict),
             [typeof(ServiceItem)] = new(ErrorMessages.ServiceItemRevisionConflict, ErrorCode.ServiceItemRevisionConflict),
             [typeof(Excursion)] = new(ErrorMessages.ExcursionRevisionConflict, ErrorCode.ExcursionRevisionConflict),
             [typeof(ExcursionTransport)] = new(ErrorMessages.ExcursionRevisionConflict, ErrorCode.ExcursionRevisionConflict),

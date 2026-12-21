@@ -10,12 +10,13 @@ defineProps<{
     errors: Record<string, string[]>
     saving: boolean
     excursion: boolean
+    visa: boolean
 }>()
 </script>
 
 <template>
     <fieldset class="item-fields" :disabled="saving">
-        <legend>{{ excursion ? 'Экскурсия' : 'Услуга' }}</legend>
+        <legend>{{ visa ? 'Виза' : excursion ? 'Экскурсия' : 'Услуга' }}</legend>
         <div class="form-grid">
             <label class="field">
                 <span>Название *</span>
@@ -30,10 +31,10 @@ defineProps<{
                 <input v-model="form.NameEn" maxlength="200" />
             </label>
             <div class="field">
-                <label>Страна</label>
+                <label>{{ visa ? 'Страна назначения *' : 'Страна' }}</label>
                 <RemoteLookup v-model="form.CountryId" endpoint="/api/v1/geography/countries" />
             </div>
-            <div class="field">
+            <div v-if="!visa" class="field">
                 <label>{{ excursion ? 'Город проведения *' : 'Город' }}</label>
                 <RemoteLookup
                     v-model="form.CityId"
@@ -44,8 +45,8 @@ defineProps<{
             </div>
         </div>
         <p v-if="excursion" class="muted">Выберите город проведения. Страна определяется по городу.</p>
-        <p v-else class="muted">Можно указать только страну. Если выбран город, страна определяется по нему.</p>
-        <div class="schedule">
+        <p v-else-if="!visa" class="muted">Можно указать только страну. Если выбран город, страна определяется по нему.</p>
+        <div v-if="!visa" class="schedule">
             <label class="field">
                 <span>Время начала</span>
                 <input v-model="form.TimeFrom" type="time" step="any" :required="!!form.TimeTo" />
@@ -60,7 +61,7 @@ defineProps<{
                     :disabled="!form.TimeFrom && !form.TimeTo" />
             </label>
         </div>
-        <p class="muted">Время местное. Укажите 0 для окончания в тот же день или 1 для следующего дня.</p>
+        <p v-if="!visa" class="muted">Время местное. Укажите 0 для окончания в тот же день или 1 для следующего дня.</p>
         <template v-if="excursion">
             <div class="form-grid">
                 <label class="field">

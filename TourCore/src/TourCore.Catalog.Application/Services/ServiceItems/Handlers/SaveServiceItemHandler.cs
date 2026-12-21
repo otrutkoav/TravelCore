@@ -22,7 +22,7 @@ public sealed class SaveServiceItemHandler :
     private readonly IServiceItemRepository _repository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTimeProvider;
-    private readonly IServiceTypeRepository _serviceTypes;
+    private readonly IServiceOptionsRepository _options;
     private readonly ICityRepository _cities;
     private readonly ICountryRepository _countries;
     private readonly ServiceItemCommandValidator _validator;
@@ -31,7 +31,7 @@ public sealed class SaveServiceItemHandler :
         IServiceItemRepository repository,
         IUnitOfWork unitOfWork,
         IDateTimeProvider dateTimeProvider,
-        IServiceTypeRepository serviceTypes,
+        IServiceOptionsRepository options,
         ICityRepository cities,
         ICountryRepository countries,
         ServiceItemCommandValidator validator)
@@ -39,7 +39,7 @@ public sealed class SaveServiceItemHandler :
         _repository = repository;
         _unitOfWork = unitOfWork;
         _dateTimeProvider = dateTimeProvider;
-        _serviceTypes = serviceTypes;
+        _options = options;
         _cities = cities;
         _countries = countries;
         _validator = validator;
@@ -48,16 +48,18 @@ public sealed class SaveServiceItemHandler :
     public async Task<ServiceItemDto> Handle(CreateServiceItemCommand command, CancellationToken cancellationToken)
     {
         var details = _validator.Validate(command);
-        var type = await _serviceTypes.GetByIdAsync(command.ServiceTypeId, cancellationToken)
-            ?? throw new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound);
-        if (type.StorageKind != ServiceStorageKind.ServiceItems)
-            throw InvalidClass();
-
         var (city, country) = await ResolveLocationAsync(details, cancellationToken);
-        var entity = new ServiceItem(type.Id, details, city, _dateTimeProvider.UtcNow);
-        await _repository.AddAsync(entity, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Describe(entity, country);
+        return await _options.WithLocksAsync(command.ServiceTypeId, null, async (type, _) =>
+        {
+            if (type.StorageKind != ServiceStorageKind.ServiceItems)
+                throw InvalidClass();
+
+            var createBase = !type.Parameters.Any(x => !x.IsDisabled);
+            var entity = new ServiceItem(type.Id, details, city, _dateTimeProvider.UtcNow, createBase);
+            await _repository.AddAsync(entity, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return Describe(entity, country);
+        }, cancellationToken);
     }
 
     public async Task<ServiceItemDto> Handle(UpdateServiceItemCommand command, CancellationToken cancellationToken)

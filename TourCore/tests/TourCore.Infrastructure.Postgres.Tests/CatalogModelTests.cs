@@ -109,6 +109,8 @@ public sealed class CatalogModelTests
         AssertForeignKey<ServiceItem>(context.Model, "CityId");
         AssertForeignKey<ServiceItem>(context.Model, "CountryId");
         AssertForeignKey<ServiceItem>(context.Model, "ServiceTypeId");
+        AssertForeignKey<VisaDeadline>(context.Model, "CityId");
+        AssertForeignKey<VisaDeadline>(context.Model, "ServiceItemId");
         AssertForeignKey<ServiceVariant>(context.Model, "ServiceItemId");
         AssertForeignKey<Partner>(context.Model, "CityId");
         AssertForeignKey<Partner>(context.Model, "GroupId");

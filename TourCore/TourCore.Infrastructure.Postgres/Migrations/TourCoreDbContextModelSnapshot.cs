@@ -1803,6 +1803,87 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceParameter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("ServiceTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceTypeId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ServiceParameters", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceParameterValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("ParameterId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParameterId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ServiceParameterValues", (string)null);
+                });
+
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceType", b =>
                 {
                     b.Property<int>("Id")
@@ -1875,10 +1956,113 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ServiceItemId")
-                        .IsUnique();
+                    b.HasIndex("ServiceItemId");
 
                     b.ToTable("ServiceVariants", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceVariantValue", b =>
+                {
+                    b.Property<int>("VariantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParameterId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ValueId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("VariantId", "ParameterId");
+
+                    b.HasIndex("ParameterId", "ValueId");
+
+                    b.ToTable("ServiceVariantValues", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.VisaDeadline", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("ArrivalDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("CityId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<int>("ServiceItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("SubmissionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityId");
+
+                    b.HasIndex("ServiceItemId", "CityId", "ArrivalDate")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VisaDeadlines_Entry");
+
+                    b.ToTable("VisaDeadlines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VisaDeadlines_Dates", "\"SubmissionDate\" <= \"ArrivalDate\"");
+                        });
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.VisaDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VisaDocuments", (string)null);
                 });
 
             modelBuilder.Entity("TourCore.Domain.Tours.Tour", b =>
@@ -2843,6 +3027,21 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.ToTable("TourTourTypes", (string)null);
                 });
 
+            modelBuilder.Entity("VisaDocumentCountries", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CountryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DocumentId", "CountryId");
+
+                    b.HasIndex("CountryId");
+
+                    b.ToTable("VisaDocumentCountries");
+                });
+
             modelBuilder.Entity("TourCore.Domain.Avia.Entities.Airport", b =>
                 {
                     b.HasOne("TourCore.Domain.Geography.Entities.City", "City")
@@ -3240,6 +3439,24 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceParameter", b =>
+                {
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceType", null)
+                        .WithMany("Parameters")
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceParameterValue", b =>
+                {
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceParameter", null)
+                        .WithMany("Values")
+                        .HasForeignKey("ParameterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceVariant", b =>
                 {
                     b.HasOne("TourCore.Domain.Services.Entities.ServiceItem", null)
@@ -3247,6 +3464,39 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasForeignKey("ServiceItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceVariantValue", b =>
+                {
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceVariant", null)
+                        .WithMany("Values")
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceParameterValue", null)
+                        .WithMany()
+                        .HasForeignKey("ParameterId", "ValueId")
+                        .HasPrincipalKey("ParameterId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.VisaDeadline", b =>
+                {
+                    b.HasOne("TourCore.Domain.Geography.Entities.City", "City")
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceItem", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("City");
                 });
 
             modelBuilder.Entity("TourCore.Domain.Tours.Tour", b =>
@@ -3588,6 +3838,21 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VisaDocumentCountries", b =>
+                {
+                    b.HasOne("TourCore.Domain.Geography.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TourCore.Domain.Services.Entities.VisaDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TourCore.Domain.Hotels.Entities.AccommodationPlacementRule", b =>
                 {
                     b.Navigation("ChildAgeRanges");
@@ -3613,6 +3878,21 @@ namespace TourCore.Infrastructure.Postgres.Migrations
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceItem", b =>
                 {
                     b.Navigation("Variants");
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceParameter", b =>
+                {
+                    b.Navigation("Values");
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceType", b =>
+                {
+                    b.Navigation("Parameters");
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceVariant", b =>
+                {
+                    b.Navigation("Values");
                 });
 
             modelBuilder.Entity("TourCore.Domain.Tours.Tour", b =>

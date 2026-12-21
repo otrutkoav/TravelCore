@@ -38,7 +38,7 @@ public sealed class ServiceVariantConfiguration : IEntityTypeConfiguration<Servi
     {
         builder.ToTable("ServiceVariants");
         builder.HasKey(x => x.Id);
-        // До появления параметров единственный допустимый набор значений пуст.
-        builder.HasIndex(x => x.ServiceItemId).IsUnique();
+        builder.HasIndex(x => x.ServiceItemId);
+        builder.HasMany(x => x.Values).WithOne().HasForeignKey(x => x.VariantId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -16,6 +16,18 @@ internal static class ConstraintErrors
 
         return (postgres.SqlState, postgres.ConstraintName) switch
         {
+            (PostgresErrorCodes.UniqueViolation, "UX_VisaDeadlines_Entry") =>
+                new ConflictException(ErrorMessages.VisaDeadlineExists, ErrorCode.VisaDeadlineExists),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_VisaDocumentCountries_Countries_CountryId") =>
+                new ConflictException(ErrorMessages.VisaInvalidCountries, ErrorCode.VisaInvalidCountries),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_VisaDeadlines_Cities_CityId") =>
+                new ConflictException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_VisaDeadlines_ServiceItems_ServiceItemId") =>
+                new ConflictException(ErrorMessages.ServiceItemNotFound, ErrorCode.ServiceItemNotFound),
+            (PostgresErrorCodes.UniqueViolation, "IX_ServiceParameters_ServiceTypeId_Code" or "IX_ServiceParameterValues_ParameterId_Code") =>
+                new ConflictException(ErrorMessages.ServiceParametersInvalid, ErrorCode.ServiceParametersInvalid),
+            (PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceParameters_ServiceTypes_ServiceTypeId") =>
+                new ConflictException(ErrorMessages.ServiceTypeInUse, ErrorCode.ServiceTypeInUse),
             (PostgresErrorCodes.UniqueViolation, "IX_ServiceItems_ServiceTypeId_Code") =>
                 new ConflictException(ErrorMessages.ServiceItemCodeExists, ErrorCode.ServiceItemCodeExists),
             (PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceItems_ServiceTypes_ServiceTypeId")

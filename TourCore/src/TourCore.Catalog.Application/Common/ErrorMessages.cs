@@ -2,6 +2,23 @@
 { 
     public static class ErrorMessages
     {
+        public const string VisaDocumentNotFound = "Визовый документ не найден.";
+        public const string VisaDeadlineNotFound = "Запись календаря подачи не найдена.";
+        public const string VisaDocumentRevisionConflict = "Документ изменён другим сотрудником. Обновите карточку.";
+        public const string VisaDeadlineRevisionConflict = "Срок подачи изменён другим сотрудником. Обновите запись.";
+        public const string VisaDeadlineExists = "Для этой визы, города и даты приезда уже есть запись. Проверьте также архив.";
+        public const string VisaInvalidCountries = "Укажите существующие страны без повторов.";
+        public const string VisaInvalidService = "Выберите визовую услугу для страны.";
+        public const string VisaInvalidSubmission = "Крайний срок подачи не может быть позже даты приезда.";
+        public const string VisaCountryRequired = "Выберите страну оформления визы без города и интервала времени.";
+
+        public const string ServiceParametersInvalid = "Проверьте названия, уникальность кодов и состав параметров. У обязательного параметра должно быть хотя бы одно активное значение.";
+        public const string ServiceParametersInUse = "Изменение нарушит действующие варианты. Сначала замените или отключите их. Первые ID вариантов";
+        public const string ServiceVariantInvalid = "Выберите по одному допустимому значению всех обязательных параметров. Повторы и архивные значения недоступны.";
+        public const string ServiceVariantDisabled = "Это сочетание уже есть в архиве. Восстановите вариант явно.";
+        public const string ServiceVariantNotFound = "Вариант услуги не найден.";
+        public const string ServiceItemDisabled = "Услуга в архиве. Сначала восстановите её.";
+
         public const string ServiceItemNotFound = "Услуга не найдена.";
         public const string ServiceItemRevisionConflict = "Услуга изменена другим пользователем.";
         public const string ServiceItemCodeExists = "В этом классе уже есть услуга с таким кодом.";

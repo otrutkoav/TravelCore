@@ -67,6 +67,7 @@ export const navigation: NavigationItem[] = [
     children: [
       { label: 'Классы услуг', to: '/catalog/service-types' },
       { label: 'Экскурсии', to: '/catalog/excursions' },
+      { label: 'Визовые документы', to: '/catalog/visa-documents' },
       { label: 'Трансферы', to: '/catalog/transfers' },
       { label: 'Направления трансферов', to: '/catalog/transfer-directions' },
       { label: 'Транспорт', to: '/catalog/transports' },

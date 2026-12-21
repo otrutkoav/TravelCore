@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { navigation } from '@/app/navigation'
 import RemoteLookup from '@/components/RemoteLookup.vue'
+import RemoteMultiLookup from '@/components/RemoteMultiLookup.vue'
 import { fieldLabel, lookupFor } from './catalogSchemas'
 import PartnerFields from './PartnerFields.vue'
 import { partnerRoles, roleNames } from './partnerRoles'
@@ -14,7 +15,7 @@ const {
     resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
     editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
     close, save, sortKey, toggleSort, roleCodes, serviceClass, catalogs,
-    startHotelIds, transportIds, isExcursion,
+    startHotelIds, transportIds, isExcursion, isVisa, calendar, visaName, countryIds,
 } = useCatalog()
 
 function confirmRemoval() {
@@ -27,6 +28,7 @@ function reloadRecord() {
 }
 
 const title = computed(() => {
+    if (calendar.value) return 'Календарь подачи · ' + visaName.value
     if (resource.value === 'service-items') return serviceClass.value?.Name ?? 'Услуги'
     for (const group of navigation) {
         const item = group.children?.find(child => child.to === '/catalog/' + resource.value)
@@ -40,15 +42,19 @@ function formLookup(name:string){return lookupFor(name,(schema.value?.fields??[]
 function filterLookup(name:string){return lookupFor(name,(schema.value?.filters??[]).map(x=>x.name))}
 </script>
 <template>
- <section :key="serviceClass?.Id ?? resource">
+ <section :key="serviceClass?.Id ?? (calendar ? visaName : resource)">
+  <RouterLink v-if="calendar" to="/catalog/service-items/5">← К визам</RouterLink>
   <div class="page-heading">
     <div><p class="eyebrow">Справочник</p><h2>{{title}}</h2>
-        <p v-if="serviceClass">Услуги этого класса. Для создания достаточно названия.</p>
+        <p v-if="isVisa">Укажите страну назначения. <RouterLink to="/catalog/visa-documents">Визовые документы по странам →</RouterLink></p>
+        <p v-else-if="calendar">Выберите город подачи и дату приезда. Укажите последний день приёма документов с учётом выходных.</p>
+        <p v-else-if="resource === 'visa-documents'">Выберите страну в фильтре, чтобы увидеть её перечень документов.</p>
+        <p v-else-if="serviceClass">Услуги этого класса. Для создания достаточно названия.</p>
         <p v-else-if="isExcursion">Место встречи, время проведения, транспорт и отели выезда.</p>
         <p v-else-if="resource === 'service-types'">Справочники пользовательских классов появятся в меню «Транспорт и услуги».</p>
         <p v-else>Создание, редактирование, фильтрация и сортировка.</p>
     </div>
-    <button class="primary" :disabled="resource === 'service-items' && !serviceClass" @click="openCreate">Добавить</button>
+    <button class="primary" :disabled="(resource === 'service-items' && !serviceClass) || (calendar && !visaName)" @click="openCreate">Добавить</button>
   </div>
   <div v-if="error && !editorOpen" class="error-box">{{error}}
     <button class="secondary" @click="resource === 'service-items' && !serviceClass ? catalogs.refresh() : load()">Повторить</button>
@@ -66,7 +72,7 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
      <RemoteLookup v-else-if="filterLookup(field.name)" v-model="filters[field.name]" :endpoint="filterLookup(field.name)!.endpoint" :value-key="filterLookup(field.name)!.valueKey" :dependency-value="filterLookup(field.name)!.dependsOn?filters[filterLookup(field.name)!.dependsOn!]:null" :filter-name="filterLookup(field.name)!.filterName" /><select v-else-if="field.kind==='boolean'" v-model="filters[field.name]"><option value="">Все</option><option value="true">Да</option><option value="false">Нет</option></select><input v-else v-model="filters[field.name]" :type="field.kind==='number'?'number':field.kind==='date'?'date':'text'" /></div>
     <button class="secondary">Применить</button>
    </form>
-   <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" :class="{ sortable: column !== 'RoleCodes' }" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
+   <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" :class="{ sortable: !['RoleCodes', 'CountryNames'].includes(column) }" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
    <tr v-if="loading"><td :colspan="columns.length||1">Загрузка…</td></tr><tr v-else-if="!items.length"><td :colspan="columns.length||1" class="muted">Нет данных.</td></tr>
    <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)">
       <td v-for="column in columns" :key="column">
@@ -77,6 +83,20 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
             class="service-link"
             @click.stop
         >Услуги →</RouterLink>
+        <RouterLink
+            v-if="resource === 'service-types' && column === 'Name' && catalogs.classes.some(entry => entry.Id === item.Id)"
+            :to="'/catalog/service-types/' + item.Id + '/parameters'"
+            class="service-link"
+            @click.stop
+        >Параметры →</RouterLink>
+        <RouterLink
+            v-if="serviceClass && column === 'Name'"
+            :to="'/catalog/service-items/' + serviceClass.Id + '/variants/' + item.Id"
+            class="service-link"
+            @click.stop
+        >Варианты →</RouterLink>
+        <RouterLink v-if="isVisa && column === 'Name'" :to="'/catalog/visa-deadlines/' + item.Id"
+            class="service-link" @click.stop>Календарь подачи →</RouterLink>
       </td>
    </tr>
   </tbody></table></div><div class="pager"><span class="muted">Всего: {{total}}</span><div><button class="secondary" :disabled="page<=1" @click="page--;load()">Назад</button> <button class="secondary" :disabled="page*20>=total" @click="page++;load()">Далее</button></div></div></div>
@@ -95,6 +115,7 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
   <ServiceItemFields
       v-else-if="resource === 'service-items' || isExcursion"
       :excursion="isExcursion"
+      :visa="isVisa"
       v-model:start-hotel-ids="startHotelIds"
       v-model:transport-ids="transportIds"
       :form="form"
@@ -111,6 +132,11 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
       :saving="saving"
   />
   <div v-else class="form-grid">
+   <div v-if="resource === 'visa-documents'" class="field wide">
+      <label>Страны назначения</label>
+      <RemoteMultiLookup v-model="countryIds" endpoint="/api/v1/geography/countries" placeholder="Выберите страны" />
+      <small v-for="message in fieldErrors.CountryIds" :key="message" role="alert">{{ message }}</small>
+   </div>
    <div v-for="field in schema?.fields" :key="field.name" class="field" :class="{wide:field.kind==='textarea'}"><label>{{field.label}}</label><RemoteLookup v-if="formLookup(field.name)" v-model="form[field.name]" :endpoint="formLookup(field.name)!.endpoint" :value-key="formLookup(field.name)!.valueKey" :dependency-value="formLookup(field.name)!.dependsOn?form[formLookup(field.name)!.dependsOn!]:null" :filter-name="formLookup(field.name)!.filterName" :nullable="field.nullable" /><input v-else-if="field.kind==='boolean'" type="checkbox" :checked="Boolean(form[field.name])" @change="form[field.name]=($event.target as HTMLInputElement).checked" /><textarea v-else-if="field.kind==='textarea'" :value="String(form[field.name]??'')" @input="form[field.name]=($event.target as HTMLTextAreaElement).value"></textarea><input v-else :value="String(form[field.name]??'')" :type="field.kind==='number'?'number':field.kind==='date'?'date':field.kind==='time'?'time':'text'" @input="form[field.name]=($event.target as HTMLInputElement).value" />
       <small v-for="message in fieldErrors[field.name]" :key="message" role="alert">{{ message }}</small>
    </div>
