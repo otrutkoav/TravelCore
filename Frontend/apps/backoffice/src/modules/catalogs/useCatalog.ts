@@ -1,12 +1,17 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { AppError } from '@/api/http'
+import { useServiceCatalogs } from '@/stores/serviceCatalogs'
 import { catalogApi, type CatalogRecord } from './catalogApi'
 import { catalogSchemas, type FieldKind } from './catalogSchemas'
 
 export function useCatalog() {
     const route = useRoute()
     const resource = computed(() => String(route.params.resource))
+    const catalogs = useServiceCatalogs()
+    const serviceClass = computed(() => resource.value === 'service-items'
+        ? catalogs.classes.find(item => item.Id === Number(route.params.serviceTypeId))
+        : undefined)
     const schema = computed(() => catalogSchemas[resource.value])
     const items = ref<CatalogRecord[]>([])
     const page = ref(1)
@@ -19,6 +24,9 @@ export function useCatalog() {
     const editorOpen = ref(false)
     const editingId = ref<number>()
     const roleCodes = ref<string[]>([])
+    const startHotelIds = ref<number[]>([])
+    const transportIds = ref<number[]>([])
+    const isExcursion = computed(() => resource.value === 'excursions')
     const editingRecord = ref<CatalogRecord>()
     const editingRevision = ref<number>()
     const form = reactive<Record<string, string | number | boolean | null>>({})
@@ -39,11 +47,17 @@ export function useCatalog() {
             if (value !== '' && value != null)
                 params['filter.' + key.charAt(0).toLowerCase() + key.slice(1)] = value
         }
+        if (serviceClass.value) params['filter.serviceTypeId'] = serviceClass.value.Id
         return params
     }
 
     async function load() {
         const version = ++listVersion
+        if (resource.value === 'service-items' && !serviceClass.value) {
+            loading.value = catalogs.loading
+            error.value = catalogs.loading ? '' : catalogs.error || 'Класс недоступен для общего справочника услуг.'
+            return
+        }
         if (!schema.value) {
             error.value = 'Раздел не настроен.'
             return
@@ -80,6 +94,7 @@ export function useCatalog() {
 
     function openCreate() {
         if (!schema.value) return
+        if (resource.value === 'service-items' && !serviceClass.value) return
         editVersion++
         resetErrors()
         editingRecord.value = undefined
@@ -88,6 +103,11 @@ export function useCatalog() {
         editingRevision.value = undefined
         for (const field of schema.value.fields)
             form[field.name] = field.kind === 'boolean' ? false : ''
+        if (isExcursion.value) {
+            form.AllowsWithoutTransport = true
+            startHotelIds.value = []
+            transportIds.value = []
+        }
         editorOpen.value = true
     }
 
@@ -99,12 +119,18 @@ export function useCatalog() {
         try {
             const data = await catalogApi.get(schema.value.endpoint, id)
             if (version !== editVersion) return
+            if (resource.value === 'service-items' && data.ServiceTypeId !== serviceClass.value?.Id)
+                throw new Error('Услуга относится к другому классу. Обновите список.')
             editingRecord.value = data
             roleCodes.value = Array.isArray(data.RoleCodes) ? [...data.RoleCodes] : []
+            startHotelIds.value = Array.isArray(data.StartHotelIds) ? [...data.StartHotelIds] : []
+            transportIds.value = Array.isArray(data.TransportIds) ? [...data.TransportIds] : []
             editingId.value = id
             editingRevision.value = typeof data.Revision === 'number' ? data.Revision : undefined
-            for (const field of schema.value.fields)
-                form[field.name] = editorValue(data[field.name], field.kind)
+            for (const field of schema.value.fields) {
+                const rawTime = (serviceClass.value || isExcursion.value) && field.kind === 'time'
+                form[field.name] = editorValue(data[field.name], rawTime ? 'text' : field.kind)
+            }
             editorOpen.value = true
         } catch (e) {
             if (version === editVersion)
@@ -122,11 +148,25 @@ export function useCatalog() {
         }
         if (editingRevision.value !== undefined) result.Revision = editingRevision.value
         if (resource.value === 'partners') result.RoleCodes = [...roleCodes.value]
+        if (serviceClass.value) result.ServiceTypeId = serviceClass.value.Id
+        if (isExcursion.value) {
+            result.StartHotelIds = [...startHotelIds.value]
+            result.TransportIds = [...transportIds.value]
+        }
+        if (serviceClass.value || isExcursion.value) {
+            for (const field of ['TimeFrom', 'TimeTo']) {
+                const time = result[field]
+                if (typeof time === 'string' && time.length === 5) result[field] = time + ':00'
+            }
+            result.EndDayOffset = result.TimeFrom || result.TimeTo ? Number(form.EndDayOffset || 0) : null
+        }
         return result
     }
 
     async function save(remove = false) {
         if (saving.value || !schema.value) return
+        const changesClasses = resource.value === 'service-types'
+        if (resource.value === 'service-items' && !serviceClass.value) return
         const version = ++editVersion
         const id = editingId.value
         const revision = editingRevision.value
@@ -139,6 +179,7 @@ export function useCatalog() {
             } else {
                 await catalogApi.save(schema.value.endpoint, id, payload())
             }
+            if (changesClasses) void catalogs.refresh()
             if (version !== editVersion) return
             saving.value = false
             editorOpen.value = false
@@ -170,7 +211,8 @@ export function useCatalog() {
         void load()
     }
 
-    watch(resource, () => {
+    watch([resource, () => route.params.serviceTypeId, () => serviceClass.value?.Id,
+        () => resource.value === 'service-items' && !serviceClass.value && catalogs.loading], () => {
         saving.value = false
         close()
         page.value = 1
@@ -178,7 +220,7 @@ export function useCatalog() {
         items.value = []
         for (const key of Object.keys(filters)) delete filters[key]
         for (const field of schema.value?.filters ?? []) filters[field.name] = ''
-        sortBy.value = ['partners', 'partner-groups'].includes(resource.value) ? 'name' : 'id'
+        sortBy.value = ['partners', 'partner-groups', 'service-items', 'excursions'].includes(resource.value) ? 'name' : 'id'
         sortDirection.value = 0
         void load()
     }, { immediate: true })
@@ -196,7 +238,8 @@ export function useCatalog() {
     return {
         resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
         editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
-        close, save, sortKey, toggleSort, roleCodes,
+        close, save, sortKey, toggleSort, roleCodes, serviceClass, catalogs,
+        startHotelIds, transportIds, isExcursion,
     }
 }
 

@@ -335,6 +335,22 @@ ADR хранится в `docs/architecture/decisions/` и содержит ко�
 
 ## Классы услуг, варианты и поставщики
 
+[ADR-006](architecture/decisions/ADR-006-base-services.md) разделяет хранение
+карточки и поведение базовых услуг. Экскурсии (4) используют специализированный
+справочник Catalog. Паромы и их дополнения (7, 9) отложены до последнего этапа.
+
+Back Office открывает `/catalog/excursions`. В Admin API доступны
+`GET` и `POST /api/v1/services/excursions`, `GET` и `PUT /api/v1/services/excursions/{id}`.
+Для списка используются стандартная пагинация и сортировка, фильтры
+`filter.search`, `filter.countryId`, `filter.cityId`, `filter.transportId`,
+`filter.startHotelId`, `filter.allowsWithoutTransport` и `filter.isDisabled`.
+Карточка содержит полные списки `TransportIds` и `StartHotelIds`.
+Создание требует Name и CityId. Если способ проведения не указан, отсутствие
+транспорта разрешено при пустом списке транспорта. На PUT обязательны оба списка,
+AllowsWithoutTransport, IsDisabled и Revision. Конфликты 409 возвращают
+`excursion_revision_conflict` или `excursion_code_exists`. Архивирование через PUT.
+Миграция `AddExcursionCatalog` ожидает системный класс 4 с Pending и режимом None.
+
 [ADR-004](architecture/decisions/ADR-004-service-catalog.md) описывает целевую
 модель общих услуг. Catalog определяет допустимые варианты, их параметры,
 поставщиков и географию. Product ограничивает выбор в программе тура.
@@ -342,7 +358,23 @@ Pricing задаёт цену варианта в блоке конкретно�
 совместимость выбранных вариантов. Действующие специализированные справочники
 и тарифы сохраняются. В справочнике классов Catalog уже определяет системность,
 способ хранения и режим геоточек. Старое поле IsRoute вычисляется из режима.
-Общие услуги, их варианты и привязки поставщиков остаются следующими этапами.
+Catalog хранит общие услуги ServiceItems и автоматически создаёт один базовый
+ServiceVariant в той же транзакции. Параметры, допуски поставщиков и направления
+общих услуг остаются следующими этапами.
+
+Back Office получает все страницы классов через
+`GET /api/v1/services/service-types?filter.usesServiceItems=true` и открывает
+`/catalog/service-items/{serviceTypeId}` из меню или списка классов.
+Admin API обслуживает `GET` и `POST /api/v1/services/service-items`,
+`GET` и `PUT /api/v1/services/service-items/{id}`. Список поддерживает
+`filter.serviceTypeId`, `filter.search`, `filter.countryId`, `filter.cityId`,
+`filter.isDisabled` и общие параметры сортировки и страниц.
+Создание требует ServiceTypeId и Name. При изменении передаются полная
+карточка, IsDisabled и Revision. Архивирование выполняется через PUT.
+Конфликт ревизии возвращает 409 `service_item_revision_conflict`,
+повтор кода внутри класса — 409 `service_item_code_exists`.
+В ответе CountryId учитывает страну города, в таблице хранится только один
+из двух географических ключей. Эти поля не задают маршрут.
 
 [ADR-005](architecture/decisions/ADR-005-partners.md) фиксирует одного поставщика
 на ценовой блок. Источник поставщика для всех его строк — PriceBlock.PartnerId.

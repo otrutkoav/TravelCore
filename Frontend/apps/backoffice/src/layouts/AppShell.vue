@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { navigation } from '@/app/navigation'
+import { navigation as sections } from '@/app/navigation'
+import { useServiceCatalogs } from '@/stores/serviceCatalogs'
 import { useAuthStore } from '@/stores/auth'
 import SectionIcon from '@/components/SectionIcon.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
+const catalogs = useServiceCatalogs()
+void catalogs.refresh()
+onScopeDispose(catalogs.clear)
+const navigation = computed(() => sections.map(section => {
+  if (!section.children?.some(child => child.to === '/catalog/service-types')) return section
+  const children = [...section.children]
+  children.splice(1, 0, ...catalogs.classes.map(item => ({
+    label: item.Name,
+    to: '/catalog/service-items/' + item.Id,
+  })))
+  return { ...section, children }
+}))
 const menuOpen = ref(false)
 const expanded = ref(new Set(['Ценообразование']))
 const environment = window.__TOURCORE_CONFIG__?.environmentName ?? ''
 const group = computed(() =>
-  navigation.find((item) =>
+  navigation.value.find((item) =>
     item.children?.some((child) => route.path === child.to || route.path.startsWith(child.to + '/')),
   ),
 )
@@ -22,7 +35,7 @@ const title = computed(() =>
 )
 
 watch(
-  () => route.path,
+  [() => route.path, group],
   () => {
     menuOpen.value = false
     if (group.value) expanded.value.add(group.value.label)
@@ -61,7 +74,7 @@ function toggle(label: string) {
             <div v-show="expanded.has(section.label)" class="children">
               <RouterLink
                 v-for="child in section.children"
-                :key="child.label"
+                :key="child.to"
                 :to="child.to!"
                 class="nav-link"
                 :class="{ active: route.path.startsWith(child.to + '/') }"

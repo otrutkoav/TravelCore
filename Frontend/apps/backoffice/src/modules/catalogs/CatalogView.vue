@@ -6,13 +6,15 @@ import { fieldLabel, lookupFor } from './catalogSchemas'
 import PartnerFields from './PartnerFields.vue'
 import { partnerRoles, roleNames } from './partnerRoles'
 import ServiceTypeFields from './ServiceTypeFields.vue'
+import ServiceItemFields from './ServiceItemFields.vue'
 import { routeModeLabel } from './serviceTypeModes'
 import { useCatalog } from './useCatalog'
 
 const {
     resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
     editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
-    close, save, sortKey, toggleSort, roleCodes,
+    close, save, sortKey, toggleSort, roleCodes, serviceClass, catalogs,
+    startHotelIds, transportIds, isExcursion,
 } = useCatalog()
 
 function confirmRemoval() {
@@ -24,16 +26,36 @@ function reloadRecord() {
         void openEdit({ Id: editingId.value })
 }
 
-const title=computed(()=>{for(const group of navigation)for(const item of group.children??[])if(item.to?.endsWith('/'+resource.value))return item.label;return 'Справочник'})
+const title = computed(() => {
+    if (resource.value === 'service-items') return serviceClass.value?.Name ?? 'Услуги'
+    for (const group of navigation) {
+        const item = group.children?.find(child => child.to === '/catalog/' + resource.value)
+        if (item) return item.label
+    }
+    return 'Справочник'
+})
 const columns=computed(()=>{if(schema.value?.columns)return schema.value.columns;const preferred=['Id','Code','Name','NameEn','CountryId','CityId','Status','SortOrder'];const keys=Object.keys(items.value[0]??{});return [...preferred.filter(x=>keys.includes(x)),...keys.filter(x=>!preferred.includes(x))].slice(0,8)})
 function display(value:unknown){if(value==null)return '—';if(typeof value==='boolean')return value?'Да':'Нет';if(Array.isArray(value))return value.length?value.join(', '):'—';if(typeof value==='object')return JSON.stringify(value);return String(value)}
 function formLookup(name:string){return lookupFor(name,(schema.value?.fields??[]).map(x=>x.name))}
 function filterLookup(name:string){return lookupFor(name,(schema.value?.filters??[]).map(x=>x.name))}
 </script>
 <template>
- <section :key="resource">
-  <div class="page-heading"><div><p class="eyebrow">Справочник</p><h2>{{title}}</h2><p>Создание, редактирование, фильтрация и сортировка.</p></div><button class="primary" @click="openCreate">Добавить</button></div>
-  <div v-if="error && !editorOpen" class="error-box">{{error}} <button class="secondary" @click="load">Повторить</button></div>
+ <section :key="serviceClass?.Id ?? resource">
+  <div class="page-heading">
+    <div><p class="eyebrow">Справочник</p><h2>{{title}}</h2>
+        <p v-if="serviceClass">Услуги этого класса. Для создания достаточно названия.</p>
+        <p v-else-if="isExcursion">Место встречи, время проведения, транспорт и отели выезда.</p>
+        <p v-else-if="resource === 'service-types'">Справочники пользовательских классов появятся в меню «Транспорт и услуги».</p>
+        <p v-else>Создание, редактирование, фильтрация и сортировка.</p>
+    </div>
+    <button class="primary" :disabled="resource === 'service-items' && !serviceClass" @click="openCreate">Добавить</button>
+  </div>
+  <div v-if="error && !editorOpen" class="error-box">{{error}}
+    <button class="secondary" @click="resource === 'service-items' && !serviceClass ? catalogs.refresh() : load()">Повторить</button>
+  </div>
+  <div v-if="resource === 'service-types' && catalogs.error" class="error-box">
+    Не удалось обновить меню услуг. <button class="secondary" @click="catalogs.refresh()">Повторить</button>
+  </div>
   <div class="panel">
    <form v-if="schema?.filters.length" class="catalog-filters" @submit.prevent="page=1;load()">
     <div v-for="field in schema.filters" :key="field.name" class="field"><label>{{field.label}}</label>
@@ -46,7 +68,17 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
    </form>
    <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" :class="{ sortable: column !== 'RoleCodes' }" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
    <tr v-if="loading"><td :colspan="columns.length||1">Загрузка…</td></tr><tr v-else-if="!items.length"><td :colspan="columns.length||1" class="muted">Нет данных.</td></tr>
-   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)"><td v-for="column in columns" :key="column">{{column === 'RoleCodes' ? roleNames(item[column]) : column === 'RoutePointMode' ? routeModeLabel(item[column]) : display(item[column])}}</td></tr>
+   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)">
+      <td v-for="column in columns" :key="column">
+        {{ column === 'RoleCodes' ? roleNames(item[column]) : column === 'RoutePointMode' ? routeModeLabel(item[column]) : display(item[column]) }}
+        <RouterLink
+            v-if="resource === 'service-types' && column === 'Name' && catalogs.classes.some(entry => entry.Id === item.Id)"
+            :to="'/catalog/service-items/' + item.Id"
+            class="service-link"
+            @click.stop
+        >Услуги →</RouterLink>
+      </td>
+   </tr>
   </tbody></table></div><div class="pager"><span class="muted">Всего: {{total}}</span><div><button class="secondary" :disabled="page<=1" @click="page--;load()">Назад</button> <button class="secondary" :disabled="page*20>=total" @click="page++;load()">Далее</button></div></div></div>
   <div v-if="editorOpen" class="modal-backdrop" @click.self="close()"><form class="catalog-editor" @submit.prevent="save()"><div class="editor-header"><div><p class="eyebrow">{{editingId?'Редактирование':'Создание'}}</p><h2>{{title}}</h2></div><button type="button" class="secondary" @click="close()">Закрыть</button></div>
   <div v-if="error" role="alert" class="error-box">
@@ -56,6 +88,15 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
   <ServiceTypeFields
       v-if="resource === 'service-types'"
       :record="editingRecord"
+      :form="form"
+      :errors="fieldErrors"
+      :saving="saving"
+  />
+  <ServiceItemFields
+      v-else-if="resource === 'service-items' || isExcursion"
+      :excursion="isExcursion"
+      v-model:start-hotel-ids="startHotelIds"
+      v-model:transport-ids="transportIds"
       :form="form"
       :errors="fieldErrors"
       :saving="saving"
@@ -76,10 +117,11 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
   </div>
   <div class="actions">
     <button v-if="editingId && schema?.removable" type="button" class="secondary" :disabled="saving" @click="confirmRemoval">Удалить</button>
-    <button class="primary" :disabled="saving">{{saving?'Сохранение…':'Сохранить'}}</button></div></form></div>
+    <button class="primary" :disabled="saving || (isExcursion && !form.CityId)">{{saving?'Сохранение…':'Сохранить'}}</button></div></form></div>
  </section>
 </template>
 <style scoped>
+.service-link { margin-left: 12px; white-space: nowrap; text-decoration: underline; }
 .catalog-filters{position:relative;z-index:10;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end;gap:14px;padding:18px;border-bottom:1px solid var(--border);overflow:visible;background:#fff;border-radius:10px 10px 0 0}
 .catalog-filters .field{min-width:0}.catalog-filters>.secondary{height:42px;justify-self:start}.sortable{cursor:pointer;white-space:nowrap}.editable-row{cursor:pointer}.editable-row:hover{background:#eff5f2}.modal-backdrop{position:fixed;z-index:30;inset:0;background:#172a2499;padding:30px;overflow:auto}.catalog-editor{max-width:900px;margin:auto;background:#fff;border-radius:12px;padding:24px}.editor-header{display:flex;align-items:start;justify-content:space-between;margin-bottom:20px}.editor-header h2{margin:4px 0}
 @media(max-width:700px){.catalog-filters{grid-template-columns:1fr}.catalog-filters>.secondary{width:100%}}

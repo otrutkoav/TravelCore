@@ -58,6 +58,9 @@ public sealed class CatalogModelTests
             [typeof(TransferDirection)] = "TransferDirections",
             [typeof(VehiclePlan)] = "VehiclePlans",
             [typeof(SeatingCell)] = "SeatingCells",
+            [typeof(Excursion)] = "Excursions",
+            [typeof(ServiceItem)] = "ServiceItems",
+            [typeof(ServiceVariant)] = "ServiceVariants",
             [typeof(ServiceType)] = "ServiceTypes"
         };
 
@@ -98,6 +101,15 @@ public sealed class CatalogModelTests
     {
         using var context = CreateContext();
 
+        AssertForeignKey<Excursion>(context.Model, "CityId");
+        AssertForeignKey<ExcursionTransport>(context.Model, "ExcursionId");
+        AssertForeignKey<ExcursionTransport>(context.Model, "TransportId");
+        AssertForeignKey<ExcursionStartHotel>(context.Model, "ExcursionId");
+        AssertForeignKey<ExcursionStartHotel>(context.Model, "HotelId");
+        AssertForeignKey<ServiceItem>(context.Model, "CityId");
+        AssertForeignKey<ServiceItem>(context.Model, "CountryId");
+        AssertForeignKey<ServiceItem>(context.Model, "ServiceTypeId");
+        AssertForeignKey<ServiceVariant>(context.Model, "ServiceItemId");
         AssertForeignKey<Partner>(context.Model, "CityId");
         AssertForeignKey<Partner>(context.Model, "GroupId");
         AssertForeignKey<PartnerRole>(context.Model, "PartnerId");

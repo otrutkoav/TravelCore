@@ -56,6 +56,9 @@ public sealed class TourCoreDbContext : DbContext
     public DbSet<TransferDirection> TransferDirections => Set<TransferDirection>();
     public DbSet<SeatingCell> SeatingCells => Set<SeatingCell>();
     public DbSet<VehiclePlan> VehiclePlans => Set<VehiclePlan>();
+    public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
+    public DbSet<ServiceVariant> ServiceVariants => Set<ServiceVariant>();
+    public DbSet<Excursion> Excursions => Set<Excursion>();
     public DbSet<ServiceType> ServiceTypes => Set<ServiceType>();
     public DbSet<TourType> TourTypes => Set<TourType>();
     public DbSet<Tour> Tours => Set<Tour>();

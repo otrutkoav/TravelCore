@@ -36,6 +36,10 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
                         x.Name.Contains(search) || x.NameEn.Contains(search) || x.Code.Contains(search));
                 }
 
+                if (query.Filter.UsesServiceItems.HasValue)
+                    serviceTypes = serviceTypes.Where(x =>
+                        (x.StorageKind == Domain.Services.Enums.ServiceStorageKind.ServiceItems) == query.Filter.UsesServiceItems.Value);
+
                 if (query.Filter.IsSystem.HasValue)
                     serviceTypes = serviceTypes.Where(x => x.IsSystem == query.Filter.IsSystem.Value);
 

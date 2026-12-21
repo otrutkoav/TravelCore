@@ -2,6 +2,18 @@
 { 
     public static class ErrorMessages
     {
+        public const string ServiceItemNotFound = "Услуга не найдена.";
+        public const string ServiceItemRevisionConflict = "Услуга изменена другим пользователем.";
+        public const string ServiceItemCodeExists = "В этом классе уже есть услуга с таким кодом.";
+        public const string ServiceItemInvalidClass = "Выберите общий класс услуг. Изменить класс существующей услуги нельзя.";
+        public const string ServiceItemCityMismatch = "Город не относится к выбранной стране.";
+        public const string ServiceItemInvalidInterval = "Укажите оба времени и смещение дня окончания. Для перехода через полночь выберите следующий день.";
+        public const string ExcursionNotFound = "Экскурсия не найдена.";
+        public const string ExcursionRevisionConflict = "Экскурсия изменена другим пользователем.";
+        public const string ExcursionCodeExists = "Экскурсия с таким кодом уже существует.";
+        public const string ExcursionInvalidLinks = "Передайте список положительных идентификаторов без повторов.";
+        public const string ExcursionTransportRequired = "Выберите транспорт или разрешите проведение без транспорта.";
+
         public const string PartnerNotFound = "Партнёр не найден.";
         public const string PartnerGroupNotFound = "Группа партнёров не найдена.";
         public const string PartnerGroupDisabled = "Нельзя назначить архивную группу.";
@@ -194,7 +206,7 @@
         public const string TrainScheduleRevisionConflict = "Расписание железнодорожного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
         public const string ServiceTypeProtected = "Базовый класс нельзя удалить или изменить его код, маршрутность и продолжительность.";
-        public const string ServiceTypeInUse = "Класс используется в составе тура.";
+        public const string ServiceTypeInUse = "Класс используется в туре или справочнике услуг.";
         public const string ServiceTypeInvalidRouteMode = "Недопустимый режим геоточек или несовместимый признак маршрутности.";
         public const string ServiceTypeNotFound = "Тип услуги не найден.";
         public const string ServiceTypeRevisionConflict = "Тип услуги уже изменён другим пользователем. Обновите данные и повторите попытку.";

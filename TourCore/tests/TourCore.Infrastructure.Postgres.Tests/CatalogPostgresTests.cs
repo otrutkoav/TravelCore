@@ -12,6 +12,7 @@ using TourCore.Application.Geography.Regions.Queries;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Hotels.Entities;
 using TourCore.Domain.Partners.Entities;
+using TourCore.Domain.Services.Entities;
 using TourCore.Infrastructure.Postgres.Common;
 using TourCore.Infrastructure.Postgres.Persistence;
 using TourCore.Infrastructure.Postgres.Persistence.Repositories;
@@ -218,6 +219,46 @@ public sealed class CatalogPostgresTests : PostgresIntegrationTestBase
         await AssertConflictAsync(other, ErrorCode.PartnerRevisionConflict);
 
         Assert.AreEqual(2, await DbContext.PartnerRoles.CountAsync(role => role.PartnerId == partner.Id));
+    }
+
+    [TestMethod]
+    public async Task Service_item_archive_rejects_concurrent_rename()
+    {
+        var type = new ServiceType("Visit", DateTime.UtcNow);
+        DbContext.Add(type);
+        await DbContext.SaveChangesAsync();
+        var details = new ServiceItemDetails("Visit", null, null, null, null, null, null, null, false);
+        var item = new ServiceItem(type.Id, details, null, DateTime.UtcNow);
+        DbContext.Add(item);
+        await DbContext.SaveChangesAsync();
+        await using var other = await OpenSecondContextAsync();
+        var stale = await new ServiceItemRepository(other).GetByIdAsync(item.Id, CancellationToken.None);
+        item.Update(details with { IsDisabled = true }, null, DateTime.UtcNow);
+        await DbContext.SaveChangesAsync();
+        stale.Update(details with { Name = "Renamed" }, null, DateTime.UtcNow);
+        await AssertConflictAsync(other, ErrorCode.ServiceItemRevisionConflict);
+    }
+
+    [TestMethod]
+    public async Task Changes_to_excursion_transport_reject_concurrent_rename()
+    {
+        var country = await AddCountryAsync("XEX");
+        var now = DateTime.UtcNow;
+        var city = new City(country.Id, "City", "City", "XEX", 1, false, now);
+        var transport = new Domain.Transportation.Entities.Transport("Bus", now);
+        DbContext.AddRange(city, transport);
+        await DbContext.SaveChangesAsync();
+        var details = new ExcursionDetails("Visit", null, null, city.Id, null, null, null,
+            null, null, null, true, [], [], false);
+        var item = new Excursion(details, now);
+        DbContext.Add(item);
+        await DbContext.SaveChangesAsync();
+        await using var other = await OpenSecondContextAsync();
+        var stale = await new ExcursionRepository(other).GetByIdAsync(item.Id, CancellationToken.None);
+        item.Update(details with { TransportIds = [transport.Id] }, DateTime.UtcNow);
+        await DbContext.SaveChangesAsync();
+        stale.Update(details with { Name = "Renamed" }, DateTime.UtcNow);
+        await AssertConflictAsync(other, ErrorCode.ExcursionRevisionConflict);
     }
 
     private async Task<Country> AddCountryAsync(string code)

@@ -18,6 +18,7 @@ export const router=createRouter({
   {path:'/tours',component:ToursListView,meta:{title:'Туры'}},
   {path:'/tours/new',component:TourEditorView,meta:{title:'Новый тур'}},
   {path:'/tours/:id(\\d+)',component:TourEditorView,meta:{title:'Редактор тура'}},
+  {path:'/catalog/:resource(service-items)/:serviceTypeId(\\d+)',component:CatalogView,meta:{title:'Услуги'}},
   {path:'/catalog/:resource',component:CatalogView,meta:{title:'Справочник'}},
   {path:'/:pathMatch(.*)*',redirect:'/'},
  ],

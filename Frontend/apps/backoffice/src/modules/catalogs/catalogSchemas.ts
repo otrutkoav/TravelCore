@@ -7,6 +7,7 @@ const byId=(endpoint:string,dependsOn?:string,filterName?:string):LookupSpec=>({
 export function lookupFor(fieldName:string,availableFields:string[]):LookupSpec|undefined {
  const direct:Record<string,LookupSpec>={
   GroupId: byId('/api/v1/services/partner-groups'),
+  StartHotelId: byId('/api/v1/hotels'),
   ClassId: byId('/api/v1/geography/geo-point-classes'),
   ParentId:byId('/api/v1/tours/tour-types'),CountryId:byId('/api/v1/geography/countries'),CountryFromId:byId('/api/v1/geography/countries'),CountryToId:byId('/api/v1/geography/countries'),
   RegionId:byId('/api/v1/geography/regions',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityId:byId('/api/v1/geography/cities',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityFromId:byId('/api/v1/geography/cities',availableFields.includes('CountryFromId')?'CountryFromId':undefined,'CountryId'),CityToId:byId('/api/v1/geography/cities',availableFields.includes('CountryToId')?'CountryToId':undefined,'CountryId'),
@@ -23,6 +24,13 @@ const labels:Record<string,string>={Id:'ID',Name:'Название',NameEn:'На
 Object.assign(labels, { ClassId: 'Класс геоточки', ClassName: 'Класс геоточки', CityName: 'Город' })
 Object.assign(labels, {
     IsSystem: 'Базовый класс',
+    EndDayOffset: 'Дней до окончания',
+    CountryName: 'Страна',
+    StartHotelId: 'Отель выезда',
+    TransportId: 'Транспорт',
+    MeetingPoint: 'Место встречи',
+    EndPoint: 'Место окончания',
+    AllowsWithoutTransport: 'Можно без транспорта',
     IsRoute: 'Участвует в маршруте',
     IsDuration: 'Есть продолжительность',
     RoutePointMode: 'Геоточки',
@@ -37,6 +45,7 @@ export const fieldLabel=(name:string)=>labels[name]??name
 const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','IsSystem','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
 const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd'])
 booleans.add('IsDisabled')
+booleans.add('AllowsWithoutTransport')
 const times=new Set(['TimeFrom','TimeTo'])
 const textareas=new Set(['Description','Remark','Comment','Address','Border'])
 const numeric=/^(Id|.*Id|.*Count|.*Order|Rank|Places|ExtraPlaces|AgeFrom|AgeTo|PerRoom|AreaNumber|RowsCount|ColumnsCount|Index|DayFrom|DayTo|Course|CentralBankCourse)$/
@@ -92,6 +101,26 @@ export const catalogSchemas:Record<string,CatalogSchema>={
  'air-classes':named('/api/v1/avia/air-classes',['Group','SortOrder'],['Search','Group']),
  charters:schema('/api/v1/avia/charters',['DepartureCityId','DepartureAirportCode','ArrivalCityId','ArrivalAirportCode','AirlineCode','FlightNumber','AircraftCode','AirClassCode','StopsCount','TimeChangesCode'],['DepartureCityId','ArrivalCityId','DepartureAirportCode','ArrivalAirportCode','AirlineCode','FlightNumber']),
  'charter-seasons':schema('/api/v1/avia/charter-seasons',['CharterId','DateFrom','DateTo','DaysOfWeek','TimeFrom','TimeTo','IsNextDayArrival','Remark'],['CharterId','DateFrom','DateTo']),
+ excursions: {
+    ...schema(
+        '/api/v1/services/excursions',
+        ['Name', 'NameEn', 'Code', 'CountryId', 'CityId', 'TimeFrom', 'TimeTo', 'EndDayOffset',
+            'MeetingPoint', 'EndPoint', 'Description', 'AllowsWithoutTransport', 'IsDisabled'],
+        ['Search', 'CountryId', 'CityId', 'StartHotelId', 'TransportId', 'AllowsWithoutTransport', 'IsDisabled'],
+        ['Id', 'Name', 'Code', 'CityName', 'TimeFrom', 'TimeTo', 'EndDayOffset',
+            'MeetingPoint', 'EndPoint', 'AllowsWithoutTransport', 'IsDisabled'],
+    ),
+    sortKeys: { CityName: 'cityId' },
+ },
+ 'service-items': {
+    ...schema(
+        '/api/v1/services/service-items',
+        ['Name', 'NameEn', 'Code', 'CountryId', 'CityId', 'TimeFrom', 'TimeTo', 'EndDayOffset', 'IsDisabled'],
+        ['Search', 'CountryId', 'CityId', 'IsDisabled'],
+        ['Id', 'Name', 'Code', 'CountryName', 'CityName', 'TimeFrom', 'TimeTo', 'EndDayOffset', 'NameEn', 'IsDisabled'],
+    ),
+    sortKeys: { CityName: 'cityId', CountryName: 'countryId' },
+ },
  'service-types': {
     ...schema(
         '/api/v1/services/service-types',

@@ -16,6 +16,27 @@ internal static class ConstraintErrors
 
         return (postgres.SqlState, postgres.ConstraintName) switch
         {
+            (PostgresErrorCodes.UniqueViolation, "IX_ServiceItems_ServiceTypeId_Code") =>
+                new ConflictException(ErrorMessages.ServiceItemCodeExists, ErrorCode.ServiceItemCodeExists),
+            (PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceItems_ServiceTypes_ServiceTypeId")
+                when exception.Entries.Any(entry => entry.State == EntityState.Deleted) =>
+                new ConflictException(ErrorMessages.ServiceTypeInUse, ErrorCode.ServiceTypeInUse),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceItems_ServiceTypes_ServiceTypeId") =>
+                new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceItems_Cities_CityId") =>
+                new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_ServiceItems_Countries_CountryId") =>
+                new NotFoundException(ErrorMessages.CountryNotFound, ErrorCode.CountryNotFound),
+            (PostgresErrorCodes.UniqueViolation, "IX_Excursions_Code") =>
+                new ConflictException(ErrorMessages.ExcursionCodeExists, ErrorCode.ExcursionCodeExists),
+            (PostgresErrorCodes.UniqueViolation, "PK_ExcursionTransports" or "PK_ExcursionStartHotels") =>
+                new ConflictException(ErrorMessages.ExcursionRevisionConflict, ErrorCode.ExcursionRevisionConflict),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_Excursions_Cities_CityId") =>
+                new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_ExcursionStartHotels_Hotels_HotelId") =>
+                new NotFoundException(ErrorMessages.HotelNotFound, ErrorCode.HotelNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_ExcursionTransports_Transports_TransportId") =>
+                new NotFoundException(ErrorMessages.TransportNotFound, ErrorCode.TransportNotFound),
             (PostgresErrorCodes.UniqueViolation, "IX_Partners_Code") =>
                 new ConflictException(ErrorMessages.PartnerCodeExists, ErrorCode.PartnerCodeExists),
             (PostgresErrorCodes.UniqueViolation, "PK_PartnerRoles") =>

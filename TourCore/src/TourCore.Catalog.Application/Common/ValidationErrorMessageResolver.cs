@@ -8,6 +8,21 @@ namespace TourCore.Application.Common.Errors
         {
             switch (code)
             {
+                case ErrorCode.ServiceItemInvalidClass:
+                    return ErrorMessages.ServiceItemInvalidClass;
+
+                case ErrorCode.ServiceItemCityMismatch:
+                    return ErrorMessages.ServiceItemCityMismatch;
+
+                case ErrorCode.ServiceItemInvalidInterval:
+                    return ErrorMessages.ServiceItemInvalidInterval;
+
+                case ErrorCode.ExcursionInvalidLinks:
+                    return ErrorMessages.ExcursionInvalidLinks;
+
+                case ErrorCode.ExcursionTransportRequired:
+                    return ErrorMessages.ExcursionTransportRequired;
+
                 case ErrorCode.PartnerRolesInvalid:
                     return ErrorMessages.PartnerRolesInvalid;
 

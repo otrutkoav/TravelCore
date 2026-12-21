@@ -2,6 +2,18 @@
 {
     public static class ErrorCode
     {
+        public const string ServiceItemNotFound = "service_item_not_found";
+        public const string ServiceItemRevisionConflict = "service_item_revision_conflict";
+        public const string ServiceItemCodeExists = "service_item_code_exists";
+        public const string ServiceItemInvalidClass = "service_item_invalid_class";
+        public const string ServiceItemCityMismatch = "service_item_city_mismatch";
+        public const string ServiceItemInvalidInterval = "service_item_invalid_interval";
+        public const string ExcursionNotFound = "excursion_not_found";
+        public const string ExcursionRevisionConflict = "excursion_revision_conflict";
+        public const string ExcursionCodeExists = "excursion_code_exists";
+        public const string ExcursionInvalidLinks = "excursion_invalid_links";
+        public const string ExcursionTransportRequired = "excursion_transport_required";
+
         public const string PartnerNotFound = "partner_not_found";
         public const string PartnerGroupNotFound = "partner_group_not_found";
         public const string PartnerGroupDisabled = "partner_group_disabled";
