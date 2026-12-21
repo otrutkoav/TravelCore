@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import BlockSupplier from '../components/BlockSupplier.vue'
+import { useBlockSuppliers } from '../useBlockSuppliers'
 import AppModal from '../components/AppModal.vue'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import { AppError } from '@/api/http'
@@ -136,10 +138,14 @@ function stateClass(s: number) {
 function formatDate(v?: string | null) {
   return v ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' }).format(new Date(v)) : '—'
 }
+const { supplierLabel } = useBlockSuppliers(items)
+const editingBlock = computed(() => items.value.find(block => block.Id === editingId.value))
 function message(e: unknown) {
+  if (e instanceof AppError && e.fieldErrors.PartnerId?.length) return e.fieldErrors.PartnerId.join(' ')
   return e instanceof AppError || e instanceof Error ? e.message : 'Неизвестная ошибка.'
 }
 function edit(x: PriceBlock) {
+  error.value = ''
   editingId.value = x.Id
   Object.assign(form, {
     PricePackageId: x.PricePackageId,
@@ -327,6 +333,7 @@ onMounted(async () => {
               <th
                 v-for="column in [
                   { f: 'Name', l: 'Название' },
+                  { f: 'PartnerId', l: 'Поставщик' },
                   { f: 'ServiceTypeId', l: 'Класс услуги' },
                   { f: 'SeasonId', l: 'Сезон' },
                   { f: 'SPOTypeId', l: 'Тип ЦБ' },
@@ -355,6 +362,7 @@ onMounted(async () => {
                   ><span>{{ x.Code || `ID ${x.Id}` }}</span>
                 </button>
               </td>
+              <td>{{ supplierLabel(x.PartnerId) }}</td>
               <td>{{ maps.service.get(x.ServiceTypeId) || `#${x.ServiceTypeId}` }}</td>
               <td>{{ maps.season.get(x.SeasonId) || `#${x.SeasonId}` }}</td>
               <td>{{ maps.spo.get(x.SPOTypeId) || `#${x.SPOTypeId}` }}</td>
@@ -399,6 +407,7 @@ onMounted(async () => {
     subtitle="Изменение общих параметров ценового блока."
     @close="editorOpen = false"
     ><form @submit.prevent="save">
+      <ErrorBanner :message="error" />
       <div class="form-section">
         <h3>Основные данные</h3>
         <div class="form-grid">
@@ -426,10 +435,11 @@ onMounted(async () => {
                 {{ x.Code || x.Name }} · {{ x.Name }}
               </option>
             </select></label
-          ><label class="field"
-            ><span>Партнёр ID *</span
-            ><input v-model.number="form.PartnerId" type="number" min="1" required /></label
-          ><label class="field"><span>Код</span><input v-model.trim="form.Code" maxlength="254" /></label
+          ><BlockSupplier
+            v-model="form.PartnerId"
+            :locked="!!editingId && !editingBlock?.CanChangePartner"
+            :label="form.PartnerId === editingBlock?.PartnerId ? supplierLabel(form.PartnerId) : ''"
+          /><label class="field"><span>Код</span><input v-model.trim="form.Code" maxlength="254" /></label
           ><label class="field wide"
             ><span>Описание</span><textarea v-model.trim="form.Description" maxlength="254" rows="2"></textarea>
           </label>
@@ -463,7 +473,7 @@ onMounted(async () => {
       </div>
       <div class="modal-actions">
         <button class="secondary-button" type="button" @click="editorOpen = false">Отмена</button
-        ><button class="primary-button" :disabled="saving" type="submit">
+        ><button class="primary-button" :disabled="saving || !form.PartnerId" type="submit">
           {{ saving ? 'Сохраняем…' : 'Сохранить' }}
         </button>
       </div>

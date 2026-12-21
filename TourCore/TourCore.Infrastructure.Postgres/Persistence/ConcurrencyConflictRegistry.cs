@@ -4,6 +4,7 @@ using TourCore.Domain.Bus.Entities;
 using TourCore.Domain.Finance.Entities;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Hotels.Entities;
+using TourCore.Domain.Partners.Entities;
 using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Seating.Entities;
 using TourCore.Domain.Services.Entities;
@@ -92,6 +93,9 @@ public sealed class ConcurrencyConflictRegistry : IConcurrencyConflictRegistry
             [typeof(Country)] = new(ErrorMessages.CountryRevisionConflict, ErrorCode.CountryRevisionConflict),
             [typeof(Region)] = new(ErrorMessages.RegionRevisionConflict, ErrorCode.RegionRevisionConflict),
             [typeof(City)] = new(ErrorMessages.CityRevisionConflict, ErrorCode.CityRevisionConflict),
+            [typeof(Partner)] = new(ErrorMessages.PartnerRevisionConflict, ErrorCode.PartnerRevisionConflict),
+            [typeof(PartnerRole)] = new(ErrorMessages.PartnerRevisionConflict, ErrorCode.PartnerRevisionConflict),
+            [typeof(PartnerGroup)] = new(ErrorMessages.PartnerGroupRevisionConflict, ErrorCode.PartnerGroupRevisionConflict),
             [typeof(GeoPoint)] = new(ErrorMessages.GeoPointRevisionConflict, ErrorCode.GeoPointRevisionConflict),
             [typeof(GeoPointClass)] = new(ErrorMessages.GeoPointClassRevisionConflict, ErrorCode.GeoPointClassRevisionConflict),
             [typeof(Resort)] = new(ErrorMessages.ResortRevisionConflict, ErrorCode.ResortRevisionConflict)

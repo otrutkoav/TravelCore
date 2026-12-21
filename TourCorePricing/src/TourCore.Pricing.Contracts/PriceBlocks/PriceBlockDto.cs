@@ -15,6 +15,8 @@ public sealed class PriceBlockDto
     public int ServiceTypeId { get; init; }
     /// <summary>Идентификатор партнёра — поставщика цен.</summary>
     public int PartnerId { get; init; }
+    /// <summary>Можно ли сменить поставщика в пустом черновике.</summary>
+    public bool CanChangePartner { get; init; }
     /// <summary>Основная валюта блока из Catalog.</summary>
     public int CurrencyId { get; init; }
     /// <summary>Название блока.</summary>

@@ -12,6 +12,7 @@ public static class PriceBlockSortDefinition
         new("State", (Expression<Func<PriceBlock,CostOfferState>>)(x=>x.State)), new("DeactivatedAt", (Expression<Func<PriceBlock,DateTime?>>)(x=>x.DeactivatedAt)),
         new("ActivatedForNetAt", (Expression<Func<PriceBlock,DateTime?>>)(x=>x.ActivatedForNetAt)), new("SaleStartsAt", (Expression<Func<PriceBlock,DateTime?>>)(x=>x.SaleStartsAt)),
         new("SaleEndsAt", (Expression<Func<PriceBlock,DateTime?>>)(x=>x.SaleEndsAt)), new("DaysBeforeCheckInFrom", (Expression<Func<PriceBlock,int?>>)(x=>x.DaysBeforeCheckInFrom)),
+        new("PartnerId", (Expression<Func<PriceBlock, int>>)(x => x.PartnerId)),
         new("DaysBeforeCheckInTo", (Expression<Func<PriceBlock,int?>>)(x=>x.DaysBeforeCheckInTo))
     }, (Expression<Func<PriceBlock,DateTime>>)(x=>x.CreatedAt));
 }

@@ -56,6 +56,13 @@ export const navigation: NavigationItem[] = [
     ],
   },
   {
+    label: 'Партнёры',
+    children: [
+      { label: 'Партнёры', to: '/catalog/partners' },
+      { label: 'Группы партнёров', to: '/catalog/partner-groups' },
+    ],
+  },
+  {
     label: 'Транспорт и услуги',
     children: [
       { label: 'Классы услуг', to: '/catalog/service-types' },

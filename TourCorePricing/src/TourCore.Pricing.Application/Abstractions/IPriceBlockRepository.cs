@@ -10,5 +10,7 @@ public interface IPriceBlockRepository
     Task<PriceBlock?> GetByIdAsync(int id, CancellationToken cancellationToken);
     Task AddAsync(PriceBlock priceBlock, CancellationToken cancellationToken);
     void Remove(PriceBlock priceBlock);
+    Task<HashSet<int>> EmptyDraftIdsAsync(int[] ids, CancellationToken cancellationToken);
+    Task SaveSupplierChangeAsync(PriceBlock block, int expectedPartnerId, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { navigation } from '@/app/navigation'
 import RemoteLookup from '@/components/RemoteLookup.vue'
 import { fieldLabel, lookupFor } from './catalogSchemas'
+import PartnerFields from './PartnerFields.vue'
+import { partnerRoles, roleNames } from './partnerRoles'
 import ServiceTypeFields from './ServiceTypeFields.vue'
 import { routeModeLabel } from './serviceTypeModes'
 import { useCatalog } from './useCatalog'
@@ -10,7 +12,7 @@ import { useCatalog } from './useCatalog'
 const {
     resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
     editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
-    close, save, sortKey, toggleSort,
+    close, save, sortKey, toggleSort, roleCodes,
 } = useCatalog()
 
 function confirmRemoval() {
@@ -34,12 +36,17 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
   <div v-if="error && !editorOpen" class="error-box">{{error}} <button class="secondary" @click="load">Повторить</button></div>
   <div class="panel">
    <form v-if="schema?.filters.length" class="catalog-filters" @submit.prevent="page=1;load()">
-    <div v-for="field in schema.filters" :key="field.name" class="field"><label>{{field.label}}</label><RemoteLookup v-if="filterLookup(field.name)" v-model="filters[field.name]" :endpoint="filterLookup(field.name)!.endpoint" :value-key="filterLookup(field.name)!.valueKey" :dependency-value="filterLookup(field.name)!.dependsOn?filters[filterLookup(field.name)!.dependsOn!]:null" :filter-name="filterLookup(field.name)!.filterName" /><select v-else-if="field.kind==='boolean'" v-model="filters[field.name]"><option value="">Все</option><option value="true">Да</option><option value="false">Нет</option></select><input v-else v-model="filters[field.name]" :type="field.kind==='number'?'number':field.kind==='date'?'date':'text'" /></div>
+    <div v-for="field in schema.filters" :key="field.name" class="field"><label>{{field.label}}</label>
+     <select v-if="field.name === 'RoleCode'" v-model="filters.RoleCode">
+        <option value="">Все</option>
+        <option v-for="role in partnerRoles" :key="role.code" :value="role.code">{{ role.label }}</option>
+     </select>
+     <RemoteLookup v-else-if="filterLookup(field.name)" v-model="filters[field.name]" :endpoint="filterLookup(field.name)!.endpoint" :value-key="filterLookup(field.name)!.valueKey" :dependency-value="filterLookup(field.name)!.dependsOn?filters[filterLookup(field.name)!.dependsOn!]:null" :filter-name="filterLookup(field.name)!.filterName" /><select v-else-if="field.kind==='boolean'" v-model="filters[field.name]"><option value="">Все</option><option value="true">Да</option><option value="false">Нет</option></select><input v-else v-model="filters[field.name]" :type="field.kind==='number'?'number':field.kind==='date'?'date':'text'" /></div>
     <button class="secondary">Применить</button>
    </form>
-   <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" class="sortable" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
+   <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" :class="{ sortable: column !== 'RoleCodes' }" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
    <tr v-if="loading"><td :colspan="columns.length||1">Загрузка…</td></tr><tr v-else-if="!items.length"><td :colspan="columns.length||1" class="muted">Нет данных.</td></tr>
-   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)"><td v-for="column in columns" :key="column">{{column === 'RoutePointMode' ? routeModeLabel(item[column]) : display(item[column])}}</td></tr>
+   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)"><td v-for="column in columns" :key="column">{{column === 'RoleCodes' ? roleNames(item[column]) : column === 'RoutePointMode' ? routeModeLabel(item[column]) : display(item[column])}}</td></tr>
   </tbody></table></div><div class="pager"><span class="muted">Всего: {{total}}</span><div><button class="secondary" :disabled="page<=1" @click="page--;load()">Назад</button> <button class="secondary" :disabled="page*20>=total" @click="page++;load()">Далее</button></div></div></div>
   <div v-if="editorOpen" class="modal-backdrop" @click.self="close()"><form class="catalog-editor" @submit.prevent="save()"><div class="editor-header"><div><p class="eyebrow">{{editingId?'Редактирование':'Создание'}}</p><h2>{{title}}</h2></div><button type="button" class="secondary" @click="close()">Закрыть</button></div>
   <div v-if="error" role="alert" class="error-box">
@@ -49,6 +56,15 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
   <ServiceTypeFields
       v-if="resource === 'service-types'"
       :record="editingRecord"
+      :form="form"
+      :errors="fieldErrors"
+      :saving="saving"
+  />
+  <PartnerFields
+      v-else-if="resource === 'partners' || resource === 'partner-groups'"
+      v-model:roles="roleCodes"
+      :id="editingId"
+      :group="resource === 'partner-groups'"
       :form="form"
       :errors="fieldErrors"
       :saving="saving"

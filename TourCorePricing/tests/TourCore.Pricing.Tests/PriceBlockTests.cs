@@ -20,6 +20,18 @@ public sealed class PriceBlockTests
     }
 
     [TestMethod]
+    [DataRow(CostOfferState.Activated)]
+    [DataRow(CostOfferState.ActivatedForNetto)]
+    public void Returning_to_new_after_activation_keeps_supplier_locked(CostOfferState state)
+    {
+        var block = CreateBlock(DateTime.UtcNow);
+        Assert.IsTrue(block.CanChangeSupplier());
+        block.ChangeState(state, "manager", DateTime.UtcNow);
+        block.ChangeState(CostOfferState.New, "manager", DateTime.UtcNow);
+        Assert.IsFalse(block.CanChangeSupplier());
+    }
+
+    [TestMethod]
     public void State_change_records_actor_and_timestamp()
     {
         var block = CreateBlock(DateTime.UtcNow);

@@ -21,6 +21,9 @@ services:
       Authentication__Jwt__SigningKey: ${TOURCORE_JWT_SIGNING_KEY:?Set TOURCORE_JWT_SIGNING_KEY in .env}
       Authentication__Jwt__RequireHttpsMetadata: "false"
       Authentication__Swagger__TokenUrl: ${TOURCORE_IDENTITY_PUBLIC_URL:-http://localhost:8081}/connect/token
+      Catalog__BaseUrl: ${CATALOG_BASE_URL:?Set CATALOG_BASE_URL in .env}
+      Catalog__TokenUrl: ${CATALOG_TOKEN_URL:?Set CATALOG_TOKEN_URL in .env}
+      Catalog__ClientSecret: ${CATALOG_CLIENT_SECRET:?Set CATALOG_CLIENT_SECRET in .env}
       OpenTelemetry__OtlpEndpoint: ${PRICING_OTLP_ENDPOINT:-}
     ports:
       - "${PRICING_API_PORT:-8082}:8080"

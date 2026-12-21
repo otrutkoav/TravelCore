@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BlockSupplier from '../components/BlockSupplier.vue'
+import { useBlockSuppliers } from '../useBlockSuppliers'
 import AppModal from '../components/AppModal.vue'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import { AppError } from '@/api/http'
@@ -66,6 +68,7 @@ async function load() {
   }
 }
 function create() {
+  error.value = ''
   editingId.value = null
   Object.assign(form, emptyForm(), {
     SPOTypeId: spoTypes.value[0]?.Id ?? 0,
@@ -76,6 +79,7 @@ function create() {
   editorOpen.value = true
 }
 function edit(item: PriceBlock) {
+  error.value = ''
   editingId.value = item.Id
   Object.assign(form, {
     PricePackageId: item.PricePackageId,
@@ -166,7 +170,10 @@ function stateLabel(state: number) {
 function stateClass(state: number) {
   return state === 3 ? 'success' : state === 4 ? 'neutral' : state === 1 || state === 2 ? 'warning' : 'info'
 }
+const { supplierLabel } = useBlockSuppliers(items)
+const editingBlock = computed(() => items.value.find(block => block.Id === editingId.value))
 function message(reason: unknown) {
+  if (reason instanceof AppError && reason.fieldErrors.PartnerId?.length) return reason.fieldErrors.PartnerId.join(' ')
   return reason instanceof AppError || reason instanceof Error ? reason.message : 'Неизвестная ошибка.'
 }
 function toLocalInput(value?: string | null) {
@@ -248,8 +255,8 @@ onMounted(async () => {
             <dd>{{ currencyMap.get(item.CurrencyId) || `#${item.CurrencyId}` }}</dd>
           </div>
           <div>
-            <dt>Партнёр</dt>
-            <dd>#{{ item.PartnerId }}</dd>
+            <dt>Поставщик</dt>
+            <dd>{{ supplierLabel(item.PartnerId) }}</dd>
           </div>
         </dl>
         <p v-if="item.Description" class="block-description">{{ item.Description }}</p>
@@ -321,6 +328,7 @@ onMounted(async () => {
     @close="editorOpen = false"
   >
     <form @submit.prevent="save">
+      <ErrorBanner :message="error" />
       <div class="form-section">
         <h3>Основные данные</h3>
         <div class="form-grid">
@@ -362,12 +370,11 @@ onMounted(async () => {
               </option>
             </select></label
           >
-          <label class="field"
-            ><span>Партнёр ID *</span
-            ><input v-model.number="form.PartnerId" type="number" min="1" required /><small
-              >Справочник партнёров будет подключён позднее.</small
-            ></label
-          >
+          <BlockSupplier
+            v-model="form.PartnerId"
+            :locked="!!editingId && !editingBlock?.CanChangePartner"
+            :label="form.PartnerId === editingBlock?.PartnerId ? supplierLabel(form.PartnerId) : ''"
+          />
           <label class="field"><span>Код</span><input v-model.trim="form.Code" maxlength="254" /></label>
           <label class="field wide"
             ><span>Описание</span><textarea v-model.trim="form.Description" maxlength="254" rows="2"></textarea>
@@ -408,7 +415,7 @@ onMounted(async () => {
       </div>
       <div class="modal-actions">
         <button class="secondary-button" type="button" @click="editorOpen = false">Отмена</button
-        ><button class="primary-button" :disabled="saving" type="submit">
+        ><button class="primary-button" :disabled="saving || !form.PartnerId" type="submit">
           {{ saving ? 'Сохраняем…' : 'Сохранить блок' }}
         </button>
       </div>

@@ -2,6 +2,14 @@
 {
     public static class ErrorCode
     {
+        public const string PartnerNotFound = "partner_not_found";
+        public const string PartnerGroupNotFound = "partner_group_not_found";
+        public const string PartnerGroupDisabled = "partner_group_disabled";
+        public const string PartnerRevisionConflict = "partner_revision_conflict";
+        public const string PartnerGroupRevisionConflict = "partner_group_revision_conflict";
+        public const string PartnerCodeExists = "partner_code_exists";
+        public const string PartnerRolesInvalid = "partner_roles_invalid";
+
         // ============================================================
         // Общие коды ошибок (используются во всем API)
         // ============================================================

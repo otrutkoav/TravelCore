@@ -81,10 +81,37 @@ API не полагается только на выбор значений в U
 `railway_transfer_not_found` и `transport_not_found`. Ошибки формы и несовместимые
 параметры остаются `400 validation_error`.
 
+## Поставщик ценового блока
+
+Все цены блока используют один `PartnerId`. При создании, редактировании,
+копировании и активации (включая нетто) Pricing проверяет через Admin API,
+что партнёр активен и имеет роль `Supplier`. Чтение и деактивация доступны
+без обращения к справочнику. Список поддерживает сортировку по `PartnerId`.
+Сменить поставщика можно только у пустого нового блока до первой активации.
+Форма использует `CanChangePartner`, сервер повторяет проверку под блокировкой.
+Недопустимый выбор возвращает 400 с полем `PartnerId`, конфликт смены — 409
+`price_block_supplier_locked`, сбой проверки — 503 `supplier_catalog_unavailable`.
+
+Для разработки запустите Identity и Admin API. В Development заданы
+`Catalog:BaseUrl` (https://localhost:7079) и `Catalog:TokenUrl`
+(https://localhost:7180/connect/token). Настройте в user-secrets Identity
+`IdentityServer:ServiceClientSecret` и в user-secrets Pricing `Catalog:ClientSecret`
+с одинаковым случайным значением длиной от 32 символов. При первоначальной
+регистрации клиента запустите Identity с `--bootstrap`. Pricing получает токен
+`catalog-reader` со scope `tourcore.admin` для каждой проверки без кэширования.
+
+В других средах задайте `Catalog__BaseUrl`, `Catalog__TokenUrl` и
+`Catalog__ClientSecret`. В Compose им соответствуют `CATALOG_BASE_URL`,
+`CATALOG_TOKEN_URL` и `CATALOG_CLIENT_SECRET` в локальном .env. Для обоих
+адресов нужны доступные из контейнера HTTPS-узлы с доверенными сертификатами
+на соответствующие имена. Перед запуском на существующей базе сверьте
+идентификаторы поставщиков по [ADR-005](../docs/architecture/decisions/ADR-005-partners.md).
+
 ## Локальный запуск
 
 ```powershell
 Copy-Item .env.example .env
+# Заполните .env локальными настройками и секретами.
 docker compose up --build
 ```
 

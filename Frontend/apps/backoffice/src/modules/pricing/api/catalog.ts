@@ -1,5 +1,6 @@
 import { http as catalogHttp } from '@/api/http'
 import type { PagedResponse } from '@/api/contracts'
+import type { PartnerLookup } from './contracts'
 import type { AirClassLookup, CharterLookup, CityLookup, HotelLookup, LookupItem } from './contracts'
 
 async function lookup(path: string) {
@@ -21,7 +22,19 @@ async function hotelLookup(countryId: number, cityId: number) {
   return response.data.Items
 }
 
+export const partnerEndpoint = '/api/v1/services/partners'
+
 export const catalogApi = {
+  async partnersByIds(ids: number[], signal: AbortSignal) {
+    const partners: PartnerLookup[] = []
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const params = new URLSearchParams({ pageSize: '100' })
+      for (const id of ids.slice(offset, offset + 100)) params.append('filter.ids', String(id))
+      const response = await catalogHttp.get<PagedResponse<PartnerLookup>>(partnerEndpoint, { params, signal })
+      partners.push(...response.data.Items)
+    }
+    return partners
+  },
   countries: () => lookup('/api/v1/geography/countries'),
   cities: cityLookup,
   serviceTypes: () => lookup('/api/v1/services/service-types'),

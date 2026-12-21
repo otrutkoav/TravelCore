@@ -18,6 +18,7 @@ export function useCatalog() {
     const sortDirection = ref(0)
     const editorOpen = ref(false)
     const editingId = ref<number>()
+    const roleCodes = ref<string[]>([])
     const editingRecord = ref<CatalogRecord>()
     const editingRevision = ref<number>()
     const form = reactive<Record<string, string | number | boolean | null>>({})
@@ -82,6 +83,7 @@ export function useCatalog() {
         editVersion++
         resetErrors()
         editingRecord.value = undefined
+        roleCodes.value = []
         editingId.value = undefined
         editingRevision.value = undefined
         for (const field of schema.value.fields)
@@ -98,6 +100,7 @@ export function useCatalog() {
             const data = await catalogApi.get(schema.value.endpoint, id)
             if (version !== editVersion) return
             editingRecord.value = data
+            roleCodes.value = Array.isArray(data.RoleCodes) ? [...data.RoleCodes] : []
             editingId.value = id
             editingRevision.value = typeof data.Revision === 'number' ? data.Revision : undefined
             for (const field of schema.value.fields)
@@ -118,6 +121,7 @@ export function useCatalog() {
             else result[field.name] = value
         }
         if (editingRevision.value !== undefined) result.Revision = editingRevision.value
+        if (resource.value === 'partners') result.RoleCodes = [...roleCodes.value]
         return result
     }
 
@@ -158,6 +162,7 @@ export function useCatalog() {
     }
 
     function toggleSort(column: string) {
+        if (column === 'RoleCodes') return
         const value = sortKey(column)
         sortDirection.value = sortBy.value === value && sortDirection.value === 0 ? 1 : 0
         sortBy.value = value
@@ -173,10 +178,15 @@ export function useCatalog() {
         items.value = []
         for (const key of Object.keys(filters)) delete filters[key]
         for (const field of schema.value?.filters ?? []) filters[field.name] = ''
-        sortBy.value = 'id'
+        sortBy.value = ['partners', 'partner-groups'].includes(resource.value) ? 'name' : 'id'
         sortDirection.value = 0
         void load()
     }, { immediate: true })
+
+    if (resource.value === 'partners' && route.query?.create === 'supplier') {
+        openCreate()
+        roleCodes.value = ['Supplier']
+    }
 
     onScopeDispose(() => {
         editVersion++
@@ -186,7 +196,7 @@ export function useCatalog() {
     return {
         resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
         editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
-        close, save, sortKey, toggleSort,
+        close, save, sortKey, toggleSort, roleCodes,
     }
 }
 

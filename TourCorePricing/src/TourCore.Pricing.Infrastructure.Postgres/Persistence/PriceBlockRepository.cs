@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TourCore.Pricing.Application.Abstractions;
+using TourCore.Pricing.Application.Common;
 using TourCore.Pricing.Domain.PriceBlocks;
 using TourCore.Pricing.Contracts.PriceBlocks;
 using TourCore.Pricing.Application.PriceBlocks;
@@ -70,6 +71,37 @@ internal sealed class PriceBlockRepository : IPriceBlockRepository
     }
 
     public void Remove(PriceBlock priceBlock) { _dbContext.PriceBlocks.Remove(priceBlock); }
+
+    public Task<HashSet<int>> EmptyDraftIdsAsync(int[] ids, CancellationToken cancellationToken)
+    {
+        return _dbContext.PriceBlocks
+            .Where(block => ids.Contains(block.Id)
+                && block.State == CostOfferState.New
+                && block.ActivatedAt == null && block.ActivatedForNetAt == null
+                && !_dbContext.HotelPriceRules.Any(row => row.PriceBlockId == block.Id)
+                && !_dbContext.HotelMealPriceRules.Any(row => row.PriceBlockId == block.Id)
+                && !_dbContext.FlightPrices.Any(row => row.PriceBlockId == block.Id)
+                && !_dbContext.BusTransferPrices.Any(row => row.PriceBlockId == block.Id)
+                && !_dbContext.RailwayTransferPrices.Any(row => row.PriceBlockId == block.Id))
+            .Select(block => block.Id)
+            .ToHashSetAsync(cancellationToken);
+    }
+
+    public async Task SaveSupplierChangeAsync(PriceBlock block, int expectedPartnerId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        // FK checks on inserting prices take KEY SHARE. Recheck emptiness after acquiring the lock.
+        var current = await _dbContext.PriceBlocks
+            .FromSqlInterpolated($"""SELECT * FROM "PriceBlocks" WHERE "Id" = {block.Id} FOR UPDATE""")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (current == null || current.PartnerId != expectedPartnerId || !current.CanChangeSupplier()
+            || !(await EmptyDraftIdsAsync([block.Id], cancellationToken)).Contains(block.Id))
+            throw new SupplierChangeConflictException();
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {

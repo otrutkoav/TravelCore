@@ -1306,6 +1306,119 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.ToTable("RoomTypes", (string)null);
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.Partner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<int>("Id"), 2L, null, null, null, null, null);
+
+                    b.Property<int?>("CityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("Partners", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.PartnerGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PartnerGroups", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.PartnerRole", b =>
+                {
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RoleCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("PartnerId", "RoleCode");
+
+                    b.ToTable("PartnerRoles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PartnerRoles_RoleCode", "\"RoleCode\" IN ('Supplier', 'Agent')");
+                        });
+                });
+
             modelBuilder.Entity("TourCore.Domain.Railway.Entities.RailwayTransfer", b =>
                 {
                     b.Property<int>("Id")
@@ -2770,6 +2883,32 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Navigation("Resort");
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.Partner", b =>
+                {
+                    b.HasOne("TourCore.Domain.Geography.Entities.City", "City")
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TourCore.Domain.Partners.Entities.PartnerGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("City");
+
+                    b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.PartnerRole", b =>
+                {
+                    b.HasOne("TourCore.Domain.Partners.Entities.Partner", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TourCore.Domain.Railway.Entities.RailwayTransfer", b =>
                 {
                     b.HasOne("TourCore.Domain.Geography.Entities.City", "CityFrom")
@@ -3180,6 +3319,11 @@ namespace TourCore.Infrastructure.Postgres.Migrations
             modelBuilder.Entity("TourCore.Domain.Hotels.Entities.AccommodationPlacementRule", b =>
                 {
                     b.Navigation("ChildAgeRanges");
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Partners.Entities.Partner", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("TourCore.Domain.Seating.Entities.VehiclePlan", b =>

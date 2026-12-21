@@ -6,6 +6,7 @@ export interface LookupSpec { endpoint:string; valueKey?:string; labelKey?:strin
 const byId=(endpoint:string,dependsOn?:string,filterName?:string):LookupSpec=>({endpoint,dependsOn,filterName})
 export function lookupFor(fieldName:string,availableFields:string[]):LookupSpec|undefined {
  const direct:Record<string,LookupSpec>={
+  GroupId: byId('/api/v1/services/partner-groups'),
   ClassId: byId('/api/v1/geography/geo-point-classes'),
   ParentId:byId('/api/v1/tours/tour-types'),CountryId:byId('/api/v1/geography/countries'),CountryFromId:byId('/api/v1/geography/countries'),CountryToId:byId('/api/v1/geography/countries'),
   RegionId:byId('/api/v1/geography/regions',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityId:byId('/api/v1/geography/cities',availableFields.includes('CountryId')?'CountryId':undefined,'CountryId'),CityFromId:byId('/api/v1/geography/cities',availableFields.includes('CountryFromId')?'CountryFromId':undefined,'CountryId'),CityToId:byId('/api/v1/geography/cities',availableFields.includes('CountryToId')?'CountryToId':undefined,'CountryId'),
@@ -25,10 +26,17 @@ Object.assign(labels, {
     IsRoute: 'Участвует в маршруте',
     IsDuration: 'Есть продолжительность',
     RoutePointMode: 'Геоточки',
+    FullName: 'Полное название',
+    GroupId: 'Группа',
+    GroupName: 'Группа',
+    IsDisabled: 'В архиве',
+    RoleCode: 'Роль',
+    RoleCodes: 'Роли',
 })
 export const fieldLabel=(name:string)=>labels[name]??name
 const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','IsSystem','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
 const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd'])
+booleans.add('IsDisabled')
 const times=new Set(['TimeFrom','TimeTo'])
 const textareas=new Set(['Description','Remark','Comment','Address','Border'])
 const numeric=/^(Id|.*Id|.*Count|.*Order|Rank|Places|ExtraPlaces|AgeFrom|AgeTo|PerRoom|AreaNumber|RowsCount|ColumnsCount|Index|DayFrom|DayTo|Course|CentralBankCourse)$/
@@ -37,6 +45,21 @@ const schema=(endpoint:string,fields:string[],filters:string[]=['Search'],column
 const named=(endpoint:string,extra:string[]=[],filters:string[]=['Search'])=>schema(endpoint,['Code','Name','NameEn',...extra],filters)
 
 export const catalogSchemas:Record<string,CatalogSchema>={
+ partners: {
+    ...schema(
+        '/api/v1/services/partners',
+        ['Name', 'Code', 'FullName', 'NameEn', 'CityId', 'GroupId', 'IsDisabled'],
+        ['Search', 'Id', 'RoleCode', 'GroupId', 'CountryId', 'CityId', 'IsDisabled'],
+        ['Id', 'Name', 'Code', 'RoleCodes', 'GroupName', 'CityName', 'FullName', 'NameEn', 'IsDisabled'],
+    ),
+    sortKeys: { CityName: 'CityId', GroupName: 'GroupId' },
+ },
+ 'partner-groups': schema(
+    '/api/v1/services/partner-groups',
+    ['Name', 'NameEn', 'IsDisabled'],
+    ['Search', 'IsDisabled'],
+    ['Id', 'Name', 'NameEn', 'IsDisabled'],
+ ),
  'tour-types':schema('/api/v1/tours/tour-types',['Name','ParentId'],['Search','ParentId']),
  countries:schema('/api/v1/geography/countries',['Name','NameEn','Code','IsoCode2','IsoCode3','SortOrder','DigitalCode','CitizenshipName','CitizenshipNameEn']),
  regions:schema('/api/v1/geography/regions',['CountryId','Name','NameEn','Code','SortOrder'],['Search','CountryId']),

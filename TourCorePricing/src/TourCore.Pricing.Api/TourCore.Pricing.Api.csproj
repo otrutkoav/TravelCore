@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TourCore.Pricing.Application\TourCore.Pricing.Application.csproj" />
     <ProjectReference Include="..\TourCore.Pricing.Contracts\TourCore.Pricing.Contracts.csproj" />
+    <ProjectReference Include="..\TourCore.Pricing.Infrastructure.Http\TourCore.Pricing.Infrastructure.Http.csproj" />
     <ProjectReference Include="..\TourCore.Pricing.Infrastructure.Postgres\TourCore.Pricing.Infrastructure.Postgres.csproj" />
   </ItemGroup>
 </Project>

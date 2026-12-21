@@ -14,6 +14,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddPricingAuthorization(builder.Configuration);
 builder.Services.AddPricingApplication();
 builder.Services.AddPricingApiServices();
+builder.Services.AddSupplierCatalog(builder.Configuration);
 
 var connectionString = builder.Configuration.GetConnectionString("TourCoreDb")
     ?? throw new InvalidOperationException("Connection string 'TourCoreDb' is not configured.");

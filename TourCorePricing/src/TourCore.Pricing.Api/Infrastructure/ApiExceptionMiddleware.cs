@@ -33,6 +33,8 @@ internal sealed class ApiExceptionMiddleware
                 DomainException domainException => (StatusCodes.Status400BadRequest, Error(context, "domain_error", domainException.Message)),
                 ValidationException validationException => (StatusCodes.Status400BadRequest, Error(context, validationException.Code, validationException.Message, validationException.Errors)),
                 NotFoundException notFoundException => (StatusCodes.Status404NotFound, Error(context, notFoundException.Code, notFoundException.Message)),
+                SupplierChangeConflictException conflict => (StatusCodes.Status409Conflict, Error(context, conflict.Code, conflict.Message)),
+                SupplierUnavailableException unavailable => (StatusCodes.Status503ServiceUnavailable, Error(context, unavailable.Code, unavailable.Message)),
                 _ => (StatusCodes.Status500InternalServerError, Error(context, "internal_error", "Внутренняя ошибка сервера."))
             };
 

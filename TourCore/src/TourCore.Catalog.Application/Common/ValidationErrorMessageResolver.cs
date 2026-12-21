@@ -8,6 +8,9 @@ namespace TourCore.Application.Common.Errors
         {
             switch (code)
             {
+                case ErrorCode.PartnerRolesInvalid:
+                    return ErrorMessages.PartnerRolesInvalid;
+
                 case ErrorCode.ServiceTypeInvalidRouteMode:
                     return ErrorMessages.ServiceTypeInvalidRouteMode;
 

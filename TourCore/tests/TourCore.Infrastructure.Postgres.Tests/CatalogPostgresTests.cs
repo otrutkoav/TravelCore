@@ -11,6 +11,7 @@ using TourCore.Application.Geography.Regions.Handlers;
 using TourCore.Application.Geography.Regions.Queries;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Hotels.Entities;
+using TourCore.Domain.Partners.Entities;
 using TourCore.Infrastructure.Postgres.Common;
 using TourCore.Infrastructure.Postgres.Persistence;
 using TourCore.Infrastructure.Postgres.Persistence.Repositories;
@@ -199,6 +200,24 @@ public sealed class CatalogPostgresTests : PostgresIntegrationTestBase
         var saved = await DbContext.HotelCategories.AsNoTracking().SingleAsync(item => item.Id == category.Id);
         Assert.AreEqual("Saved", saved.Name);
         Assert.AreEqual(2L, saved.Revision);
+    }
+
+    [TestMethod]
+    public async Task Role_only_update_rejects_concurrent_partner_rename()
+    {
+        var details = new PartnerDetails("Company", null, null, null, null, null, false, ["Agent"]);
+        var partner = new Partner(details, DateTime.UtcNow);
+        DbContext.Partners.Add(partner);
+        await DbContext.SaveChangesAsync();
+        await using var other = await OpenSecondContextAsync();
+        var stale = await new PartnerRepository(other).GetByIdAsync(partner.Id, CancellationToken.None);
+
+        partner.Update(details with { RoleCodes = ["Agent", "Supplier"] }, DateTime.UtcNow);
+        await DbContext.SaveChangesAsync();
+        stale.Update(details with { Name = "Renamed" }, DateTime.UtcNow);
+        await AssertConflictAsync(other, ErrorCode.PartnerRevisionConflict);
+
+        Assert.AreEqual(2, await DbContext.PartnerRoles.CountAsync(role => role.PartnerId == partner.Id));
     }
 
     private async Task<Country> AddCountryAsync(string code)

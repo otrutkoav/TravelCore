@@ -6,6 +6,7 @@ using TourCore.Domain.Bus.Entities;
 using TourCore.Domain.Finance.Entities;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Hotels.Entities;
+using TourCore.Domain.Partners.Entities;
 using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Seating.Entities;
 using TourCore.Domain.Services.Entities;
@@ -28,6 +29,9 @@ public sealed class CatalogModelTests
             [typeof(Resort)] = "Resorts",
             [typeof(GeoPointClass)] = "GeoPointClasses",
             [typeof(GeoPoint)] = "GeoPoints",
+            [typeof(Partner)] = "Partners",
+            [typeof(PartnerGroup)] = "PartnerGroups",
+            [typeof(PartnerRole)] = "PartnerRoles",
             [typeof(Hotel)] = "Hotels",
             [typeof(HotelCategory)] = "HotelCategories",
             [typeof(AccommodationType)] = "AccommodationTypes",
@@ -94,6 +98,9 @@ public sealed class CatalogModelTests
     {
         using var context = CreateContext();
 
+        AssertForeignKey<Partner>(context.Model, "CityId");
+        AssertForeignKey<Partner>(context.Model, "GroupId");
+        AssertForeignKey<PartnerRole>(context.Model, "PartnerId");
         AssertForeignKey<Region>(context.Model, "CountryId");
         AssertForeignKey<City>(context.Model, "CountryId");
         AssertForeignKey<City>(context.Model, "RegionId");

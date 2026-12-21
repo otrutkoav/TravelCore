@@ -16,6 +16,14 @@ internal static class ConstraintErrors
 
         return (postgres.SqlState, postgres.ConstraintName) switch
         {
+            (PostgresErrorCodes.UniqueViolation, "IX_Partners_Code") =>
+                new ConflictException(ErrorMessages.PartnerCodeExists, ErrorCode.PartnerCodeExists),
+            (PostgresErrorCodes.UniqueViolation, "PK_PartnerRoles") =>
+                new ConflictException(ErrorMessages.PartnerRevisionConflict, ErrorCode.PartnerRevisionConflict),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_Partners_Cities_CityId") =>
+                new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_Partners_PartnerGroups_GroupId") =>
+                new NotFoundException(ErrorMessages.PartnerGroupNotFound, ErrorCode.PartnerGroupNotFound),
             (PostgresErrorCodes.UniqueViolation, "IX_GeoPointClasses_Name") =>
                 new ConflictException(ErrorMessages.GeoPointClassNameExists, ErrorCode.GeoPointClassNameExists),
             (PostgresErrorCodes.UniqueViolation, "IX_GeoPoints_ClassId_CityId_Name") =>

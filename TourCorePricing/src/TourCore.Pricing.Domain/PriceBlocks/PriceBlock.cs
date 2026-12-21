@@ -71,6 +71,11 @@ public sealed class PriceBlock : AuditableEntity
         SetCreated(createdAt);
     }
 
+    public bool CanChangeSupplier()
+    {
+        return State == CostOfferState.New && ActivatedAt == null && ActivatedForNetAt == null;
+    }
+
     public void Update(
         int pricePackageId,
         int spoTypeId,
@@ -90,6 +95,9 @@ public sealed class PriceBlock : AuditableEntity
         bool excludeFromRecalculation,
         DateTime updatedAt)
     {
+        if (partnerId != PartnerId && !CanChangeSupplier())
+            throw new DomainException("Поставщика можно менять только у нового блока до первой активации.");
+
         SetReferences(pricePackageId, spoTypeId, seasonId, serviceTypeId, partnerId, currencyId);
         SetContent(name, code, description, comment, onlineInfoText);
         SetSaleConditions(saleStartsAt, saleEndsAt, daysBeforeCheckInFrom, daysBeforeCheckInTo);

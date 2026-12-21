@@ -2,6 +2,14 @@
 { 
     public static class ErrorMessages
     {
+        public const string PartnerNotFound = "Партнёр не найден.";
+        public const string PartnerGroupNotFound = "Группа партнёров не найдена.";
+        public const string PartnerGroupDisabled = "Нельзя назначить архивную группу.";
+        public const string PartnerRevisionConflict = "Карточка партнёра изменена другим пользователем.";
+        public const string PartnerGroupRevisionConflict = "Группа партнёров изменена другим пользователем.";
+        public const string PartnerCodeExists = "Партнёр с таким кодом уже существует.";
+        public const string PartnerRolesInvalid = "Укажите поддерживаемые роли без повторений.";
+
         // ============================================================
         // Общие сообщения (используются во всем API)
         // ============================================================

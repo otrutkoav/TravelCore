@@ -21,6 +21,11 @@ export interface PricePackageCommand {
   IsDisabled: boolean
 }
 
+export interface PartnerLookup extends LookupItem {
+  IsDisabled: boolean
+  RoleCodes: string[]
+}
+
 export interface PriceBlock {
   Id: number
   PricePackageId: number
@@ -28,6 +33,7 @@ export interface PriceBlock {
   SeasonId: number
   ServiceTypeId: number
   PartnerId: number
+  CanChangePartner: boolean
   CurrencyId: number
   Name: string
   Code: string

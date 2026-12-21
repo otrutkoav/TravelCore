@@ -4,6 +4,7 @@ using TourCore.Domain.Bus.Entities;
 using TourCore.Domain.Finance.Entities;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Hotels.Entities;
+using TourCore.Domain.Partners.Entities;
 using TourCore.Domain.Railway.Entities;
 using TourCore.Domain.Seating.Entities;
 using TourCore.Domain.Services.Entities;
@@ -22,6 +23,9 @@ public sealed class TourCoreDbContext : DbContext
     public DbSet<Region> Regions => Set<Region>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<Resort> Resorts => Set<Resort>();
+    public DbSet<Partner> Partners => Set<Partner>();
+    public DbSet<PartnerRole> PartnerRoles => Set<PartnerRole>();
+    public DbSet<PartnerGroup> PartnerGroups => Set<PartnerGroup>();
     public DbSet<GeoPointClass> GeoPointClasses => Set<GeoPointClass>();
     public DbSet<GeoPoint> GeoPoints => Set<GeoPoint>();
     public DbSet<Hotel> Hotels => Set<Hotel>();
