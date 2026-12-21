@@ -17,6 +17,7 @@ public sealed class ServiceOptionsController : ControllerBase
     private readonly ICommandHandler<SaveParametersCommand, ServiceParametersDto> _save;
     private readonly IQueryHandler<GetServiceVariantsQuery, PagedResponseDto<ServiceVariantDto>> _variants;
     private readonly ICommandHandler<ResolveVariantCommand, VariantResultDto> _resolve;
+    private readonly ICommandHandler<SaveInsuranceCoverageCommand, VariantResultDto> _coverage;
     private readonly ICommandHandler<SetVariantStateCommand, VariantResultDto> _state;
 
     /// <summary>Подключает обработчики параметров и вариантов.</summary>
@@ -25,12 +26,14 @@ public sealed class ServiceOptionsController : ControllerBase
         ICommandHandler<SaveParametersCommand, ServiceParametersDto> save,
         IQueryHandler<GetServiceVariantsQuery, PagedResponseDto<ServiceVariantDto>> variants,
         ICommandHandler<ResolveVariantCommand, VariantResultDto> resolve,
+        ICommandHandler<SaveInsuranceCoverageCommand, VariantResultDto> coverage,
         ICommandHandler<SetVariantStateCommand, VariantResultDto> state)
     {
         _parameters = parameters;
         _save = save;
         _variants = variants;
         _resolve = resolve;
+        _coverage = coverage;
         _state = state;
     }
 
@@ -68,6 +71,17 @@ public sealed class ServiceOptionsController : ControllerBase
         [FromBody] ResolveVariantRequest request)
     {
         return Ok(await _resolve.Handle(new ResolveVariantCommand(id, request), HttpContext.RequestAborted));
+    }
+
+    /// <summary>Сохранить условия страхования для варианта.</summary>
+    [HttpPut("service-items/{id:int}/variants/{variantId:int}/insurance-coverage")]
+    public async Task<IActionResult> SaveCoverage(
+        int id,
+        int variantId,
+        [FromBody] SaveInsuranceCoverageRequest request)
+    {
+        var command = new SaveInsuranceCoverageCommand(id, variantId, request);
+        return Ok(await _coverage.Handle(command, HttpContext.RequestAborted));
     }
 
     /// <summary>Изменить состояние варианта.</summary>

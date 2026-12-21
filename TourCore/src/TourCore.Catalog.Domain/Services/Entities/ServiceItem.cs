@@ -82,6 +82,16 @@ public sealed class ServiceItem : AuditableEntity
         VariantChanged(updatedAt);
     }
 
+    public void SetInsuranceCoverage(ServiceVariant variant, CoverageDetails details, DateTime updatedAt)
+    {
+        if (ServiceTypeId != (int)ServiceTypeEnum.Insurance || IsDisabled || Id <= 0
+            || variant.ServiceItemId != Id || variant.IsDisabled)
+            throw new DomainException("Expected an active insurance variant.");
+
+        variant.SetCoverage(details);
+        VariantChanged(updatedAt);
+    }
+
     private void VariantChanged(DateTime updatedAt)
     {
         Revision = checked(Revision + 1);

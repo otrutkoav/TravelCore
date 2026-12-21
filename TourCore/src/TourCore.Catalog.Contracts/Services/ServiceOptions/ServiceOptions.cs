@@ -65,6 +65,8 @@ public sealed class VariantStateRequest
 /// <summary>Вариант услуги.</summary>
 public sealed class ServiceVariantDto
 {
+    /// <summary>Профиль покрытия при наличии у варианта страховки.</summary>
+    public InsuranceCoverageDto Coverage { get; set; }
     /// <summary>Стабильный идентификатор варианта.</summary>
     public int Id { get; set; }
     /// <summary>Идентификатор услуги.</summary>

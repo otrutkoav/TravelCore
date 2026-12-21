@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import OptionFields from './OptionFields.vue'
+import InsuranceCoverageFields from './InsuranceCoverageFields.vue'
 import { newValue, useServiceOptions } from './useServiceOptions'
 
 const { typeId, itemId, title, definition, archived, active, selected, variants, page, total, disabled,
-    busy, error, notice, load, save, change, describe, show } = useServiceOptions()
+    busy, error, notice, load, save, change, describe, show, coverageVariant, saveCoverage } = useServiceOptions()
 
 function reload() {
     if (!definition.value || window.confirm('Загрузить данные заново? Несохранённые изменения будут потеряны.')) load()
@@ -47,6 +48,10 @@ function reload() {
                 <button class="primary">Сохранить</button>
             </div>
         </form>
+        <InsuranceCoverageFields v-else-if="coverageVariant" :key="coverageVariant.Id"
+            :variant="coverageVariant" :label="describe(coverageVariant)"
+            :readonly="archived || coverageVariant.IsDisabled" :busy="busy"
+            @close="coverageVariant = undefined" @save="saveCoverage" />
         <template v-else>
             <p v-if="archived">Услуга в архиве.</p>
             <form v-else class="fields" @submit.prevent="change()">
@@ -69,17 +74,22 @@ function reload() {
                 </label>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>ID</th><th>Вариант</th><th>Состояние</th><th>Действие</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Вариант</th><th v-if="typeId === 6">Покрытие</th><th>Состояние</th><th>Действие</th></tr></thead>
                         <tbody>
                             <tr v-for="v in variants" :key="v.Id">
                                 <td>{{ v.Id }}</td>
                                 <td>{{ describe(v) }}</td>
+                                <td v-if="typeId === 6">
+                                    <button v-if="v.Coverage || !(archived || v.IsDisabled)" class="secondary"
+                                        @click="coverageVariant = v">{{ v.Coverage?.Program ?? 'Задать покрытие' }}</button>
+                                    <span v-else>Не задано</span>
+                                </td>
                                 <td>{{ v.IsDisabled ? 'В архиве' : 'Действует' }}</td>
                                 <td><button class="secondary" :disabled="archived && v.IsDisabled" @click="change(v)">
                                     {{ v.IsDisabled ? 'Восстановить' : 'В архив' }}
                                 </button></td>
                             </tr>
-                            <tr v-if="!variants.length"><td colspan="4">Нет вариантов.</td></tr>
+                            <tr v-if="!variants.length"><td :colspan="typeId === 6 ? 5 : 4">Нет вариантов.</td></tr>
                         </tbody>
                     </table>
                 </div>

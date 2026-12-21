@@ -73,14 +73,14 @@ public sealed class ServiceOptionsRepository : IServiceOptionsRepository
     public Task<ServiceVariant> MatchAsync(int itemId, int[] valueIds, CancellationToken cancellationToken)
     {
         // Value IDs are globally unique. The composite FK proves parameter membership.
-        return _context.ServiceVariants.Include(x => x.Values)
+        return _context.ServiceVariants.Include(x => x.Values).Include(x => x.Coverage)
             .SingleOrDefaultAsync(x => x.ServiceItemId == itemId && x.Values.Count == valueIds.Length
                 && x.Values.All(v => valueIds.Contains(v.ValueId)), cancellationToken);
     }
 
     public Task<ServiceVariant> GetVariantAsync(int itemId, int variantId, CancellationToken cancellationToken)
     {
-        return _context.ServiceVariants.Include(x => x.Values)
+        return _context.ServiceVariants.Include(x => x.Values).Include(x => x.Coverage)
             .SingleOrDefaultAsync(x => x.ServiceItemId == itemId && x.Id == variantId, cancellationToken);
     }
 }

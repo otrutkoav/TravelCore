@@ -1732,6 +1732,48 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.ToTable("ExcursionTransports", (string)null);
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.InsuranceCoverageProfile", b =>
+                {
+                    b.Property<int>("VariantId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Deductible")
+                        .HasPrecision(15, 2)
+                        .HasColumnType("numeric(15,2)");
+
+                    b.Property<decimal?>("InsuredAmount")
+                        .HasPrecision(15, 2)
+                        .HasColumnType("numeric(15,2)");
+
+                    b.Property<string>("Program")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("RateId")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string[]>("Risks")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Territory")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("VariantId");
+
+                    b.HasIndex("RateId");
+
+                    b.ToTable("InsuranceCoverageProfiles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InsuranceCoverageProfiles_Amounts", "(\"InsuredAmount\" IS NULL OR \"InsuredAmount\" > 0)\nAND (\"Deductible\" IS NULL OR \"Deductible\" >= 0)\nAND (\"InsuredAmount\" IS NULL OR \"Deductible\" IS NULL OR \"Deductible\" <= \"InsuredAmount\")\nAND ((\"RateId\" IS NOT NULL) = (\"InsuredAmount\" IS NOT NULL OR \"Deductible\" IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_InsuranceCoverageProfiles_Risks", "cardinality(\"Risks\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceItem", b =>
                 {
                     b.Property<int>("Id")
@@ -3416,6 +3458,20 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.InsuranceCoverageProfile", b =>
+                {
+                    b.HasOne("TourCore.Domain.Finance.Entities.Rate", null)
+                        .WithMany()
+                        .HasForeignKey("RateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TourCore.Domain.Services.Entities.ServiceVariant", null)
+                        .WithOne("Coverage")
+                        .HasForeignKey("TourCore.Domain.Services.Entities.InsuranceCoverageProfile", "VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceItem", b =>
                 {
                     b.HasOne("TourCore.Domain.Geography.Entities.City", "City")
@@ -3892,6 +3948,8 @@ namespace TourCore.Infrastructure.Postgres.Migrations
 
             modelBuilder.Entity("TourCore.Domain.Services.Entities.ServiceVariant", b =>
                 {
+                    b.Navigation("Coverage");
+
                     b.Navigation("Values");
                 });
 

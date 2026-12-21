@@ -11,6 +11,10 @@ namespace TourCore.Application.Common.Errors
                 case ErrorCode.ServiceItemInvalidClass:
                     return ErrorMessages.ServiceItemInvalidClass;
 
+                case ErrorCode.InsuranceInvalidRisks:
+                    return ErrorMessages.InsuranceInvalidRisks;
+                case ErrorCode.InsuranceInvalidAmounts:
+                    return ErrorMessages.InsuranceInvalidAmounts;
                 case ErrorCode.VisaInvalidCountries:
                     return ErrorMessages.VisaInvalidCountries;
                 case ErrorCode.VisaInvalidService:

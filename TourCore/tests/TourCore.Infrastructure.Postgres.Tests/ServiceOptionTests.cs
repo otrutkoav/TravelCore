@@ -9,6 +9,10 @@ using TourCore.Application.Services.ServiceItems.Validators;
 using TourCore.Application.Services.ServiceOptions.Commands;
 using TourCore.Application.Services.ServiceOptions.Handlers;
 using TourCore.Application.Services.ServiceOptions.Queries;
+using TourCore.Application.Services.ServiceOptions.Validators;
+using TourCore.Domain.Finance.Entities;
+using TourCore.Domain.Services.Enums;
+using TourCore.Infrastructure.Postgres.Persistence.Repositories.Finance;
 using TourCore.Contracts.Services.ServiceOptions;
 using TourCore.Infrastructure.Postgres.Common;
 using TourCore.Infrastructure.Postgres.Persistence;
@@ -36,6 +40,65 @@ public sealed class ServiceOptionTests : PostgresIntegrationTestBase
         new CityRepository(DbContext),
         new CountryRepository(DbContext),
         new ServiceItemCommandValidator());
+
+    [TestMethod]
+    public async Task Insurance_coverage_belongs_to_one_variant_and_obeys_service_revision_and_archive()
+    {
+        var token = CancellationToken.None;
+        var type = await DbContext.ServiceTypes.SingleAsync(x => x.Id == (int)ServiceTypeEnum.Insurance);
+        Assert.AreEqual(ServiceStorageKind.ServiceItems, type.StorageKind);
+        Assert.AreEqual(RoutePointMode.None, type.RoutePointMode);
+        var rate = new Rate("XIC", "Insurance currency", DateTime.UtcNow);
+        DbContext.Add(rate);
+        await DbContext.SaveChangesAsync();
+        var create = new CreateServiceItemCommand { ServiceTypeId = type.Id, Name = "Medical" };
+        var item = await Writer.Handle(create, token);
+        create.Name = "Travel";
+        var other = await Writer.Handle(create, token);
+        var variant = await DbContext.ServiceVariants.SingleAsync(x => x.ServiceItemId == item.Id);
+        DbContext.ChangeTracker.Clear();
+        var repository = new ServiceOptionsRepository(DbContext);
+        var unit = new UnitOfWork(DbContext, new ConcurrencyConflictRegistry());
+        var writer = new SaveInsuranceCoverageHandler(repository, new RateRepository(DbContext), unit,
+            new Clock(), new InsuranceCoverageValidator());
+        var variants = new ServiceVariantsHandler(repository, unit, new Clock(),
+            new PagedQueryExecutor(new EfCoreQuerySpecificationExecutor(DbContext)));
+        var request = new SaveInsuranceCoverageRequest
+        {
+            Revision = item.Revision,
+            Coverage = new InsuranceCoverageDto
+            {
+                Program = " Basic ", Territory = "Europe", Risks = [" Sport ", "Medical"],
+                RateId = rate.Id, InsuredAmount = 50000, Deductible = 25.75m
+            }
+        };
+        var command = new SaveInsuranceCoverageCommand(item.Id, variant.Id, request);
+        await Assert.ThrowsExactlyAsync<NotFoundException>(() =>
+            writer.Handle(command with { ServiceItemId = other.Id }, token));
+        var saved = await writer.Handle(command, token);
+        Assert.AreEqual(item.Revision + 1, saved.Revision);
+        DbContext.ChangeTracker.Clear();
+        var query = new GetServiceVariantsQuery { ServiceItemId = item.Id, Page = 1, PageSize = 20 };
+        var profile = (await variants.Handle(query, token)).Items.Single().Coverage;
+        Assert.AreEqual("Basic", profile.Program);
+        Assert.AreEqual("Sport", profile.Risks.First());
+        Assert.AreEqual(25.75m, profile.Deductible);
+        Assert.AreEqual(rate.Id, profile.RateId);
+        await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(command, token));
+        request.Revision = saved.Revision;
+        request.Coverage.Program = "Plus";
+        request.Coverage.RateId = int.MaxValue;
+        await Assert.ThrowsExactlyAsync<NotFoundException>(() => writer.Handle(command, token));
+        request.Coverage.RateId = rate.Id;
+        var updated = await writer.Handle(command, token);
+        DbContext.ChangeTracker.Clear();
+        var state = new VariantStateRequest { ServiceTypeId = type.Id, Revision = updated.Revision, IsDisabled = true };
+        var archived = await variants.Handle(new SetVariantStateCommand(item.Id, variant.Id, state), token);
+        Assert.AreEqual("Plus", archived.Variant.Coverage.Program);
+        request.Revision = archived.Revision;
+        DbContext.ChangeTracker.Clear();
+        await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(command, token));
+    }
 
     [TestMethod]
     public async Task Variant_identity_is_stable_and_active_choices_protect_the_definition()

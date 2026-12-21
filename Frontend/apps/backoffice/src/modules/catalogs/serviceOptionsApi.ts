@@ -32,7 +32,17 @@ export interface Choice {
     ValueId: number
 }
 
+export interface Coverage {
+    Program: string
+    Territory: string
+    Risks: string[]
+    InsuredAmount: number | null
+    Deductible: number | null
+    RateId: number | null
+}
+
 export interface Variant {
+    Coverage?: Coverage | null
     Id: number
     IsDisabled: boolean
     Values: Choice[]
@@ -57,6 +67,8 @@ export function optionsApi(typeId: number, itemId: number) {
         }),
         resolve: (Revision: number, Values: Choice[]) =>
             http.post<Result>(variants, { Revision, Values, ServiceTypeId: typeId }),
+        saveCoverage: (Revision: number, variantId: number, Coverage: Coverage) =>
+            http.put<Result>(variants + '/' + variantId + '/insurance-coverage', { Revision, Coverage }),
         toggle: (Revision: number, variant: Variant) =>
             http.put<Result>(variants + '/' + variant.Id, { Revision, IsDisabled: !variant.IsDisabled, ServiceTypeId: typeId }),
     }

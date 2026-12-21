@@ -16,6 +16,10 @@ internal static class ConstraintErrors
 
         return (postgres.SqlState, postgres.ConstraintName) switch
         {
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_InsuranceCoverageProfiles_Rates_RateId") =>
+                new ConflictException(ErrorMessages.RateNotFound, ErrorCode.RateNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_InsuranceCoverageProfiles_ServiceVariants_VariantId") =>
+                new ConflictException(ErrorMessages.ServiceVariantNotFound, ErrorCode.ServiceVariantNotFound),
             (PostgresErrorCodes.UniqueViolation, "UX_VisaDeadlines_Entry") =>
                 new ConflictException(ErrorMessages.VisaDeadlineExists, ErrorCode.VisaDeadlineExists),
             (PostgresErrorCodes.ForeignKeyViolation, "FK_VisaDocumentCountries_Countries_CountryId") =>

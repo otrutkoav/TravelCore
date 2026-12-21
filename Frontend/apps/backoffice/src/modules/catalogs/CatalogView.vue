@@ -49,6 +49,7 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
         <p v-if="isVisa">Укажите страну назначения. <RouterLink to="/catalog/visa-documents">Визовые документы по странам →</RouterLink></p>
         <p v-else-if="calendar">Выберите город подачи и дату приезда. Укажите последний день приёма документов с учётом выходных.</p>
         <p v-else-if="resource === 'visa-documents'">Выберите страну в фильтре, чтобы увидеть её перечень документов.</p>
+        <p v-else-if="serviceClass?.Id === 6">Программу, риски и страховую сумму укажите в покрытии варианта.</p>
         <p v-else-if="serviceClass">Услуги этого класса. Для создания достаточно названия.</p>
         <p v-else-if="isExcursion">Место встречи, время проведения, транспорт и отели выезда.</p>
         <p v-else-if="resource === 'service-types'">Справочники пользовательских классов появятся в меню «Транспорт и услуги».</p>
@@ -94,7 +95,7 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
             :to="'/catalog/service-items/' + serviceClass.Id + '/variants/' + item.Id"
             class="service-link"
             @click.stop
-        >Варианты →</RouterLink>
+        >{{ serviceClass.Id === 6 ? 'Варианты и покрытие →' : 'Варианты →' }}</RouterLink>
         <RouterLink v-if="isVisa && column === 'Name'" :to="'/catalog/visa-deadlines/' + item.Id"
             class="service-link" @click.stop>Календарь подачи →</RouterLink>
       </td>

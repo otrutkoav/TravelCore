@@ -40,6 +40,15 @@ internal static class ServiceOptionMappings
         {
             Id = x.Id,
             ServiceItemId = x.ServiceItemId,
+            Coverage = x.Coverage == null ? null : new InsuranceCoverageDto
+            {
+                Program = x.Coverage.Program,
+                Territory = x.Coverage.Territory,
+                Risks = x.Coverage.Risks.ToArray(),
+                InsuredAmount = x.Coverage.InsuredAmount,
+                Deductible = x.Coverage.Deductible,
+                RateId = x.Coverage.RateId
+            },
             IsDisabled = x.IsDisabled,
             Values = x.Values.OrderBy(v => v.ParameterId)
                 .Select(v => new VariantValueDto(v.ParameterId, v.ValueId)).ToArray()

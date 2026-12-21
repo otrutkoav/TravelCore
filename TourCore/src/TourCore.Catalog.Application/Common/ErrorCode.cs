@@ -2,6 +2,8 @@
 {
     public static class ErrorCode
     {
+        public const string InsuranceInvalidRisks = "insurance_invalid_risks";
+        public const string InsuranceInvalidAmounts = "insurance_invalid_amounts";
         public const string VisaDocumentNotFound = "visa_document_not_found";
         public const string VisaDeadlineNotFound = "visa_deadline_not_found";
         public const string VisaDocumentRevisionConflict = "visa_document_revision_conflict";

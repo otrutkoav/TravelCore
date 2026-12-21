@@ -2,6 +2,8 @@
 { 
     public static class ErrorMessages
     {
+        public const string InsuranceInvalidRisks = "Укажите хотя бы один риск. Названия до 200 символов, без повторов.";
+        public const string InsuranceInvalidAmounts = "Проверьте валюту и суммы. Страховая сумма должна быть положительной, франшиза от нуля до страховой суммы. Допустимо до двух знаков после запятой.";
         public const string VisaDocumentNotFound = "Визовый документ не найден.";
         public const string VisaDeadlineNotFound = "Запись календаря подачи не найдена.";
         public const string VisaDocumentRevisionConflict = "Документ изменён другим сотрудником. Обновите карточку.";

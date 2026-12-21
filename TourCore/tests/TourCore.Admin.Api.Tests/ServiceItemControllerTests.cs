@@ -34,6 +34,16 @@ public sealed class ServiceItemControllerTests
             controller.Resolve(1, new ResolveVariantRequest()));
         Assert.IsTrue(invalid.Errors.ContainsKey("ServiceTypeId"));
         Assert.IsTrue(invalid.Errors.ContainsKey("Revision"));
+        var insurance = await Assert.ThrowsExactlyAsync<ValidationException>(() =>
+            controller.SaveCoverage(1, 2, new SaveInsuranceCoverageRequest
+            {
+                Coverage = new InsuranceCoverageDto { Risks = ["Sport", " sport "], InsuredAmount = 100 }
+            }));
+        Assert.IsTrue(insurance.Errors.ContainsKey("Revision"));
+        Assert.IsTrue(insurance.Errors.ContainsKey("Coverage.Program"));
+        Assert.IsTrue(insurance.Errors.ContainsKey("Coverage.Territory"));
+        Assert.IsTrue(insurance.Errors.ContainsKey("Coverage.Risks"));
+        Assert.IsTrue(insurance.Errors.ContainsKey("Coverage.InsuredAmount"));
     }
 
     [TestMethod]

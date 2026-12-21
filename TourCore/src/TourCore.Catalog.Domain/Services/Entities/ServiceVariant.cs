@@ -11,6 +11,7 @@ public sealed class ServiceVariant : Entity
 
     public int ServiceItemId { get; private set; }
     public bool IsDisabled { get; private set; }
+    public InsuranceCoverageProfile Coverage { get; private set; }
     public IReadOnlyCollection<ServiceVariantValue> Values => _values.AsReadOnly();
 
     private ServiceVariant()
@@ -44,6 +45,13 @@ public sealed class ServiceVariant : Entity
                 return false;
         }
         return parameters.Values.All(x => !x.IsRequired || selected.Contains(x.Id));
+    }
+
+    internal void SetCoverage(CoverageDetails details)
+    {
+        var profile = Coverage ?? new InsuranceCoverageProfile();
+        profile.Apply(details);
+        Coverage = profile;
     }
 
     internal void SetDisabled(bool disabled)

@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { AppError } from '@/api/http'
-import { optionsApi, type Definition, type OptionValue, type Variant } from './serviceOptionsApi'
+import { optionsApi, type Coverage, type Definition, type OptionValue, type Variant } from './serviceOptionsApi'
 
 export function newValue(order: number): OptionValue {
     return { Id: 0, Name: '', NameEn: null, Code: '', IsDisabled: false, SortOrder: order }
@@ -18,6 +18,7 @@ export function useServiceOptions() {
     const archived = ref(false)
     const selected = ref<Record<number, number | ''>>({})
     const variants = ref<Variant[]>([])
+    const coverageVariant = ref<Variant>()
     const disabled = ref('')
     const page = ref(1)
     const total = ref(0)
@@ -67,12 +68,14 @@ export function useServiceOptions() {
                 archived.value = owner.data.IsDisabled
             }
             definition.value = options.data
+            coverageVariant.value = undefined
             title.value = owner.data.Name
             selected.value = Object.fromEntries(options.data.Parameters.map(p => [p.Id, '']))
         })
     }
 
     watch([typeId, itemId], () => {
+        coverageVariant.value = undefined
         definition.value = undefined
         title.value = ''
         variants.value = []
@@ -86,6 +89,19 @@ export function useServiceOptions() {
             if (!current()) return
             definition.value = data
             notice.value = 'Параметры сохранены.'
+        })
+    }
+
+    function saveCoverage(coverage: Coverage) {
+        return run(async current => {
+            const variant = coverageVariant.value
+            if (!variant) return
+            const { data } = await api.value.saveCoverage(revision.value, variant.Id, coverage)
+            if (!current()) return
+            revision.value = data.Revision
+            variants.value = variants.value.map(row => row.Id === variant.Id ? data.Variant : row)
+            coverageVariant.value = undefined
+            notice.value = 'Покрытие варианта №' + variant.Id + ' сохранено.'
         })
     }
 
@@ -118,5 +134,5 @@ export function useServiceOptions() {
     }
 
     return { typeId, itemId, title, definition, archived, active, selected, variants, page, total, disabled,
-        busy, error, notice, load, save, change, describe, show }
+        busy, error, notice, load, save, change, describe, show, coverageVariant, saveCoverage }
 }
