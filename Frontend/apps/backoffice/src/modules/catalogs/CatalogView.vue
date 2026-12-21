@@ -3,11 +3,13 @@ import { computed } from 'vue'
 import { navigation } from '@/app/navigation'
 import RemoteLookup from '@/components/RemoteLookup.vue'
 import { fieldLabel, lookupFor } from './catalogSchemas'
+import ServiceTypeFields from './ServiceTypeFields.vue'
+import { routeModeLabel } from './serviceTypeModes'
 import { useCatalog } from './useCatalog'
 
 const {
     resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
-    editorOpen, editingId, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
+    editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
     close, save, sortKey, toggleSort,
 } = useCatalog()
 
@@ -37,14 +39,21 @@ function filterLookup(name:string){return lookupFor(name,(schema.value?.filters?
    </form>
    <div class="table-wrap"><table><thead><tr><th v-for="column in columns" :key="column" class="sortable" @click="toggleSort(column)">{{fieldLabel(column)}} <span v-if="sortBy===sortKey(column)">{{sortDirection===0?'↑':'↓'}}</span></th></tr></thead><tbody>
    <tr v-if="loading"><td :colspan="columns.length||1">Загрузка…</td></tr><tr v-else-if="!items.length"><td :colspan="columns.length||1" class="muted">Нет данных.</td></tr>
-   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)"><td v-for="column in columns" :key="column">{{display(item[column])}}</td></tr>
+   <tr v-for="(item,index) in items" :key="String(item.Id??index)" class="editable-row" @click="openEdit(item)"><td v-for="column in columns" :key="column">{{column === 'RoutePointMode' ? routeModeLabel(item[column]) : display(item[column])}}</td></tr>
   </tbody></table></div><div class="pager"><span class="muted">Всего: {{total}}</span><div><button class="secondary" :disabled="page<=1" @click="page--;load()">Назад</button> <button class="secondary" :disabled="page*20>=total" @click="page++;load()">Далее</button></div></div></div>
   <div v-if="editorOpen" class="modal-backdrop" @click.self="close()"><form class="catalog-editor" @submit.prevent="save()"><div class="editor-header"><div><p class="eyebrow">{{editingId?'Редактирование':'Создание'}}</p><h2>{{title}}</h2></div><button type="button" class="secondary" @click="close()">Закрыть</button></div>
   <div v-if="error" role="alert" class="error-box">
     {{ error }}
     <button v-if="conflict" type="button" class="secondary" @click="reloadRecord">Загрузить актуальную запись</button>
   </div>
-  <div class="form-grid">
+  <ServiceTypeFields
+      v-if="resource === 'service-types'"
+      :record="editingRecord"
+      :form="form"
+      :errors="fieldErrors"
+      :saving="saving"
+  />
+  <div v-else class="form-grid">
    <div v-for="field in schema?.fields" :key="field.name" class="field" :class="{wide:field.kind==='textarea'}"><label>{{field.label}}</label><RemoteLookup v-if="formLookup(field.name)" v-model="form[field.name]" :endpoint="formLookup(field.name)!.endpoint" :value-key="formLookup(field.name)!.valueKey" :dependency-value="formLookup(field.name)!.dependsOn?form[formLookup(field.name)!.dependsOn!]:null" :filter-name="formLookup(field.name)!.filterName" :nullable="field.nullable" /><input v-else-if="field.kind==='boolean'" type="checkbox" :checked="Boolean(form[field.name])" @change="form[field.name]=($event.target as HTMLInputElement).checked" /><textarea v-else-if="field.kind==='textarea'" :value="String(form[field.name]??'')" @input="form[field.name]=($event.target as HTMLTextAreaElement).value"></textarea><input v-else :value="String(form[field.name]??'')" :type="field.kind==='number'?'number':field.kind==='date'?'date':field.kind==='time'?'time':'text'" @input="form[field.name]=($event.target as HTMLInputElement).value" />
       <small v-for="message in fieldErrors[field.name]" :key="message" role="alert">{{ message }}</small>
    </div>

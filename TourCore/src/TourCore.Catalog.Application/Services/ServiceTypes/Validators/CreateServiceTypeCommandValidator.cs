@@ -1,6 +1,7 @@
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceTypes.Commands;
+using TourCore.Contracts.Services.ServiceTypes;
 
 namespace TourCore.Application.Services.ServiceTypes.Validators;
 
@@ -23,8 +24,24 @@ public sealed class CreateServiceTypeCommandValidator
             return ToResult(errors);
         }
 
+        ValidateMode(command.IsRoute, command.RoutePointMode, true, errors);
         ValidateFields(command.Name, command.NameEn, command.Code, errors);
         return ToResult(errors);
+    }
+
+    internal static void ValidateMode(
+        bool? isRoute,
+        RoutePointMode? mode,
+        bool creating,
+        IDictionary<string, List<string>> errors)
+    {
+        if (!mode.HasValue)
+            return;
+
+        if (!Enum.IsDefined(mode.Value)
+            || (creating && mode.Value is not (RoutePointMode.None or RoutePointMode.Explicit))
+            || (isRoute.HasValue && isRoute.Value != (mode.Value != RoutePointMode.None)))
+            AddError(errors, "RoutePointMode", ErrorCode.ServiceTypeInvalidRouteMode);
     }
 
     internal static void ValidateFields(

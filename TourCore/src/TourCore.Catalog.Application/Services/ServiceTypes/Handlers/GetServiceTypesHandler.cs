@@ -36,8 +36,11 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
                         x.Name.Contains(search) || x.NameEn.Contains(search) || x.Code.Contains(search));
                 }
 
+                if (query.Filter.IsSystem.HasValue)
+                    serviceTypes = serviceTypes.Where(x => x.IsSystem == query.Filter.IsSystem.Value);
+
                 if (query.Filter.IsRoute.HasValue)
-                    serviceTypes = serviceTypes.Where(x => x.IsRoute == query.Filter.IsRoute.Value);
+                    serviceTypes = serviceTypes.Where(x => (x.RoutePointMode != Domain.Services.Enums.RoutePointMode.None) == query.Filter.IsRoute.Value);
 
                 if (query.Filter.IsDuration.HasValue)
                     serviceTypes = serviceTypes.Where(x => x.IsDuration == query.Filter.IsDuration.Value);
@@ -46,6 +49,8 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
             serviceTypes = string.IsNullOrWhiteSpace(query.SortBy)
                 ? serviceTypes.OrderBy(x => x.Name).ThenBy(x => x.Code)
                 : serviceTypes.ApplySorting(query, ServiceTypeSortDefinition.Instance);
+
+            serviceTypes = serviceTypes.ThenBy(x => x.Id);
 
             var result = await _pagedQueryExecutor.ExecuteAsync(
                 serviceTypes.Select(ServiceTypeProjections.ListItem), query, cancellationToken);

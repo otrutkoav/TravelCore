@@ -18,6 +18,7 @@ export function useCatalog() {
     const sortDirection = ref(0)
     const editorOpen = ref(false)
     const editingId = ref<number>()
+    const editingRecord = ref<CatalogRecord>()
     const editingRevision = ref<number>()
     const form = reactive<Record<string, string | number | boolean | null>>({})
     const saving = ref(false)
@@ -80,6 +81,7 @@ export function useCatalog() {
         if (!schema.value) return
         editVersion++
         resetErrors()
+        editingRecord.value = undefined
         editingId.value = undefined
         editingRevision.value = undefined
         for (const field of schema.value.fields)
@@ -95,6 +97,7 @@ export function useCatalog() {
         try {
             const data = await catalogApi.get(schema.value.endpoint, id)
             if (version !== editVersion) return
+            editingRecord.value = data
             editingId.value = id
             editingRevision.value = typeof data.Revision === 'number' ? data.Revision : undefined
             for (const field of schema.value.fields)
@@ -182,7 +185,7 @@ export function useCatalog() {
 
     return {
         resource, schema, items, page, total, loading, error, filters, sortBy, sortDirection,
-        editorOpen, editingId, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
+        editorOpen, editingId, editingRecord, form, saving, conflict, fieldErrors, load, openEdit, openCreate,
         close, save, sortKey, toggleSort,
     }
 }

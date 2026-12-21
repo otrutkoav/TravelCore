@@ -62,6 +62,7 @@ function Test-FrontendApp {
     Push-Location -LiteralPath (Join-Path $root $apps[$Name])
     try {
         Invoke-VerificationCommand npm @('ci', '--no-fund', '--no-audit')
+        Invoke-VerificationCommand node @('--test', '../../tests/architecture.test.mjs')
         Invoke-VerificationCommand npm @('run', 'build')
     }
     finally {

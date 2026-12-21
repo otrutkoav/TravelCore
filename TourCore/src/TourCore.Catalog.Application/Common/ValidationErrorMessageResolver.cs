@@ -8,6 +8,9 @@ namespace TourCore.Application.Common.Errors
         {
             switch (code)
             {
+                case ErrorCode.ServiceTypeInvalidRouteMode:
+                    return ErrorMessages.ServiceTypeInvalidRouteMode;
+
                 case ErrorCode.Required:
                     return "Поле обязательно для заполнения.";
 

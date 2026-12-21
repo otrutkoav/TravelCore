@@ -1,6 +1,7 @@
 ﻿using System;
 using TourCore.Shared.Primitives;
 using TourCore.Domain.Common.Exceptions;
+using TourCore.Domain.Services.Enums;
 
 namespace TourCore.Domain.Services.Entities
 {
@@ -15,7 +16,10 @@ namespace TourCore.Domain.Services.Entities
         public string NameEn { get; protected set; }
         public string Code { get; protected set; }
         public bool IsDuration { get; protected set; }
-        public bool IsRoute { get; protected set; }
+        public bool IsSystem { get; private set; }
+        public ServiceStorageKind StorageKind { get; private set; } = ServiceStorageKind.ServiceItems;
+        public RoutePointMode RoutePointMode { get; private set; }
+        public bool IsRoute => RoutePointMode != RoutePointMode.None;
 
         protected ServiceType()
         {
@@ -33,10 +37,16 @@ namespace TourCore.Domain.Services.Entities
             SetCode(code);
             SetNameEn(nameEn);
             SetIsDuration(isDuration);
-            SetIsRoute(isRoute);
+            RoutePointMode = isRoute ? RoutePointMode.Explicit : RoutePointMode.None;
 
             Revision = 1;
             SetCreated(createdAt);
+        }
+
+        public bool AllowsSettings(string code, bool isDuration, bool isRoute)
+        {
+            var normalizedCode = string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToUpperInvariant();
+            return !IsSystem || (Code == normalizedCode && IsDuration == isDuration && IsRoute == isRoute);
         }
 
         public void Update(
@@ -47,11 +57,15 @@ namespace TourCore.Domain.Services.Entities
             bool isDuration = false,
             bool isRoute = false)
         {
+            if (!AllowsSettings(code, isDuration, isRoute))
+                throw new DomainException("System service type settings are protected.");
+
             SetName(name);
             SetCode(code);
             SetNameEn(nameEn);
             SetIsDuration(isDuration);
-            SetIsRoute(isRoute);
+            if (!IsSystem)
+                RoutePointMode = isRoute ? RoutePointMode.Explicit : RoutePointMode.None;
 
             SetUpdated(updatedAt);
             Revision = checked(Revision + 1);
@@ -106,11 +120,5 @@ namespace TourCore.Domain.Services.Entities
         {
             IsDuration = value;
         }
-
-        private void SetIsRoute(bool value)
-        {
-            IsRoute = value;
-        }
-
     }
 }

@@ -183,6 +183,9 @@
         public const string BusScheduleRevisionConflict = "bus_schedule_revision_conflict";
 
         // ServiceType
+        public const string ServiceTypeProtected = "service_type_protected";
+        public const string ServiceTypeInvalidRouteMode = "service_type_invalid_route_mode";
+        public const string ServiceTypeInUse = "service_type_in_use";
         public const string RateRevisionConflict = "rate_revision_conflict";
         public const string RealCourseRevisionConflict = "real_course_revision_conflict";
 

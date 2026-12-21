@@ -52,6 +52,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         /// - query.filter.search — поиск по названию, английскому названию и коду;
         /// - query.filter.isDuration — отбор типов услуг по наличию продолжительности;
         /// - query.filter.isRoute — отбор маршрутных или немаршрутных типов услуг.
+        /// - query.filter.isSystem — отбор базовых или пользовательских классов.
         ///
         /// Пагинация:
         /// - query.page — номер страницы. Минимальное значение: 1. По умолчанию: 1;
@@ -61,7 +62,7 @@ namespace TourCore.Admin.Api.Controllers.Services
         /// - query.sortBy — поле сортировки;
         /// - query.sortDirection — направление: 0 — по возрастанию, 1 — по убыванию.
         ///
-        /// Допустимые значения query.sortBy: id, name, nameEn, code, isDuration, isRoute.
+        /// Поля сортировки — id, name, nameEn, code, isDuration, isRoute, isSystem, storageKind, routePointMode.
         /// </remarks>
         /// <param name="query">Параметры фильтрации, пагинации и сортировки.</param>
         /// <returns>Страница типов услуг.</returns>
@@ -125,11 +126,12 @@ namespace TourCore.Admin.Api.Controllers.Services
         /// Используемый другими сущностями тип услуги не удаляется при наличии ограничивающих внешних ключей.
         /// </remarks>
         /// <param name="id">Идентификатор удаляемого типа услуги.</param>
+        /// <param name="revision">Ревизия, прочитанная клиентом.</param>
         /// <returns>Пустой ответ со статусом 204.</returns>
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, [FromQuery] long? revision = null)
         {
-            await _deleteHandler.Handle(new DeleteServiceTypeCommand(id), HttpContext.RequestAborted);
+            await _deleteHandler.Handle(new DeleteServiceTypeCommand(id, revision), HttpContext.RequestAborted);
             return NoContent();
         }
     }

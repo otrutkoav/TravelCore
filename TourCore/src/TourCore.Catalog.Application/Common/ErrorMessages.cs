@@ -185,6 +185,9 @@
         public const string RailwayTransferRevisionConflict = "Железнодорожный переезд уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string TrainScheduleRevisionConflict = "Расписание железнодорожного переезда уже изменено другим пользователем. Обновите данные и повторите попытку.";
 
+        public const string ServiceTypeProtected = "Базовый класс нельзя удалить или изменить его код, маршрутность и продолжительность.";
+        public const string ServiceTypeInUse = "Класс используется в составе тура.";
+        public const string ServiceTypeInvalidRouteMode = "Недопустимый режим геоточек или несовместимый признак маршрутности.";
         public const string ServiceTypeNotFound = "Тип услуги не найден.";
         public const string ServiceTypeRevisionConflict = "Тип услуги уже изменён другим пользователем. Обновите данные и повторите попытку.";
         public const string ServiceTypeCodeExists = "Тип услуги с таким кодом уже существует.";

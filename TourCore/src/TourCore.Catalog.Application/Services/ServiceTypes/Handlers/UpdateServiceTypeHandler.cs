@@ -42,6 +42,21 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
             if (entity.Revision != command.ExpectedRevision)
                 throw new ConflictException(ErrorMessages.ServiceTypeRevisionConflict, ErrorCode.ServiceTypeRevisionConflict);
 
+            var isRoute = command.IsRoute ?? (command.RoutePointMode.HasValue
+                ? command.RoutePointMode.Value != RoutePointMode.None
+                : entity.IsRoute);
+
+            if (!entity.AllowsSettings(command.Code, command.IsDuration, isRoute)
+                || (entity.IsSystem && command.RoutePointMode.HasValue
+                    && command.RoutePointMode.Value != (RoutePointMode)entity.RoutePointMode))
+                throw new ConflictException(ErrorMessages.ServiceTypeProtected, ErrorCode.ServiceTypeProtected);
+
+            if (!entity.IsSystem && command.RoutePointMode is RoutePointMode.Automatic or RoutePointMode.Pending)
+                throw new ValidationException(new Dictionary<string, string[]>
+                {
+                    ["RoutePointMode"] = new[] { ErrorCode.ServiceTypeInvalidRouteMode }
+                });
+
             if (!string.IsNullOrWhiteSpace(command.Code))
             {
                 var normalizedCode = command.Code.Trim().ToUpperInvariant();
@@ -56,7 +71,7 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
                 command.Code,
                 command.NameEn,
                 command.IsDuration,
-                command.IsRoute);
+                isRoute);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 

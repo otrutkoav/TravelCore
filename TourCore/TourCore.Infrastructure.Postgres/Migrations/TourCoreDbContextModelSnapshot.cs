@@ -1531,7 +1531,7 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.Property<bool>("IsDuration")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("IsRoute")
+                    b.Property<bool>("IsSystem")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -1549,6 +1549,12 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasColumnType("bigint")
                         .HasDefaultValue(1L);
 
+                    b.Property<short>("RoutePointMode")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("StorageKind")
+                        .HasColumnType("smallint");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1557,7 +1563,10 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("ServiceTypes", (string)null);
+                    b.ToTable("ServiceTypes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceTypes_Modes", "(\"StorageKind\" IN (0, 1, 2) AND \"RoutePointMode\" BETWEEN 0 AND 3)\nAND (\"IsSystem\" OR \"StorageKind\" = 2)\nAND (\"StorageKind\" <> 2 OR \"RoutePointMode\" IN (0, 2))\nAND (\"RoutePointMode\" <> 1 OR \"StorageKind\" = 1)\nAND (\"RoutePointMode\" <> 3 OR \"StorageKind\" = 0)");
+                        });
                 });
 
             modelBuilder.Entity("TourCore.Domain.Tours.Tour", b =>

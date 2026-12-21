@@ -2,12 +2,31 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Services.ServiceTypes.Commands;
 using TourCore.Application.Services.ServiceTypes.Validators;
+using TourCore.Contracts.Services.ServiceTypes;
 
 namespace TourCore.Catalog.UnitTests;
 
 [TestClass]
 public sealed class ServiceTypeCommandValidatorTests
 {
+    [TestMethod]
+    [DataRow(RoutePointMode.Automatic, true)]
+    [DataRow(RoutePointMode.Pending, true)]
+    [DataRow((RoutePointMode)99, true)]
+    [DataRow(RoutePointMode.Explicit, false)]
+    [DataRow(RoutePointMode.None, true)]
+    public void Create_rejects_reserved_or_inconsistent_modes(RoutePointMode mode, bool isRoute)
+    {
+        var errors = new CreateServiceTypeCommandValidator().Validate(new CreateServiceTypeCommand
+        {
+            Name = "Custom",
+            RoutePointMode = mode,
+            IsRoute = isRoute
+        });
+
+        CollectionAssert.AreEqual(new[] { ErrorCode.ServiceTypeInvalidRouteMode }, errors["RoutePointMode"]);
+    }
+
     [TestMethod]
     public void Create_returns_field_codes_for_invalid_values()
     {

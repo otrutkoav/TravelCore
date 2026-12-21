@@ -34,6 +34,7 @@ public sealed class UpdateServiceTypeCommandValidator
                 ErrorCode.GreaterThanZero);
         }
 
+        CreateServiceTypeCommandValidator.ValidateMode(command.IsRoute, command.RoutePointMode, false, errors);
         CreateServiceTypeCommandValidator.ValidateFields(
             command.Name,
             command.NameEn,

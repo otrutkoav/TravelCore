@@ -20,8 +20,14 @@ export function lookupFor(fieldName:string,availableFields:string[]):LookupSpec|
 
 const labels:Record<string,string>={Id:'ID',Name:'Название',NameEn:'Название (англ.)',Code:'Код',CountryId:'Страна',RegionId:'Регион',CityId:'Город',ResortId:'Курорт',CategoryId:'Категория',SortOrder:'Порядок',ShowOrder:'Порядок',Description:'Описание',Search:'Поиск',IsDeparturePoint:'Город вылета',IcaoCode:'ICAO',IataCode:'IATA',IsoCode:'ISO-код',IsoCode2:'ISO-2',IsoCode3:'ISO-3',GlobalCode:'Глобальный код',IsMain:'Основной',IsNational:'Национальная',ShowInSearch:'Показывать в поиске',DateFrom:'Дата с',DateTo:'Дата по',TimeFrom:'Время с',TimeTo:'Время по',CountryFromId:'Страна отправления',CityFromId:'Город отправления',CountryToId:'Страна прибытия',CityToId:'Город прибытия',DaysOfWeek:'Дни недели',Remark:'Примечание',Comment:'Комментарий'}
 Object.assign(labels, { ClassId: 'Класс геоточки', ClassName: 'Класс геоточки', CityName: 'Город' })
+Object.assign(labels, {
+    IsSystem: 'Базовый класс',
+    IsRoute: 'Участвует в маршруте',
+    IsDuration: 'Есть продолжительность',
+    RoutePointMode: 'Геоточки',
+})
 export const fieldLabel=(name:string)=>labels[name]??name
-const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
+const booleans=new Set(['IsDeparturePoint','IsCruise','IsMain','IsNational','ShowInSearch','IsDuration','IsRoute','IsSystem','AutoApplyFrom','AutoApplyTo','PlanOrientation','IsAircraft','ChildrenAreInfants','IsNextDayArrival'])
 const dates=new Set(['DateFrom','DateTo','DateBeg','DateEnd'])
 const times=new Set(['TimeFrom','TimeTo'])
 const textareas=new Set(['Description','Remark','Comment','Address','Border'])
@@ -63,7 +69,14 @@ export const catalogSchemas:Record<string,CatalogSchema>={
  'air-classes':named('/api/v1/avia/air-classes',['Group','SortOrder'],['Search','Group']),
  charters:schema('/api/v1/avia/charters',['DepartureCityId','DepartureAirportCode','ArrivalCityId','ArrivalAirportCode','AirlineCode','FlightNumber','AircraftCode','AirClassCode','StopsCount','TimeChangesCode'],['DepartureCityId','ArrivalCityId','DepartureAirportCode','ArrivalAirportCode','AirlineCode','FlightNumber']),
  'charter-seasons':schema('/api/v1/avia/charter-seasons',['CharterId','DateFrom','DateTo','DaysOfWeek','TimeFrom','TimeTo','IsNextDayArrival','Remark'],['CharterId','DateFrom','DateTo']),
- 'service-types':named('/api/v1/services/service-types',['IsDuration','IsRoute'],['Search','IsDuration','IsRoute']),
+ 'service-types': {
+    ...schema(
+        '/api/v1/services/service-types',
+        ['Name', 'NameEn', 'Code', 'IsDuration', 'IsRoute'],
+        ['Search', 'IsSystem', 'IsDuration', 'IsRoute'],
+        ['Id', 'Name', 'NameEn', 'Code', 'IsSystem', 'IsDuration', 'RoutePointMode'],
+    ),
+ },
  transfers:schema('/api/v1/transfers',['Name','NameEn','TimeFrom','TimeTo','DurationText','PlaceFrom','PlaceTo','IsMain','CityId','DirectionId','Url','ShowOrder','AutoApplyFrom','AutoApplyTo'],['Search','CityId','DirectionId','IsMain']),
  'transfer-directions':schema('/api/v1/transfers/directions',['Name']),
  transports:schema('/api/v1/transportation/transports',['Name','NameEn','SeatsCount','ShowOrder']),

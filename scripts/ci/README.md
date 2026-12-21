@@ -18,8 +18,8 @@ pwsh -NoProfile -File ./scripts/ci/verify.ps1
 | `Identity` | Release-сборка и тесты Identity |
 | `Pricing` | Release-сборка и тесты Pricing |
 | `Search` | Release-сборка и тесты Search API |
-| `BackOffice` | Чистая установка зависимостей, проверка типов и сборка Back Office |
-| `SearchUI` | Чистая установка зависимостей, проверка типов и сборка Search UI |
+| `BackOffice` | Чистая установка зависимостей, проверка импортов, типов и сборка Back Office |
+| `SearchUI` | Чистая установка зависимостей, проверка импортов, типов и сборка Search UI |
 | `All` | Все шесть целей последовательно, по умолчанию |
 
 Для проверки одного приложения выполните, например,

@@ -29,6 +29,11 @@ internal static class ConstraintErrors
                 new NotFoundException(ErrorMessages.GeoPointClassNotFound, ErrorCode.GeoPointClassNotFound),
             (PostgresErrorCodes.ForeignKeyViolation, "FK_GeoPoints_Cities_CityId") =>
                 new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound),
+            (PostgresErrorCodes.UniqueViolation, "IX_ServiceTypes_Code") =>
+                new ConflictException(ErrorMessages.ServiceTypeCodeExists, ErrorCode.ServiceTypeCodeExists),
+            (PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation, "FK_TourServices_ServiceTypes_ServiceTypeId")
+                when exception.Entries.Any(entry => entry.State == EntityState.Deleted) =>
+                new ConflictException(ErrorMessages.ServiceTypeInUse, ErrorCode.ServiceTypeInUse),
             _ => null
         };
     }

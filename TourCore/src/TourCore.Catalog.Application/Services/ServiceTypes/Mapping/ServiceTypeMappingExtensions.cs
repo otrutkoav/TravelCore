@@ -15,7 +15,10 @@ namespace TourCore.Application.Services.ServiceTypes.Mapping
                 NameEn = entity.NameEn,
                 Code = entity.Code,
                 IsDuration = entity.IsDuration,
-                IsRoute = entity.IsRoute,
+                IsSystem = entity.IsSystem,
+                StorageKind = (ServiceStorageKind)entity.StorageKind,
+                RoutePointMode = (RoutePointMode)entity.RoutePointMode,
+                IsRoute = entity.RoutePointMode != Domain.Services.Enums.RoutePointMode.None,
                 CreatedAt = entity.CreatedAt,
                 UpdatedAt = entity.UpdatedAt
             };

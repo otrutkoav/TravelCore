@@ -16,7 +16,10 @@ namespace TourCore.Application.Services.ServiceTypes.Queries
                 NameEn = x.NameEn,
                 Code = x.Code,
                 IsDuration = x.IsDuration,
-                IsRoute = x.IsRoute
+                IsSystem = x.IsSystem,
+                StorageKind = (ServiceStorageKind)x.StorageKind,
+                RoutePointMode = (RoutePointMode)x.RoutePointMode,
+                IsRoute = x.RoutePointMode != Domain.Services.Enums.RoutePointMode.None
             };
     }
 }

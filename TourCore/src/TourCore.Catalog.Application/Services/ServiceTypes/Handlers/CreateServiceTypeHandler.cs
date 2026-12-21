@@ -51,7 +51,7 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
                 command.Code,
                 command.NameEn,
                 command.IsDuration,
-                command.IsRoute);
+                command.IsRoute ?? (command.RoutePointMode == RoutePointMode.Explicit));
 
             await _serviceTypeRepository.AddAsync(entity, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

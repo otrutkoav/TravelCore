@@ -26,6 +26,12 @@ namespace TourCore.Application.Services.ServiceTypes.Handlers
             if (entity == null)
                 throw new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound);
 
+            if (entity.IsSystem)
+                throw new ConflictException(ErrorMessages.ServiceTypeProtected, ErrorCode.ServiceTypeProtected);
+
+            if (command.ExpectedRevision.HasValue && entity.Revision != command.ExpectedRevision.Value)
+                throw new ConflictException(ErrorMessages.ServiceTypeRevisionConflict, ErrorCode.ServiceTypeRevisionConflict);
+
             _repository.Remove(entity);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return true;

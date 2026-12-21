@@ -9,6 +9,13 @@ namespace TourCore.Contracts.Services.ServiceTypes
         public string NameEn { get; set; }
         public string Code { get; set; }
         public bool IsDuration { get; set; }
+        /// <summary>Системный класс с защищёнными настройками.</summary>
+        public bool IsSystem { get; set; }
+        /// <summary>Способ хранения конкретных услуг.</summary>
+        public ServiceStorageKind StorageKind { get; set; }
+        /// <summary>Источник геоточек.</summary>
+        public RoutePointMode RoutePointMode { get; set; }
+        /// <summary>Участие в маршруте для совместимости с прежними клиентами.</summary>
         public bool IsRoute { get; set; }
     }
 }
