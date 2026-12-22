@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Abstractions.Services;
 using TourCore.Application.Common.Errors;
@@ -95,6 +95,8 @@ public sealed class ExcursionTests : PostgresIntegrationTestBase
         var result = await Reader.Handle(query, token);
         Assert.AreEqual(2, result.TotalCount);
         Assert.AreEqual(second.Id, result.Items.Single().Id);
+        await CatalogPageAssertions.AssertTwoRowsAsync(query,
+            async () => (await Reader.Handle(query, token)).Items.Single().Id, first.Id, second.Id, "name");
         var item = await Reader.Handle(new GetExcursionByIdQuery(first.Id), token);
         Assert.AreEqual(hotel.Id, item.StartHotelIds.Single());
         Assert.AreEqual(bus.Id, item.TransportIds.Single());

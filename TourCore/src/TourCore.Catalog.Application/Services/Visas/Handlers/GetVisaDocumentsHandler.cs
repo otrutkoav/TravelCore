@@ -1,13 +1,12 @@
-using System.Linq.Expressions;
+﻿using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Queries;
+using TourCore.Application.Services.Visas.Mappings;
 using TourCore.Application.Services.Visas.Queries;
 using TourCore.Contracts.Common;
 using TourCore.Contracts.Services.Visas;
-using TourCore.Domain.Services.Entities;
 
 namespace TourCore.Application.Services.Visas.Handlers;
 
@@ -15,41 +14,27 @@ public sealed class GetVisaDocumentsHandler :
     IQueryHandler<GetVisaDocumentsQuery, PagedResponseDto<VisaDocumentDto>>,
     IQueryHandler<GetVisaDocumentQuery, VisaDocumentDto>
 {
-    private readonly IVisaDocumentRepository _repository;
-    private readonly PagedQueryExecutor _executor;
+    private readonly IVisaDocumentRepository _visaDocumentRepository;
+    private readonly PagedQueryExecutor _pagedQueryExecutor;
 
-    public GetVisaDocumentsHandler(IVisaDocumentRepository repository, PagedQueryExecutor executor)
+    public GetVisaDocumentsHandler(IVisaDocumentRepository visaDocumentRepository, PagedQueryExecutor pagedQueryExecutor)
     {
-        _repository = repository;
-        _executor = executor;
+        _visaDocumentRepository = visaDocumentRepository;
+        _pagedQueryExecutor = pagedQueryExecutor;
     }
-
-    private static readonly Expression<Func<VisaDocument, VisaDocumentDto>> Projection =
-        x => new VisaDocumentDto
-        {
-            Id = x.Id,
-            Revision = x.Revision,
-            Name = x.Name,
-            Description = x.Description,
-            CountryIds = x.Countries.OrderBy(c => c.Id).Select(c => c.Id).ToArray(),
-            IsDisabled = x.IsDisabled,
-            CountryNames = x.Countries.OrderBy(c => c.Id).Select(c => c.Name).ToArray()
-        };
-
-    internal static readonly Func<VisaDocument, VisaDocumentDto> ToDto = Projection.Compile();
 
     public async Task<VisaDocumentDto> Handle(GetVisaDocumentQuery query, CancellationToken cancellationToken)
     {
-        var entity = await _repository.GetByIdAsync(query.Id, cancellationToken)
+        var entity = await _visaDocumentRepository.GetByIdAsync(query.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorMessages.VisaDocumentNotFound, ErrorCode.VisaDocumentNotFound);
-        return ToDto(entity);
+        return VisaDocumentMappings.ToDto(entity);
     }
 
     public async Task<PagedResponseDto<VisaDocumentDto>> Handle(
         GetVisaDocumentsQuery query, CancellationToken cancellationToken)
     {
         var filter = query.Filter ?? new VisaDocumentFilter();
-        var records = QuerySpecification.For(_repository);
+        var records = QuerySpecification.For(_visaDocumentRepository);
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim().ToUpperInvariant();
@@ -62,8 +47,8 @@ public sealed class GetVisaDocumentsHandler :
 
         var projection = records.ApplySorting(query, VisaDocumentSortDefinition.Instance)
             .ThenBy(x => x.Id)
-            .Select(Projection);
-        var page = await _executor.ExecuteAsync(projection, query, cancellationToken);
+            .Select(VisaDocumentMappings.Projection);
+        var page = await _pagedQueryExecutor.ExecuteAsync(projection, query, cancellationToken);
         return new PagedResponseDto<VisaDocumentDto>(page.Items, page.Page, page.PageSize, page.TotalCount);
     }
 }

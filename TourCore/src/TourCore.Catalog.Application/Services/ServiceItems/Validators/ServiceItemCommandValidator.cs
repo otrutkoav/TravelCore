@@ -1,3 +1,4 @@
+﻿using TourCore.Application.Common.Validation;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceItems.Commands;
@@ -26,11 +27,7 @@ public sealed class ServiceItemCommandValidator
 
     private static ServiceItemDetails Validate(int typeId, ServiceItemDetails details, int? id = null, long? revision = null)
     {
-        var errors = new Dictionary<string, string[]>();
-        if (id is <= 0)
-            errors["Id"] = [ErrorCode.GreaterThanZero];
-        if (revision is <= 0)
-            errors["Revision"] = [ErrorCode.GreaterThanZero];
+        var errors = CatalogWriteValidation.ValidateRevision(id, revision, details.IsDisabled);
         if (typeId <= 0)
             errors["ServiceTypeId"] = [ErrorCode.GreaterThanZero];
         if (!details.IsValidForClass(typeId))
@@ -49,8 +46,6 @@ public sealed class ServiceItemCommandValidator
             errors["Code"] = [ErrorCode.MaxLength];
         if (!details.HasValidInterval())
             errors["EndDayOffset"] = [ErrorCode.ServiceItemInvalidInterval];
-        if (!details.IsDisabled.HasValue)
-            errors["IsDisabled"] = [ErrorCode.Required];
         if (errors.Count > 0)
             throw new ValidationException(errors);
         return details;

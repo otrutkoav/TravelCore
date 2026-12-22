@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +28,7 @@ public sealed class ServiceItemControllerTests
         var controller = ActivatorUtilities.CreateInstance<ServiceOptionsController>(scope.ServiceProvider);
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         var error = await Assert.ThrowsExactlyAsync<ValidationException>(() =>
-            controller.SaveParameters(1, new ServiceParametersDto()));
+            controller.SaveParameters(1, new SaveServiceParametersRequest()));
         Assert.IsTrue(error.Errors.ContainsKey("Revision"));
         var invalid = await Assert.ThrowsExactlyAsync<ValidationException>(() =>
             controller.Resolve(1, new ResolveVariantRequest()));

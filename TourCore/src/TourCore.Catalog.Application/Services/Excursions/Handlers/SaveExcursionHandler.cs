@@ -1,8 +1,8 @@
-using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence;
-using TourCore.Application.Abstractions.Persistence.Geography;
+﻿using TourCore.Application.Abstractions.Persistence.Geography;
 using TourCore.Application.Abstractions.Persistence.Services;
+using TourCore.Application.Abstractions.Persistence;
 using TourCore.Application.Abstractions.Services;
+using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.Excursions.Commands;
@@ -18,40 +18,40 @@ public sealed class SaveExcursionHandler :
     ICommandHandler<CreateExcursionCommand, ExcursionDto>,
     ICommandHandler<UpdateExcursionCommand, ExcursionDto>
 {
-    private readonly IExcursionRepository _repository;
-    private readonly ICityRepository _cities;
+    private readonly IExcursionRepository _excursionRepository;
+    private readonly ICityRepository _cityRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTimeProvider;
-    private readonly ExcursionCommandValidator _validator;
+    private readonly ExcursionCommandValidator _excursionCommandValidator;
 
     public SaveExcursionHandler(
-        IExcursionRepository repository,
-        ICityRepository cities,
+        IExcursionRepository excursionRepository,
+        ICityRepository cityRepository,
         IUnitOfWork unitOfWork,
         IDateTimeProvider dateTimeProvider,
-        ExcursionCommandValidator validator)
+        ExcursionCommandValidator excursionCommandValidator)
     {
-        _repository = repository;
-        _cities = cities;
+        _excursionRepository = excursionRepository;
+        _cityRepository = cityRepository;
         _unitOfWork = unitOfWork;
         _dateTimeProvider = dateTimeProvider;
-        _validator = validator;
+        _excursionCommandValidator = excursionCommandValidator;
     }
 
     public async Task<ExcursionDto> Handle(CreateExcursionCommand command, CancellationToken cancellationToken)
     {
-        var details = _validator.Validate(command);
+        var details = _excursionCommandValidator.Validate(command);
         var city = await CheckReferencesAsync(details, command.CountryId, cancellationToken);
         var entity = new Excursion(details, _dateTimeProvider.UtcNow);
-        await _repository.AddAsync(entity, cancellationToken);
+        await _excursionRepository.AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return entity.ToDto(city);
     }
 
     public async Task<ExcursionDto> Handle(UpdateExcursionCommand command, CancellationToken cancellationToken)
     {
-        var details = _validator.Validate(command);
-        var entity = await _repository.GetByIdAsync(command.Id, cancellationToken)
+        var details = _excursionCommandValidator.Validate(command);
+        var entity = await _excursionRepository.GetByIdAsync(command.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorMessages.ExcursionNotFound, ErrorCode.ExcursionNotFound);
 
         if (entity.Revision != command.ExpectedRevision)
@@ -65,13 +65,13 @@ public sealed class SaveExcursionHandler :
 
     private async Task<City> CheckReferencesAsync(ExcursionDetails details, int? countryId, CancellationToken cancellationToken)
     {
-        var city = await _cities.GetByIdAsync(details.CityId, cancellationToken)
+        var city = await _cityRepository.GetByIdAsync(details.CityId, cancellationToken)
             ?? throw new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound);
         if (countryId.HasValue && countryId != city.CountryId)
             throw new ValidationException(new Dictionary<string, string[]> { ["CityId"] = [ErrorCode.ServiceItemCityMismatch] });
-        if (!await _repository.AllHotelsExistAsync(details.StartHotelIds, cancellationToken))
+        if (!await _excursionRepository.AllHotelsExistAsync(details.StartHotelIds, cancellationToken))
             throw new NotFoundException(ErrorMessages.HotelNotFound, ErrorCode.HotelNotFound);
-        if (!await _repository.AllTransportsExistAsync(details.TransportIds, cancellationToken))
+        if (!await _excursionRepository.AllTransportsExistAsync(details.TransportIds, cancellationToken))
             throw new NotFoundException(ErrorMessages.TransportNotFound, ErrorCode.TransportNotFound);
         return city;
     }

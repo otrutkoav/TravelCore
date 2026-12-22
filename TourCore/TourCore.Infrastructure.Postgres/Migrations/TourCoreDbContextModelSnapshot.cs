@@ -1732,6 +1732,93 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                     b.ToTable("ExcursionTransports", (string)null);
                 });
 
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.HotelExtraOffer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("ExtraTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HotelId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExtraTypeId");
+
+                    b.HasIndex("HotelId", "ExtraTypeId")
+                        .IsUnique();
+
+                    b.ToTable("HotelExtraOffers", (string)null);
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.HotelExtraType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("HotelExtraTypes", (string)null);
+                });
+
             modelBuilder.Entity("TourCore.Domain.Services.Entities.InsuranceCoverageProfile", b =>
                 {
                     b.Property<int>("VariantId")
@@ -3456,6 +3543,25 @@ namespace TourCore.Infrastructure.Postgres.Migrations
                         .HasForeignKey("TransportId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TourCore.Domain.Services.Entities.HotelExtraOffer", b =>
+                {
+                    b.HasOne("TourCore.Domain.Services.Entities.HotelExtraType", "ExtraType")
+                        .WithMany()
+                        .HasForeignKey("ExtraTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TourCore.Domain.Hotels.Entities.Hotel", "Hotel")
+                        .WithMany()
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExtraType");
+
+                    b.Navigation("Hotel");
                 });
 
             modelBuilder.Entity("TourCore.Domain.Services.Entities.InsuranceCoverageProfile", b =>

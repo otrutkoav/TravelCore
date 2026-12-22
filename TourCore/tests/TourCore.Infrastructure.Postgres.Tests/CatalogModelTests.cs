@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Domain.Avia.Entities;
@@ -111,6 +111,8 @@ public sealed class CatalogModelTests
         AssertForeignKey<ServiceItem>(context.Model, "ServiceTypeId");
         AssertForeignKey<InsuranceCoverageProfile>(context.Model, "RateId");
         AssertForeignKey<InsuranceCoverageProfile>(context.Model, "VariantId");
+        AssertForeignKey<HotelExtraOffer>(context.Model, "HotelId");
+        AssertForeignKey<HotelExtraOffer>(context.Model, "ExtraTypeId");
         AssertForeignKey<VisaDeadline>(context.Model, "CityId");
         AssertForeignKey<VisaDeadline>(context.Model, "ServiceItemId");
         AssertForeignKey<ServiceVariant>(context.Model, "ServiceItemId");

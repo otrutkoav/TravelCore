@@ -1,8 +1,8 @@
-using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence;
-using TourCore.Application.Abstractions.Persistence.Geography;
+﻿using TourCore.Application.Abstractions.Persistence.Geography;
 using TourCore.Application.Abstractions.Persistence.Services;
+using TourCore.Application.Abstractions.Persistence;
 using TourCore.Application.Abstractions.Services;
+using TourCore.Application.Abstractions;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.ServiceItems.Commands;
@@ -19,44 +19,44 @@ public sealed class SaveServiceItemHandler :
     ICommandHandler<CreateServiceItemCommand, ServiceItemDto>,
     ICommandHandler<UpdateServiceItemCommand, ServiceItemDto>
 {
-    private readonly IServiceItemRepository _repository;
+    private readonly IServiceItemRepository _serviceItemRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTimeProvider;
-    private readonly IServiceOptionsRepository _options;
-    private readonly ICityRepository _cities;
-    private readonly ICountryRepository _countries;
-    private readonly ServiceItemCommandValidator _validator;
+    private readonly IServiceOptionsRepository _serviceOptionsRepository;
+    private readonly ICityRepository _cityRepository;
+    private readonly ICountryRepository _countryRepository;
+    private readonly ServiceItemCommandValidator _serviceItemCommandValidator;
 
     public SaveServiceItemHandler(
-        IServiceItemRepository repository,
+        IServiceItemRepository serviceItemRepository,
         IUnitOfWork unitOfWork,
         IDateTimeProvider dateTimeProvider,
-        IServiceOptionsRepository options,
-        ICityRepository cities,
-        ICountryRepository countries,
-        ServiceItemCommandValidator validator)
+        IServiceOptionsRepository serviceOptionsRepository,
+        ICityRepository cityRepository,
+        ICountryRepository countryRepository,
+        ServiceItemCommandValidator serviceItemCommandValidator)
     {
-        _repository = repository;
+        _serviceItemRepository = serviceItemRepository;
         _unitOfWork = unitOfWork;
         _dateTimeProvider = dateTimeProvider;
-        _options = options;
-        _cities = cities;
-        _countries = countries;
-        _validator = validator;
+        _serviceOptionsRepository = serviceOptionsRepository;
+        _cityRepository = cityRepository;
+        _countryRepository = countryRepository;
+        _serviceItemCommandValidator = serviceItemCommandValidator;
     }
 
     public async Task<ServiceItemDto> Handle(CreateServiceItemCommand command, CancellationToken cancellationToken)
     {
-        var details = _validator.Validate(command);
+        var details = _serviceItemCommandValidator.Validate(command);
         var (city, country) = await ResolveLocationAsync(details, cancellationToken);
-        return await _options.WithLocksAsync(command.ServiceTypeId, null, async (type, _) =>
+        return await _serviceOptionsRepository.WithLocksAsync(command.ServiceTypeId, null, async (type, _) =>
         {
             if (type.StorageKind != ServiceStorageKind.ServiceItems)
                 throw InvalidClass();
 
             var createBase = !type.Parameters.Any(x => !x.IsDisabled);
             var entity = new ServiceItem(type.Id, details, city, _dateTimeProvider.UtcNow, createBase);
-            await _repository.AddAsync(entity, cancellationToken);
+            await _serviceItemRepository.AddAsync(entity, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Describe(entity, country);
         }, cancellationToken);
@@ -64,8 +64,18 @@ public sealed class SaveServiceItemHandler :
 
     public async Task<ServiceItemDto> Handle(UpdateServiceItemCommand command, CancellationToken cancellationToken)
     {
-        var details = _validator.Validate(command);
-        var entity = await _repository.GetByIdAsync(command.Id, cancellationToken);
+        var details = _serviceItemCommandValidator.Validate(command);
+        if (command.ServiceTypeId == (int)ServiceTypeEnum.Visa)
+            return await _serviceItemRepository.WithLockedAsync(command.Id,
+                visa => UpdateAsync(visa, command, details, cancellationToken), cancellationToken);
+
+        var entity = await _serviceItemRepository.GetByIdAsync(command.Id, cancellationToken);
+        return await UpdateAsync(entity, command, details, cancellationToken);
+    }
+
+    private async Task<ServiceItemDto> UpdateAsync(
+        ServiceItem entity, UpdateServiceItemCommand command, ServiceItemDetails details, CancellationToken cancellationToken)
+    {
         if (entity == null)
             throw new NotFoundException(ErrorMessages.ServiceItemNotFound, ErrorCode.ServiceItemNotFound);
 
@@ -76,6 +86,10 @@ public sealed class SaveServiceItemHandler :
             throw InvalidClass();
 
         var (city, country) = await ResolveLocationAsync(details, cancellationToken);
+        if (entity.ServiceTypeId == (int)ServiceTypeEnum.Visa && entity.CountryId != details.CountryId
+            && await _serviceItemRepository.HasVisaDeadlinesAsync(entity.Id, cancellationToken))
+            throw new ConflictException(ErrorMessages.VisaCountryInUse, ErrorCode.VisaCountryInUse);
+
         entity.Update(details, city, _dateTimeProvider.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Describe(entity, country);
@@ -95,7 +109,7 @@ public sealed class SaveServiceItemHandler :
         City city = null;
         if (details.CityId is int cityId)
         {
-            city = await _cities.GetByIdAsync(cityId, cancellationToken)
+            city = await _cityRepository.GetByIdAsync(cityId, cancellationToken)
                 ?? throw new NotFoundException(ErrorMessages.CityNotFound, ErrorCode.CityNotFound);
             if (details.CountryId.HasValue && details.CountryId != city.CountryId)
                 throw new ValidationException(new Dictionary<string, string[]>
@@ -106,7 +120,7 @@ public sealed class SaveServiceItemHandler :
 
         if ((city?.CountryId ?? details.CountryId) is not int countryId)
             return (null, null);
-        var country = await _countries.GetByIdAsync(countryId, cancellationToken)
+        var country = await _countryRepository.GetByIdAsync(countryId, cancellationToken)
             ?? throw new NotFoundException(ErrorMessages.CountryNotFound, ErrorCode.CountryNotFound);
         return (city, country);
     }

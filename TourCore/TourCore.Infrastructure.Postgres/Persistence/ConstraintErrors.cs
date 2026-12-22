@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TourCore.Application.Common.Errors;
@@ -16,6 +16,14 @@ internal static class ConstraintErrors
 
         return (postgres.SqlState, postgres.ConstraintName) switch
         {
+            (PostgresErrorCodes.UniqueViolation, "IX_HotelExtraTypes_Code") =>
+                new ConflictException(ErrorMessages.HotelExtraTypeCodeExists, ErrorCode.HotelExtraTypeCodeExists),
+            (PostgresErrorCodes.UniqueViolation, "IX_HotelExtraOffers_HotelId_ExtraTypeId") =>
+                new ConflictException(ErrorMessages.HotelExtraOfferExists, ErrorCode.HotelExtraOfferExists),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_HotelExtraOffers_Hotels_HotelId") =>
+                new ConflictException(ErrorMessages.HotelNotFound, ErrorCode.HotelNotFound),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_HotelExtraOffers_HotelExtraTypes_ExtraTypeId") =>
+                new ConflictException(ErrorMessages.HotelExtraTypeNotFound, ErrorCode.HotelExtraTypeNotFound),
             (PostgresErrorCodes.ForeignKeyViolation, "FK_InsuranceCoverageProfiles_Rates_RateId") =>
                 new ConflictException(ErrorMessages.RateNotFound, ErrorCode.RateNotFound),
             (PostgresErrorCodes.ForeignKeyViolation, "FK_InsuranceCoverageProfiles_ServiceVariants_VariantId") =>

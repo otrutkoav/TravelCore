@@ -1,5 +1,5 @@
+﻿using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Queries;
@@ -14,18 +14,18 @@ public sealed class GetServiceItemsHandler :
     IQueryHandler<GetServiceItemsQuery, PagedResponseDto<ServiceItemDto>>,
     IQueryHandler<GetServiceItemByIdQuery, ServiceItemDto>
 {
-    private readonly IServiceItemRepository _repository;
+    private readonly IServiceItemRepository _serviceItemRepository;
     private readonly PagedQueryExecutor _pagedQueryExecutor;
 
-    public GetServiceItemsHandler(IServiceItemRepository repository, PagedQueryExecutor pagedQueryExecutor)
+    public GetServiceItemsHandler(IServiceItemRepository serviceItemRepository, PagedQueryExecutor pagedQueryExecutor)
     {
-        _repository = repository;
+        _serviceItemRepository = serviceItemRepository;
         _pagedQueryExecutor = pagedQueryExecutor;
     }
 
     public async Task<ServiceItemDto> Handle(GetServiceItemByIdQuery query, CancellationToken cancellationToken)
     {
-        var entity = await _repository.GetByIdAsync(query.Id, cancellationToken);
+        var entity = await _serviceItemRepository.GetByIdAsync(query.Id, cancellationToken);
         if (entity == null)
             throw new NotFoundException(ErrorMessages.ServiceItemNotFound, ErrorCode.ServiceItemNotFound);
 
@@ -37,7 +37,7 @@ public sealed class GetServiceItemsHandler :
         CancellationToken cancellationToken)
     {
         var filter = query.Filter ?? new ServiceItemListFilter();
-        var records = QuerySpecification.For(_repository);
+        var records = QuerySpecification.For(_serviceItemRepository);
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim().ToUpperInvariant();

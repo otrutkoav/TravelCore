@@ -1,3 +1,4 @@
+﻿using TourCore.Application.Common.Validation;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Services.Excursions.Commands;
@@ -21,13 +22,7 @@ public sealed class ExcursionCommandValidator
     public ExcursionDetails Validate(UpdateExcursionCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var errors = new Dictionary<string, string[]>();
-        if (command.Id <= 0)
-            errors["Id"] = [ErrorCode.GreaterThanZero];
-        if (command.ExpectedRevision <= 0)
-            errors["Revision"] = [ErrorCode.GreaterThanZero];
-        if (!command.IsDisabled.HasValue)
-            errors["IsDisabled"] = [ErrorCode.Required];
+        var errors = CatalogWriteValidation.ValidateRevision(command.Id, command.ExpectedRevision, command.IsDisabled);
         if (!command.AllowsWithoutTransport.HasValue)
             errors["AllowsWithoutTransport"] = [ErrorCode.Required];
         return Validate(new ExcursionDetails(

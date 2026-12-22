@@ -1,4 +1,4 @@
-using TourCore.Application.Common.Errors;
+﻿using TourCore.Application.Common.Errors;
 using TourCore.Domain.Avia.Entities;
 using TourCore.Domain.Bus.Entities;
 using TourCore.Domain.Finance.Entities;
@@ -93,6 +93,8 @@ public sealed class ConcurrencyConflictRegistry : IConcurrencyConflictRegistry
             [typeof(Country)] = new(ErrorMessages.CountryRevisionConflict, ErrorCode.CountryRevisionConflict),
             [typeof(Region)] = new(ErrorMessages.RegionRevisionConflict, ErrorCode.RegionRevisionConflict),
             [typeof(City)] = new(ErrorMessages.CityRevisionConflict, ErrorCode.CityRevisionConflict),
+            [typeof(HotelExtraType)] = new(ErrorMessages.HotelExtraTypeRevisionConflict, ErrorCode.HotelExtraTypeRevisionConflict),
+            [typeof(HotelExtraOffer)] = new(ErrorMessages.HotelExtraOfferRevisionConflict, ErrorCode.HotelExtraOfferRevisionConflict),
             [typeof(VisaDocument)] = new(ErrorMessages.VisaDocumentRevisionConflict, ErrorCode.VisaDocumentRevisionConflict),
             [typeof(VisaDeadline)] = new(ErrorMessages.VisaDeadlineRevisionConflict, ErrorCode.VisaDeadlineRevisionConflict),
             [typeof(ServiceItem)] = new(ErrorMessages.ServiceItemRevisionConflict, ErrorCode.ServiceItemRevisionConflict),

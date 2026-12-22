@@ -1,13 +1,12 @@
-using System.Linq.Expressions;
+﻿using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Queries;
+using TourCore.Application.Services.Visas.Mappings;
 using TourCore.Application.Services.Visas.Queries;
 using TourCore.Contracts.Common;
 using TourCore.Contracts.Services.Visas;
-using TourCore.Domain.Services.Entities;
 
 namespace TourCore.Application.Services.Visas.Handlers;
 
@@ -15,42 +14,27 @@ public sealed class GetVisaDeadlinesHandler :
     IQueryHandler<GetVisaDeadlinesQuery, PagedResponseDto<VisaDeadlineDto>>,
     IQueryHandler<GetVisaDeadlineQuery, VisaDeadlineDto>
 {
-    private readonly IVisaDeadlineRepository _repository;
-    private readonly PagedQueryExecutor _executor;
+    private readonly IVisaDeadlineRepository _visaDeadlineRepository;
+    private readonly PagedQueryExecutor _pagedQueryExecutor;
 
-    public GetVisaDeadlinesHandler(IVisaDeadlineRepository repository, PagedQueryExecutor executor)
+    public GetVisaDeadlinesHandler(IVisaDeadlineRepository visaDeadlineRepository, PagedQueryExecutor pagedQueryExecutor)
     {
-        _repository = repository;
-        _executor = executor;
+        _visaDeadlineRepository = visaDeadlineRepository;
+        _pagedQueryExecutor = pagedQueryExecutor;
     }
-
-    private static readonly Expression<Func<VisaDeadline, VisaDeadlineDto>> Projection =
-        x => new VisaDeadlineDto
-        {
-            Id = x.Id,
-            Revision = x.Revision,
-            ServiceItemId = x.ServiceItemId,
-            CityId = x.CityId,
-            ArrivalDate = x.ArrivalDate,
-            SubmissionDate = x.SubmissionDate,
-            IsDisabled = x.IsDisabled,
-            CityName = x.City.Name
-        };
-
-    internal static readonly Func<VisaDeadline, VisaDeadlineDto> ToDto = Projection.Compile();
 
     public async Task<VisaDeadlineDto> Handle(GetVisaDeadlineQuery query, CancellationToken cancellationToken)
     {
-        var entity = await _repository.GetByIdAsync(query.Id, cancellationToken)
+        var entity = await _visaDeadlineRepository.GetByIdAsync(query.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorMessages.VisaDeadlineNotFound, ErrorCode.VisaDeadlineNotFound);
-        return ToDto(entity);
+        return VisaDeadlineMappings.ToDto(entity);
     }
 
     public async Task<PagedResponseDto<VisaDeadlineDto>> Handle(
         GetVisaDeadlinesQuery query, CancellationToken cancellationToken)
     {
         var filter = query.Filter ?? new VisaDeadlineFilter();
-        var records = QuerySpecification.For(_repository);
+        var records = QuerySpecification.For(_visaDeadlineRepository);
         if (filter.ServiceItemId.HasValue)
             records = records.Where(x => x.ServiceItemId == filter.ServiceItemId.Value);
         if (filter.CityId.HasValue)
@@ -64,8 +48,8 @@ public sealed class GetVisaDeadlinesHandler :
 
         var projection = records.ApplySorting(query, VisaDeadlineSortDefinition.Instance)
             .ThenBy(x => x.Id)
-            .Select(Projection);
-        var page = await _executor.ExecuteAsync(projection, query, cancellationToken);
+            .Select(VisaDeadlineMappings.Projection);
+        var page = await _pagedQueryExecutor.ExecuteAsync(projection, query, cancellationToken);
         return new PagedResponseDto<VisaDeadlineDto>(page.Items, page.Page, page.PageSize, page.TotalCount);
     }
 }

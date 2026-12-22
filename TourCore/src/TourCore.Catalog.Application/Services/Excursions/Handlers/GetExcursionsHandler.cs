@@ -1,5 +1,5 @@
+﻿using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Abstractions;
-using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
 using TourCore.Application.Common.Queries;
@@ -14,18 +14,18 @@ public sealed class GetExcursionsHandler :
     IQueryHandler<GetExcursionsQuery, PagedResponseDto<ExcursionListItemDto>>,
     IQueryHandler<GetExcursionByIdQuery, ExcursionDto>
 {
-    private readonly IExcursionRepository _repository;
+    private readonly IExcursionRepository _excursionRepository;
     private readonly PagedQueryExecutor _pagedQueryExecutor;
 
-    public GetExcursionsHandler(IExcursionRepository repository, PagedQueryExecutor pagedQueryExecutor)
+    public GetExcursionsHandler(IExcursionRepository excursionRepository, PagedQueryExecutor pagedQueryExecutor)
     {
-        _repository = repository;
+        _excursionRepository = excursionRepository;
         _pagedQueryExecutor = pagedQueryExecutor;
     }
 
     public async Task<ExcursionDto> Handle(GetExcursionByIdQuery query, CancellationToken cancellationToken)
     {
-        var entity = await _repository.GetByIdAsync(query.Id, cancellationToken);
+        var entity = await _excursionRepository.GetByIdAsync(query.Id, cancellationToken);
         if (entity == null)
             throw new NotFoundException(ErrorMessages.ExcursionNotFound, ErrorCode.ExcursionNotFound);
 
@@ -37,7 +37,7 @@ public sealed class GetExcursionsHandler :
         CancellationToken cancellationToken)
     {
         var filter = query.Filter ?? new ExcursionListFilter();
-        var records = QuerySpecification.For(_repository);
+        var records = QuerySpecification.For(_excursionRepository);
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim().ToUpperInvariant();

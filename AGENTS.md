@@ -65,6 +65,26 @@
   по отображаемому имени.
 - Размер страницы ограничивается сервером. Для списка ценовых блоков — 50 записей.
 
+## Эталон нового справочника услуг Catalog
+
+- Начни с [HotelExtraTypesController](TourCore/TourCore.Admin.Api/Controllers/HotelExtraTypesController.cs)
+  и [HotelExtras](TourCore/src/TourCore.Catalog.Application/Services/HotelExtras).
+  Для зависимой записи смотри SaveHotelExtraOfferHandler.
+- В Contracts определи отдельные Create, Update и GetList Request. В API используй
+  HotelExtraTypeRequestMappings и ServiceListRequestMappings как образец. Команды
+  и запросы Application не должны оборачивать HTTP Request. Общие поля можно
+  переиспользовать, общую запись выполняет один Save handler с двумя входами.
+- Проекции и преобразования DTO держи в Mappings. Дай зависимостям handler полные
+  имена. Документируй команды, DTO, параметры и результаты действий через XML.
+- При обновлении передавай ExpectedRevision, проверяй через
+  CatalogWriteValidation.ValidateRevision и обрабатывай конфликт записи как 409.
+  Определи поведение при архивировании родителя. Если проверка связи должна
+  оставаться верной до сохранения, защищай её в одной транзакции с записью.
+- Проверь реальные HTTP-ответы, обе стороны сортировки, равные ключи на границе
+  страниц и конфликт ревизии. Для блокировок используй два соединения PostgreSQL.
+  Образцы проверок — ServiceCatalogHttpTests, CatalogPageAssertions,
+  ServiceCatalogLockTests и ServiceCatalogArchitectureTests.
+
 ## Данные и интеграции
 
 - PostgreSQL — целевое транзакционное хранилище. EF Core остаётся в Infrastructure.

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Abstractions.Services;
 using TourCore.Application.Common.Exceptions;
@@ -68,13 +68,20 @@ public sealed class ServiceOptionTests : PostgresIntegrationTestBase
             Revision = item.Revision,
             Coverage = new InsuranceCoverageDto
             {
-                Program = " Basic ", Territory = "Europe", Risks = [" Sport ", "Medical"],
-                RateId = rate.Id, InsuredAmount = 50000, Deductible = 25.75m
+                Program = " Basic ",
+                Territory = "Europe",
+                Risks = [" Sport ", "Medical"],
+                RateId = rate.Id,
+                InsuredAmount = 50000,
+                Deductible = 25.75m
             }
         };
-        var command = new SaveInsuranceCoverageCommand(item.Id, variant.Id, request);
+        var command = new SaveInsuranceCoverageCommand(item.Id, variant.Id, request.Revision, request.Coverage);
         await Assert.ThrowsExactlyAsync<NotFoundException>(() =>
-            writer.Handle(command with { ServiceItemId = other.Id }, token));
+            writer.Handle(command with
+            {
+                ServiceItemId = other.Id
+            }, token));
         var saved = await writer.Handle(command, token);
         Assert.AreEqual(item.Revision + 1, saved.Revision);
         DbContext.ChangeTracker.Clear();
@@ -84,18 +91,26 @@ public sealed class ServiceOptionTests : PostgresIntegrationTestBase
         Assert.AreEqual("Sport", profile.Risks.First());
         Assert.AreEqual(25.75m, profile.Deductible);
         Assert.AreEqual(rate.Id, profile.RateId);
+        var staleLookup = new ResolveVariantCommand(item.Id, type.Id, item.Revision, []);
+        var stale = await Assert.ThrowsExactlyAsync<ConflictException>(() => variants.Handle(staleLookup, token));
+        Assert.AreEqual(TourCore.Application.Common.Errors.ErrorCode.ServiceItemRevisionConflict, stale.Code);
         await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(command, token));
-        request.Revision = saved.Revision;
+        command = command with
+        {
+            ExpectedRevision = saved.Revision
+        };
         request.Coverage.Program = "Plus";
         request.Coverage.RateId = int.MaxValue;
         await Assert.ThrowsExactlyAsync<NotFoundException>(() => writer.Handle(command, token));
         request.Coverage.RateId = rate.Id;
         var updated = await writer.Handle(command, token);
         DbContext.ChangeTracker.Clear();
-        var state = new VariantStateRequest { ServiceTypeId = type.Id, Revision = updated.Revision, IsDisabled = true };
-        var archived = await variants.Handle(new SetVariantStateCommand(item.Id, variant.Id, state), token);
+        var archived = await variants.Handle(new SetVariantStateCommand(item.Id, variant.Id, type.Id, updated.Revision, true), token);
         Assert.AreEqual("Plus", archived.Variant.Coverage.Program);
-        request.Revision = archived.Revision;
+        command = command with
+        {
+            ExpectedRevision = archived.Revision
+        };
         DbContext.ChangeTracker.Clear();
         await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(command, token));
     }
@@ -129,7 +144,7 @@ public sealed class ServiceOptionTests : PostgresIntegrationTestBase
                 }
             ]
         };
-        var saved = await parameters.Handle(new SaveParametersCommand(type.Id, definition), token);
+        var saved = await parameters.Handle(new SaveParametersCommand(type.Id, definition.Revision, definition.Parameters), token);
         DbContext.ChangeTracker.Clear();
         var item = await Writer.Handle(new CreateServiceItemCommand { ServiceTypeId = type.Id, Name = "Test" }, token);
         var page = new GetServiceVariantsQuery { ServiceItemId = item.Id, Page = 1, PageSize = 20 };
@@ -138,36 +153,60 @@ public sealed class ServiceOptionTests : PostgresIntegrationTestBase
         var meal = saved.Parameters.Single(p => p.Code == "MEAL");
         language.Code = "NEW";
         await Assert.ThrowsExactlyAsync<ValidationException>(() =>
-            parameters.Handle(new SaveParametersCommand(type.Id, saved), token));
+            parameters.Handle(new SaveParametersCommand(type.Id, saved.Revision, saved.Parameters), token));
         language.Code = "LANG";
         var first = new VariantValueDto(language.Id, language.Values.Single().Id);
         var second = new VariantValueDto(meal.Id, meal.Values.Single().Id);
-        var request = new ResolveVariantRequest { ServiceTypeId = type.Id, Revision = item.Revision, Values = [second] };
-        var resolve = new ResolveVariantCommand(item.Id, request);
+        var resolve = new ResolveVariantCommand(item.Id, type.Id, item.Revision, [second]);
         await Assert.ThrowsExactlyAsync<ValidationException>(() => variants.Handle(resolve, token));
-        request.Values = [new VariantValueDto(language.Id, second.ValueId)];
+        resolve = resolve with
+        {
+            Values = [new VariantValueDto(language.Id, second.ValueId)]
+        };
         await Assert.ThrowsExactlyAsync<ValidationException>(() => variants.Handle(resolve, token));
-        request.Values = [second, first];
-        var created = await variants.Handle(resolve, token);
+        resolve = resolve with
+        {
+            Values = [second, first]
+        };
+        var outcome = await variants.Handle(resolve, token);
+        Assert.IsTrue(outcome.Created);
+        var created = outcome.Result;
         DbContext.ChangeTracker.Clear();
-        request.Values = [first, second];
-        Assert.AreEqual(created.Variant.Id, (await variants.Handle(resolve, token)).Variant.Id);
-        request.Values = [first];
+        resolve = resolve with
+        {
+            Values = [first, second]
+        };
+        var existing = await variants.Handle(resolve, token);
+        Assert.IsFalse(existing.Created);
+        Assert.AreEqual(created.Variant.Id, existing.Result.Variant.Id);
+        resolve = resolve with
+        {
+            Values = [first]
+        };
         await Assert.ThrowsExactlyAsync<ConflictException>(() => variants.Handle(resolve, token));
+        var another = await variants.Handle(resolve with
+        {
+            ExpectedRevision = created.Revision
+        }, token);
+        await CatalogPageAssertions.AssertTwoRowsAsync(page,
+            async () => (await variants.Handle(page, token)).Items.Single().Id,
+            created.Variant.Id, another.Result.Variant.Id, "id");
         page.Filter.ValueId = second.ValueId;
         Assert.AreEqual(2, (await variants.Handle(page, token)).Items.Single().Values.Length);
 
         meal.Values.Single().IsDisabled = true;
-        var edit = new SaveParametersCommand(type.Id, saved);
+        var edit = new SaveParametersCommand(type.Id, saved.Revision, saved.Parameters);
         await Assert.ThrowsExactlyAsync<ConflictException>(() => parameters.Handle(edit, token));
-        var state = new VariantStateRequest { ServiceTypeId = type.Id, Revision = created.Revision, IsDisabled = true };
-        var toggle = new SetVariantStateCommand(item.Id, created.Variant.Id, state);
+        var toggle = new SetVariantStateCommand(item.Id, created.Variant.Id, type.Id, another.Result.Revision, true);
         var archived = await variants.Handle(toggle, token);
         DbContext.ChangeTracker.Clear();
         await parameters.Handle(edit, token);
         DbContext.ChangeTracker.Clear();
-        state.Revision = archived.Revision;
-        state.IsDisabled = false;
+        toggle = toggle with
+        {
+            ExpectedRevision = archived.Revision,
+            IsDisabled = false
+        };
         await Assert.ThrowsExactlyAsync<ValidationException>(() => variants.Handle(toggle, token));
     }
 }

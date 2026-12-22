@@ -1,24 +1,24 @@
-using TourCore.Application.Common.Errors;
+﻿using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
-using TourCore.Contracts.Services.ServiceOptions;
+using TourCore.Application.Services.ServiceOptions.Commands;
 using TourCore.Domain.Services.Entities;
 
 namespace TourCore.Application.Services.ServiceOptions.Validators;
 
 public sealed class InsuranceCoverageValidator
 {
-    public CoverageDetails Validate(SaveInsuranceCoverageRequest request)
+    public CoverageDetails Validate(SaveInsuranceCoverageCommand command)
     {
         var errors = new Dictionary<string, string[]>();
-        if (request.Revision <= 0)
+        if (command.ExpectedRevision <= 0)
             errors["Revision"] = [ErrorCode.GreaterThanZero];
-        if (request.Coverage == null)
+        if (command.Coverage == null)
         {
             errors["Coverage"] = [ErrorCode.Required];
             throw new ValidationException(errors);
         }
 
-        var profile = request.Coverage;
+        var profile = command.Coverage;
         var details = new CoverageDetails(profile.Program, profile.Territory, profile.Risks,
             profile.InsuredAmount, profile.Deductible, profile.RateId);
         if (string.IsNullOrWhiteSpace(details.Program))

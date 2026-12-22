@@ -19,6 +19,9 @@ namespace TourCore.Admin.Api
 
             builder.Services.AddControllers().AddJsonOptions(options =>
                 options.JsonSerializerOptions.PropertyNamingPolicy = null);
+            // WriteAsJsonAsync in status and exception middleware uses the HTTP serializer.
+            builder.Services.ConfigureHttpJsonOptions(options =>
+                options.SerializerOptions.PropertyNamingPolicy = null);
             builder.Services.AddTravelCoreModelValidation((context, errors) =>
                 new ApiErrorResponse
                 {
@@ -39,7 +42,11 @@ namespace TourCore.Admin.Api
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>
             {
-                options.SwaggerDoc("v1", new() { Title = "TourCore Admin API", Version = "v1" });
+                options.SwaggerDoc("v1", new()
+                {
+                    Title = "TourCore Admin API",
+                    Version = "v1"
+                });
                 options.CustomSchemaIds(type => type.FullName?.Replace('+', '.') ?? type.Name);
                 options.AddTourCoreJwtSecurity(builder.Configuration);
                 var xmlComments = new[]
@@ -53,7 +60,8 @@ namespace TourCore.Admin.Api
                 foreach (var xmlFile in xmlComments)
                 {
                     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-                    if (File.Exists(xmlPath)) options.IncludeXmlComments(xmlPath);
+                    if (File.Exists(xmlPath))
+                        options.IncludeXmlComments(xmlPath);
                 }
             });
 

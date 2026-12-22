@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using TourCore.Contracts.Services.ServiceOptions;
 using TourCore.Domain.Services.Entities;
 
@@ -54,10 +54,10 @@ internal static class ServiceOptionMappings
                 .Select(v => new VariantValueDto(v.ParameterId, v.ValueId)).ToArray()
         };
 
-    private static readonly Func<ServiceVariant, ServiceVariantDto> Map = Variant.Compile();
+    internal static readonly Func<ServiceVariant, ServiceVariantDto> ToDto = Variant.Compile();
 
     public static VariantResultDto ToResult(this ServiceVariant variant, ServiceItem item)
     {
-        return new VariantResultDto(item.Revision, Map(variant));
+        return new VariantResultDto(item.Revision, ToDto(variant));
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Application.Common.Errors;
 using TourCore.Application.Common.Exceptions;
@@ -27,34 +27,30 @@ public sealed class ServiceOptionsRepository : IServiceOptionsRepository
             .SingleOrDefaultAsync(x => x.Id == typeId, cancellationToken);
     }
 
-    public async Task<TResult> WithLocksAsync<TResult>(
+    public Task<TResult> WithLocksAsync<TResult>(
         int typeId, int? itemId, Func<ServiceType, ServiceItem, Task<TResult>> action, CancellationToken cancellationToken)
     {
-        await using var transaction = _context.Database.CurrentTransaction == null
-            ? await _context.Database.BeginTransactionAsync(cancellationToken)
-            : null;
-
-        // Lock first, then load the definitions with a fresh READ COMMITTED snapshot.
-        var type = await _context.ServiceTypes
-            .FromSqlInterpolated($"""SELECT * FROM "ServiceTypes" WHERE "Id" = {typeId} FOR UPDATE""")
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound);
-        await _context.Entry(type).Collection(x => x.Parameters).Query()
-            .Include(x => x.Values).LoadAsync(cancellationToken);
-
-        ServiceItem item = null;
-        if (itemId.HasValue)
+        return _context.InTransactionAsync(async () =>
         {
-            item = await _context.ServiceItems
-                .FromSqlInterpolated($"""SELECT * FROM "ServiceItems" WHERE "Id" = {itemId.Value} AND "ServiceTypeId" = {typeId} FOR UPDATE""")
+            // Lock first, then load the definitions with a fresh READ COMMITTED snapshot.
+            var type = await _context.ServiceTypes
+                .FromSqlInterpolated($"""SELECT * FROM "ServiceTypes" WHERE "Id" = {typeId} FOR UPDATE""")
                 .SingleOrDefaultAsync(cancellationToken)
-                ?? throw new NotFoundException(ErrorMessages.ServiceItemNotFound, ErrorCode.ServiceItemNotFound);
-        }
+                ?? throw new NotFoundException(ErrorMessages.ServiceTypeNotFound, ErrorCode.ServiceTypeNotFound);
+            await _context.Entry(type).Collection(x => x.Parameters).Query()
+                .Include(x => x.Values).LoadAsync(cancellationToken);
 
-        var result = await action(type, item);
-        if (transaction != null)
-            await transaction.CommitAsync(cancellationToken);
-        return result;
+            ServiceItem item = null;
+            if (itemId.HasValue)
+            {
+                item = await _context.ServiceItems
+                    .FromSqlInterpolated($"""SELECT * FROM "ServiceItems" WHERE "Id" = {itemId.Value} AND "ServiceTypeId" = {typeId} FOR UPDATE""")
+                    .SingleOrDefaultAsync(cancellationToken)
+                    ?? throw new NotFoundException(ErrorMessages.ServiceItemNotFound, ErrorCode.ServiceItemNotFound);
+            }
+
+            return await action(type, item);
+        }, cancellationToken);
     }
 
     public Task<int[]> FindAffectedAsync(int typeId, int[] required, int[] allowed, CancellationToken cancellationToken)

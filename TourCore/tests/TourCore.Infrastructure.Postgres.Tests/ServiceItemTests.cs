@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Abstractions.Services;
 using TourCore.Application.Common.Errors;
@@ -83,6 +83,8 @@ public sealed class ServiceItemTests : PostgresIntegrationTestBase
         Assert.AreEqual("XPP", page.Items.Single().CountryName);
         query.Page = 2;
         Assert.AreEqual(second.Id, (await Reader.Handle(query, token)).Items.Single().Id);
+        await CatalogPageAssertions.AssertTwoRowsAsync(query,
+            async () => (await Reader.Handle(query, token)).Items.Single().Id, first.Id, second.Id, "name");
         command.CityId = city.Id;
         command.CountryId = country.Id + 1;
         await Assert.ThrowsExactlyAsync<ValidationException>(() => Writer.Handle(command, token));

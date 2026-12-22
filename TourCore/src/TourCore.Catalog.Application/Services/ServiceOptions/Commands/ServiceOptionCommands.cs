@@ -1,15 +1,35 @@
-using TourCore.Contracts.Services.ServiceOptions;
+﻿using TourCore.Contracts.Services.ServiceOptions;
 
 namespace TourCore.Application.Services.ServiceOptions.Commands;
 
-/// <summary>Сохранение полного определения параметров с проверкой ревизии класса.</summary>
-public sealed record SaveParametersCommand(int ServiceTypeId, ServiceParametersDto Definition);
+/// <summary>Сохранение полного определения параметров класса.</summary>
+/// <param name="ServiceTypeId">Класс услуги.</param>
+/// <param name="ExpectedRevision">Прочитанная ревизия класса.</param>
+/// <param name="Parameters">Все параметры и значения, включая архивные.</param>
+public sealed record SaveParametersCommand(
+    int ServiceTypeId, long ExpectedRevision, ServiceParameterDto[] Parameters);
 
-/// <summary>Найти либо создать комбинацию для указанной услуги.</summary>
-public sealed record ResolveVariantCommand(int ServiceItemId, ResolveVariantRequest Request);
+/// <summary>Поиск или создание точного сочетания значений.</summary>
+/// <param name="ServiceItemId">Услуга.</param>
+/// <param name="ServiceTypeId">Класс услуги.</param>
+/// <param name="ExpectedRevision">Прочитанная ревизия услуги.</param>
+/// <param name="Values">Выбранные значения.</param>
+public sealed record ResolveVariantCommand(
+    int ServiceItemId, int ServiceTypeId, long ExpectedRevision, VariantValueDto[] Values);
 
-/// <summary>Архивирование или восстановление варианта.</summary>
-public sealed record SetVariantStateCommand(int ServiceItemId, int VariantId, VariantStateRequest Request);
+/// <summary>Изменение состояния варианта.</summary>
+/// <param name="ServiceItemId">Услуга.</param>
+/// <param name="VariantId">Вариант.</param>
+/// <param name="ServiceTypeId">Класс услуги.</param>
+/// <param name="ExpectedRevision">Прочитанная ревизия услуги.</param>
+/// <param name="IsDisabled">Отправить вариант в архив.</param>
+public sealed record SetVariantStateCommand(
+    int ServiceItemId, int VariantId, int ServiceTypeId, long ExpectedRevision, bool? IsDisabled);
 
-/// <summary>Сохранить профиль страхования варианта.</summary>
-public sealed record SaveInsuranceCoverageCommand(int ServiceItemId, int VariantId, SaveInsuranceCoverageRequest Request);
+/// <summary>Сохранение условий страхования.</summary>
+/// <param name="ServiceItemId">Услуга.</param>
+/// <param name="VariantId">Вариант страховки.</param>
+/// <param name="ExpectedRevision">Прочитанная ревизия услуги.</param>
+/// <param name="Coverage">Условия страхования.</param>
+public sealed record SaveInsuranceCoverageCommand(
+    int ServiceItemId, int VariantId, long ExpectedRevision, InsuranceCoverageDto Coverage);

@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using TourCore.Application.Abstractions;
 using TourCore.Application.Services.ServiceItems.Commands;
@@ -32,18 +32,18 @@ public sealed class ServiceItemsController : ControllerBase
     }
 
     /// <summary>Получить страницу услуг.</summary>
-    /// <param name="query">Фильтры, сортировка и параметры страницы.</param>
-    /// <returns>Записи и общее количество.</returns>
+    /// <param name="request">Фильтры, сортировка и параметры страницы.</param>
+    /// <returns>Страница записей и общее количество.</returns>
     [HttpGet]
     public async Task<IActionResult> Get(
-        [FromQuery] GetServiceItemsQuery query)
+        [FromQuery] GetServiceItemsRequest request)
     {
-        return Ok(await _listHandler.Handle(query, HttpContext.RequestAborted));
+        return Ok(await _listHandler.Handle(request.ToQuery(), HttpContext.RequestAborted));
     }
 
     /// <summary>Получить запись для редактирования.</summary>
     /// <param name="id">Идентификатор записи.</param>
-    /// <returns>Запись с текущей ревизией.</returns>
+    /// <returns>Актуальная запись.</returns>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(
         int id)
@@ -52,8 +52,8 @@ public sealed class ServiceItemsController : ControllerBase
     }
 
     /// <summary>Добавить запись в справочник.</summary>
-    /// <param name="request">Данные новой записи.</param>
-    /// <returns>Созданная запись.</returns>
+    /// <param name="request">Входные данные операции.</param>
+    /// <returns>Созданная запись и ссылка на неё.</returns>
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] CreateServiceItemRequest request)
@@ -63,8 +63,8 @@ public sealed class ServiceItemsController : ControllerBase
 
     /// <summary>Изменить запись справочника.</summary>
     /// <param name="id">Идентификатор записи.</param>
-    /// <param name="request">Данные и ревизия записи.</param>
-    /// <returns>Обновлённая запись.</returns>
+    /// <param name="request">Входные данные операции.</param>
+    /// <returns>Актуальная запись.</returns>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(
         int id,

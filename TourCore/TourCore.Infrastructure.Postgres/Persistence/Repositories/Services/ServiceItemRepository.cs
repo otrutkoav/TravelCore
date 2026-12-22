@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using TourCore.Application.Abstractions.Persistence.Services;
 using TourCore.Domain.Services.Entities;
 
@@ -16,6 +16,23 @@ public sealed class ServiceItemRepository : IServiceItemRepository
     public IQueryable<ServiceItem> Query()
     {
         return _context.ServiceItems;
+    }
+
+    public Task<TResult> WithLockedAsync<TResult>(
+        int id, Func<ServiceItem, Task<TResult>> action, CancellationToken cancellationToken)
+    {
+        return _context.InTransactionAsync(async () =>
+        {
+            var entity = await _context.Set<ServiceItem>()
+                .FromSqlInterpolated($"""SELECT * FROM "ServiceItems" WHERE "Id" = {id} FOR UPDATE""")
+                .SingleOrDefaultAsync(cancellationToken);
+            return await action(entity);
+        }, cancellationToken);
+    }
+
+    public Task<bool> HasVisaDeadlinesAsync(int id, CancellationToken cancellationToken)
+    {
+        return _context.Set<VisaDeadline>().AnyAsync(x => x.ServiceItemId == id, cancellationToken);
     }
 
     public Task<ServiceItem> GetByIdAsync(int id, CancellationToken cancellationToken)

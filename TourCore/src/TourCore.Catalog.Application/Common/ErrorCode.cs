@@ -2,6 +2,15 @@
 {
     public static class ErrorCode
     {
+        public const string HotelExtraTypeNotFound = "hotel_extra_type_not_found";
+        public const string HotelExtraOfferNotFound = "hotel_extra_offer_not_found";
+        public const string HotelExtraTypeRevisionConflict = "hotel_extra_type_revision_conflict";
+        public const string HotelExtraOfferRevisionConflict = "hotel_extra_offer_revision_conflict";
+        public const string HotelExtraTypeDisabled = "hotel_extra_type_disabled";
+        public const string HotelExtraOfferIdentity = "hotel_extra_offer_identity";
+        public const string HotelExtraTypeCodeExists = "hotel_extra_type_code_exists";
+        public const string HotelExtraOfferExists = "hotel_extra_offer_exists";
+
         public const string InsuranceInvalidRisks = "insurance_invalid_risks";
         public const string InsuranceInvalidAmounts = "insurance_invalid_amounts";
         public const string VisaDocumentNotFound = "visa_document_not_found";
@@ -10,6 +19,7 @@
         public const string VisaDeadlineRevisionConflict = "visa_deadline_revision_conflict";
         public const string VisaDeadlineExists = "visa_deadline_exists";
         public const string VisaInvalidCountries = "visa_invalid_countries";
+        public const string VisaCountryInUse = "visa_country_in_use";
         public const string VisaInvalidService = "visa_invalid_service";
         public const string VisaInvalidSubmission = "visa_invalid_submission";
         public const string VisaCountryRequired = "visa_country_required";

@@ -117,6 +117,8 @@ HTTP-запроса.
 - OAuth endpoint `/connect/token` возвращает стандартный OAuth error и не оборачивается
   в бизнес-envelope, включая ошибки model binding (`invalid_request`).
 - Создание возвращает `201 Created` и location; удаление — `204 No Content`.
+- В Admin API ошибки привязки модели и ошибки из middleware используют
+  одинаковый регистр полей JSON, включая `Code` и `TraceId`.
 - CancellationToken проходит от controller до I/O.
 
 ### Списки
@@ -351,6 +353,20 @@ AllowsWithoutTransport, IsDisabled и Revision. Конфликты 409 возв�
 `excursion_revision_conflict` или `excursion_code_exists`. Архивирование через PUT.
 Миграция `AddExcursionCatalog` ожидает системный класс 4 с Pending и режимом None.
 
+Миграция `AddHotelExtras` переводит системный класс 8 в Specialized с режимом
+None. В Back Office раздел «Отели» содержит виды и предложения дополнительных
+услуг. Из строки отеля или вида открывается отфильтрованный список предложений.
+Оба ресурса Admin API поддерживают GET списка и карточки по ID, POST, PUT
+с Revision и IsDisabled. Сортировка и пагинация выполняются на сервере.
+
+- `/api/v1/services/hotel-extra-types` хранит Name, NameEn и Code. Список
+  фильтруется по Search и IsDisabled.
+- `/api/v1/services/hotel-extra-offers` хранит HotelId, ExtraTypeId и Description.
+  Фильтры Search, CountryId, CityId, HotelId, ExtraTypeId, IsDisabled и IsAvailable.
+  IsDisabled относится к предложению, IsAvailable учитывает также архив вида.
+  Повтор пары возвращает 409 с кодом `hotel_extra_offer_exists`. Условия
+  размещения и суммы будут задаваться отдельно по ADR-006.
+
 Миграция `AddVisaCatalog` переводит только системный класс 5 из Pending в
 ServiceItems с режимом None. В Back Office виза открывается из меню услуг,
 календарь подачи — из строки визы, документы — из меню или списка виз.
@@ -365,6 +381,8 @@ POST для создания и PUT по ID с Revision и IsDisabled для и�
   и SubmissionDate в формате YYYY-MM-DD. Фильтры по этим полям и IsDisabled.
   При совпадении визы, города и даты приезда возвращается 409 с кодом
   `visa_deadline_exists`. Перенос записи к другой услуге запрещён.
+  При наличии сроков, включая архивные, смена страны визы даёт 409
+  `visa_country_in_use`. Обе операции блокируют строку визы на время записи.
 
 Миграция `AddInsuranceCoverage` включает общий справочник для системного
 класса 6. В Back Office профиль доступен по ссылке «Варианты и покрытие».
@@ -394,6 +412,9 @@ Catalog при создании ServiceItem без активных параме
 - `GET service-items/{id}/variants` возвращает страницу вариантов с фильтрами
   `filter.isDisabled` и `filter.valueId`, сортировкой по ID или состоянию.
 - `POST service-items/{id}/variants` находит или создаёт точное сочетание.
+  Новый вариант возвращается с 201 и Location на
+  `GET service-items/{id}/variants/{variantId}`, существующий с 200.
+  Для страховки устаревшая ревизия даёт 409 даже при точном совпадении.
   `PUT service-items/{id}/variants/{variantId}` архивирует или восстанавливает его.
   Изменения требуют ID класса и ревизии услуги, возвращают новую ревизию и вариант.
 

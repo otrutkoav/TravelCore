@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TourCore.Application.Abstractions.Services;
 using TourCore.Application.Common.Errors;
@@ -11,7 +11,6 @@ using TourCore.Application.Services.Visas.Commands;
 using TourCore.Application.Services.Visas.Handlers;
 using TourCore.Application.Services.Visas.Queries;
 using TourCore.Application.Services.Visas.Validators;
-using TourCore.Contracts.Services.Visas;
 using TourCore.Domain.Geography.Entities;
 using TourCore.Domain.Services.Enums;
 using TourCore.Infrastructure.Postgres.Common;
@@ -44,21 +43,25 @@ public sealed class VisaTests : PostgresIntegrationTestBase
         var repository = new VisaDocumentRepository(DbContext);
         var writer = new SaveVisaDocumentHandler(repository, Unit, new Clock(), new VisaCommandValidator());
         var reader = new GetVisaDocumentsHandler(repository, Executor);
-        var request = new SaveVisaDocumentRequest { Name = "Passport", CountryIds = [first.Id, second.Id] };
-        var created = await writer.Handle(new SaveVisaDocumentCommand(null, request), token);
+        var request = new VisaDocumentFields { Name = "Passport", CountryIds = [first.Id, second.Id] };
+        var created = await writer.Handle(new CreateVisaDocumentCommand(request), token);
         DbContext.ChangeTracker.Clear();
         var query = new GetVisaDocumentsQuery { Page = 1, PageSize = 20 };
         query.Filter.CountryId = second.Id;
         query.Filter.Search = "pass";
         var row = (await reader.Handle(query, token)).Items.Single();
         Assert.AreEqual(2, row.CountryNames.Length);
+        var other = await writer.Handle(new CreateVisaDocumentCommand(
+            new VisaDocumentFields { Name = "Passport copy", CountryIds = [second.Id] }), token);
+        await CatalogPageAssertions.AssertTwoRowsAsync(query,
+            async () => (await reader.Handle(query, token)).Items.Single().Id, created.Id, other.Id, "name");
+        query.Filter.Search = "passport";
         request.CountryIds = [first.Id];
         request.IsDisabled = false;
-        request.Revision = created.Revision;
-        var edit = new SaveVisaDocumentCommand(created.Id, request);
+        var edit = new UpdateVisaDocumentCommand(created.Id, created.Revision, request);
         await writer.Handle(edit, token);
         DbContext.ChangeTracker.Clear();
-        Assert.AreEqual(0, (await reader.Handle(query, token)).TotalCount);
+        Assert.AreEqual(other.Id, (await reader.Handle(query, token)).Items.Single().Id);
         var updated = await reader.Handle(new GetVisaDocumentQuery(created.Id), token);
         Assert.AreEqual(first.Id, updated.CountryIds.Single());
         await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(edit, token));
@@ -94,25 +97,44 @@ public sealed class VisaTests : PostgresIntegrationTestBase
         var repository = new VisaDeadlineRepository(DbContext);
         var deadlines = new SaveVisaDeadlineHandler(repository, items, cities, Unit, new Clock(), new VisaCommandValidator());
         var reader = new GetVisaDeadlinesHandler(repository, Executor);
-        var request = new SaveVisaDeadlineRequest
+        var request = new VisaDeadlineFields
         {
             ServiceItemId = item.Id,
             CityId = city.Id,
             ArrivalDate = new DateOnly(2028, 3, 10),
             SubmissionDate = new DateOnly(2028, 3, 11)
         };
-        var create = new SaveVisaDeadlineCommand(null, request);
+        var create = new CreateVisaDeadlineCommand(request);
         await Assert.ThrowsExactlyAsync<ValidationException>(() => deadlines.Handle(create, token));
         request.SubmissionDate = request.ArrivalDate.AddDays(-7);
         var created = await deadlines.Handle(create, token);
         DbContext.ChangeTracker.Clear();
+        var move = new UpdateServiceItemCommand
+        {
+            Id = item.Id,
+            ServiceTypeId = mode.Id,
+            Name = item.Name,
+            ExpectedRevision = item.Revision,
+            CountryId = origin.Id,
+            IsDisabled = false
+        };
+        var blocked = await Assert.ThrowsExactlyAsync<ConflictException>(() => writer.Handle(move, token));
+        Assert.AreEqual(ErrorCode.VisaCountryInUse, blocked.Code);
         var page = new GetVisaDeadlinesQuery { Page = 1, PageSize = 20, SortBy = "cityId" };
         page.Filter.ServiceItemId = item.Id;
+        var another = await deadlines.Handle(new CreateVisaDeadlineCommand(new VisaDeadlineFields
+        {
+            ServiceItemId = item.Id,
+            CityId = city.Id,
+            ArrivalDate = request.ArrivalDate.AddDays(1),
+            SubmissionDate = request.SubmissionDate
+        }), token);
+        await CatalogPageAssertions.AssertTwoRowsAsync(page,
+            async () => (await reader.Handle(page, token)).Items.Single().Id, created.Id, another.Id, "arrivalDate");
         page.Filter.ArrivalDate = request.ArrivalDate;
         Assert.AreEqual(city.Name, (await reader.Handle(page, token)).Items.Single().CityName);
-        request.Revision = created.Revision;
         request.IsDisabled = true;
-        var edit = new SaveVisaDeadlineCommand(created.Id, request);
+        var edit = new UpdateVisaDeadlineCommand(created.Id, created.Revision, request);
         await deadlines.Handle(edit, token);
         DbContext.ChangeTracker.Clear();
         page.Filter.IsDisabled = false;

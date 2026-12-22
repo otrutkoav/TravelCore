@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,11 +30,11 @@ public sealed class VisaControllerTests
         deadlines.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var error = await Assert.ThrowsExactlyAsync<ValidationException>(() =>
-            documents.Create(new SaveVisaDocumentRequest { CountryIds = [1, 1] }));
+            documents.Create(new CreateVisaDocumentRequest { CountryIds = [1, 1] }));
         Assert.IsTrue(error.Errors.ContainsKey("Name"));
         Assert.IsTrue(error.Errors.ContainsKey("CountryIds"));
         var invalid = await Assert.ThrowsExactlyAsync<ValidationException>(() =>
-            deadlines.Update(1, new SaveVisaDeadlineRequest()));
+            deadlines.Update(1, new UpdateVisaDeadlineRequest()));
         Assert.IsTrue(invalid.Errors.ContainsKey("ServiceItemId"));
         Assert.IsTrue(invalid.Errors.ContainsKey("Revision"));
         Assert.IsTrue(invalid.Errors.ContainsKey("CityId"));

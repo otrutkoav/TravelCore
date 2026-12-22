@@ -1,7 +1,16 @@
 ﻿namespace TourCore.Application.Common.Errors
-{ 
+{
     public static class ErrorMessages
     {
+        public const string HotelExtraTypeNotFound = "Вид дополнительной услуги отеля не найден.";
+        public const string HotelExtraOfferNotFound = "Дополнительная услуга отеля не найдена.";
+        public const string HotelExtraTypeRevisionConflict = "Вид услуги изменён другим сотрудником. Обновите карточку.";
+        public const string HotelExtraOfferRevisionConflict = "Предложение отеля изменено другим сотрудником. Обновите карточку.";
+        public const string HotelExtraTypeDisabled = "Вид услуги в архиве. Сначала восстановите его.";
+        public const string HotelExtraOfferIdentity = "Для смены отеля или вида услуги создайте отдельное предложение.";
+        public const string HotelExtraTypeCodeExists = "Вид услуги с таким кодом уже есть. Проверьте также архив.";
+        public const string HotelExtraOfferExists = "У этого отеля уже есть такая услуга. Проверьте также архив.";
+
         public const string InsuranceInvalidRisks = "Укажите хотя бы один риск. Названия до 200 символов, без повторов.";
         public const string InsuranceInvalidAmounts = "Проверьте валюту и суммы. Страховая сумма должна быть положительной, франшиза от нуля до страховой суммы. Допустимо до двух знаков после запятой.";
         public const string VisaDocumentNotFound = "Визовый документ не найден.";
@@ -10,6 +19,7 @@
         public const string VisaDeadlineRevisionConflict = "Срок подачи изменён другим сотрудником. Обновите запись.";
         public const string VisaDeadlineExists = "Для этой визы, города и даты приезда уже есть запись. Проверьте также архив.";
         public const string VisaInvalidCountries = "Укажите существующие страны без повторов.";
+        public const string VisaCountryInUse = "У визы есть календарь подачи. Для другой страны создайте отдельную визу.";
         public const string VisaInvalidService = "Выберите визовую услугу для страны.";
         public const string VisaInvalidSubmission = "Крайний срок подачи не может быть позже даты приезда.";
         public const string VisaCountryRequired = "Выберите страну оформления визы без города и интервала времени.";
